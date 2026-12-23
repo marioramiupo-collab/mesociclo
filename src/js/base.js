@@ -1,0 +1,50 @@
+/* ============================ constantes ============================ */
+const TYPES=['Pierna','Brazo','Torso','Full Body','Hyrox','Descanso'];
+const TRAIN=['Pierna','Brazo','Torso','Full Body','Hyrox'];
+const TCLS={Pierna:'pierna',Brazo:'brazo',Torso:'torso','Full Body':'fb',Hyrox:'hyrox',Descanso:'rest'};
+const TABB={Pierna:'PIE',Brazo:'BRA',Torso:'TOR','Full Body':'FB',Hyrox:'HYR',Descanso:'—'};
+const GROUPS=['Pectoral','Espalda','Bíceps','Tríceps','Hombro','Pierna'];
+const GCLS={Pectoral:'pec',Espalda:'esp','Bíceps':'bic','Tríceps':'tri',Hombro:'hom',Pierna:'pie'};
+const DOW=['L','M','X','J','V','S','D'];
+const DOWN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const METRICS={ton:{n:'Tonelaje',u:'kg'},reps:{n:'Reps',u:''},sets:{n:'Series',u:''},st:{n:'Stress',u:''}};
+const LS_KEY='mesociclo.v1';
+
+/* ============================ utilidades ============================ */
+const $=(s,el)=>(el||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return iso(d)};
+const mondayKey=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return iso(x)};
+const todayIdx=()=>(new Date().getDay()+6)%7;
+const isoWeek=k=>{const d=parse(k);d.setDate(d.getDate()+3);const y=d.getFullYear();const j=new Date(y,0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)};
+const fD=(k,o)=>parse(k).toLocaleDateString('es-ES',o);
+const fShort=k=>fD(k,{day:'numeric',month:'short'}).replace('.','');
+const fMonth=m=>{const d=parse(m+'-01');const s=d.toLocaleDateString('es-ES',{month:'long',year:'numeric'});return s.charAt(0).toUpperCase()+s.slice(1)};
+const f0=v=>Math.round(v).toLocaleString('es-ES');
+const f1=v=>(Math.round(v*10)/10).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:1});
+const f2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2});
+const has=v=>v!==''&&v!=null&&!isNaN(+v);
+const nz=v=>has(v)?+v:0;
+const fTime=s=>{s=Math.round(nz(s));if(!s)return'';return Math.floor(s/60)+':'+pad(s%60)};
+const pTime=t=>{t=String(t).trim();if(!t)return'';if(t.indexOf(':')>-1){const p=t.split(':');const v=(+p[0]||0)*60+(+p[1]||0);return v>0?v:''}const v=+t.replace(',','.');return isFinite(v)&&v>0?Math.round(v):''};
+const gcol=g=>'var(--g-'+(GCLS[g]||'pie')+')';
+const tcol=t=>'var(--t-'+(TCLS[t]||'rest')+')';
+
+/* ============================ iconos ============================ */
+const IC={
+  l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+  chk:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',dots:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  dn:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  chart:'<path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/>',
+  lib:'<path d="M5 6h14M5 12h14M5 18h9"/>',
+  trend:'<path d="M4 17l5-6 4 4 7-9"/><path d="M15 6h5v5"/>',
+  dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
+};
+const ic=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
+

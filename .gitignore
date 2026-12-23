@@ -1,0 +1,16 @@
+node_modules/
+
+# generado por las pruebas
+.tmp/
+test-results/
+playwright-report/
+*-debug.log
+.firebase/
+
+# datos personales: este repositorio es público
+mesociclo-copia*.json
+mesociclo-previa*.json
+mesociclo-navegador*.json
+copias/
+
+.env*

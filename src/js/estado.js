@@ -1,0 +1,76 @@
+/* ============================ datos por defecto (tu Excel) ============================ */
+function defaultCfg(){
+  const ex=[];let n=0;const id={};
+  const add=(name,types,group,kind,load)=>{const e='e'+(++n);ex.push({id:e,name:name,types:types,group:group,kind:kind||'fuerza',load:kind==='dist'?!!load:true,run:kind==='dist'&&/carrera/i.test(name)});id[name]=e;return e};
+  const pierna=[
+    add('Power clean',['Pierna'],'Pierna'),
+    add('SkiErg',['Pierna','Hyrox'],'Espalda','dist'),
+    add('Lunges con peso',['Pierna'],'Pierna'),
+    add('Peso muerto',['Pierna'],'Pierna'),
+    add('Elevación de gemelo',['Pierna'],'Pierna'),
+    add('Elevación de sóleo',['Pierna'],'Pierna'),
+    add('Curl de isquios',['Pierna'],'Pierna')];
+  const brazo=[
+    add('Curl de bíceps con mancuerna',['Brazo','Torso'],'Bíceps'),
+    add('Elevaciones laterales',['Brazo','Torso'],'Hombro'),
+    add('Extensión de tríceps',['Brazo','Torso'],'Tríceps'),
+    add('Elevaciones frontales',['Brazo','Torso'],'Hombro'),
+    add('Curl de bíceps en polea',['Brazo','Torso'],'Bíceps'),
+    add('Tríceps katana',['Brazo','Torso'],'Tríceps'),
+    add('Curl martillo',['Brazo','Torso'],'Bíceps')];
+  const torso=[
+    add('Press banca',['Torso'],'Pectoral'),
+    add('Remo máquina PM',['Torso'],'Espalda'),
+    add('Dominadas lastradas',['Torso'],'Espalda'),
+    add('Press inclinado',['Torso'],'Pectoral'),
+    add('Cruces de poleas',['Torso'],'Pectoral'),
+    add('Remo en polea',['Torso'],'Espalda'),
+    add('Jalón al pecho',['Torso'],'Espalda')];
+  const run=add('Carrera 1 km',['Hyrox'],'Pierna','dist');
+  const sk=id['SkiErg'];
+  const push=add('Sled Push',['Hyrox'],'Pierna','dist',true);
+  const pull=add('Sled Pull',['Hyrox'],'Espalda','dist',true);
+  const bbj=add('Burpee Broad Jumps',['Hyrox'],'Pierna','dist');
+  const row=add('Remo ergómetro (RowErg)',['Hyrox'],'Espalda','dist');
+  const farm=add('Farmers Carry',['Hyrox'],'Espalda','dist',true);
+  const sand=add('Sandbag Lunges',['Hyrox'],'Pierna','dist',true);
+  const wall=add('Wall Balls',['Hyrox'],'Pierna');
+  add('BikeErg',['Hyrox'],'Pierna','dist');
+  return {
+    v:3,exercises:ex,
+    routines:{Pierna:pierna.slice(),Brazo:brazo.slice(),Torso:torso.concat(brazo),'Full Body':pierna.concat(brazo,torso),
+      Hyrox:[run,sk,run,push,run,pull,run,bbj,run,row,run,farm,run,sand,run,wall]},
+    landmarks:{Pectoral:[8,14,22],Espalda:[8,16,25],'Bíceps':[8,16,26],'Tríceps':[6,12,18],Hombro:[8,16,26],Pierna:[8,14,20]},
+    rts:[[0,0.5],[7,0.67],[8,0.8],[9,1],[10,1.33]],
+    defaultWeek:['Descanso','Descanso','Descanso','Descanso','Descanso','Descanso','Descanso'],
+    mode:'planned'
+  };
+}
+
+/* ============================ estado ============================ */
+const state={cfg:null,weeks:{},ver:0,
+  ui:{tab:'semana',wk:mondayKey(new Date()),di:todayIdx(),month:null,exTab:'cat',q:'',fType:'Todos',
+      prog:{view:'sem',metric:'ton',range:12,hidden:{}},sheet:null}};
+const ui=state.ui;
+ui.plan={mode:'open',brush:'Pierna',src:null};
+ui.prg={open:{run:true,vol:false},rm:'dist',vm:'ton',range:12,hidden:{}};
+const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),syncN:0,unsub:[],srv:{cfg:false,weeks:false}};
+
+const exOf=id=>state.cfg.exercises.find(e=>e.id===id);
+const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});
+const blankRow=id=>({ex:id,s:[blankSet()]});
+const setEmpty=t=>!has(t.kg)&&!has(t.reps)&&!has(t.rpe)&&!has(t.rir)&&!has(t.dist)&&!has(t.time)&&!t.done;
+const isBlank=r=>r.s.every(setEmpty);
+const setValid=(t,e)=>e&&e.kind==='dist'?(nz(t.dist)>0||nz(t.time)>0):nz(t.reps)>0;
+function fixWeek(w){let ch=false;w.days.forEach(d=>{if(!d.rows)return;d.rows.forEach(r=>{if(Array.isArray(r.s))return;ch=true;
+  const n=Math.max(1,Math.round(nz(r.sets)));r.s=[];
+  for(let k=0;k<n;k++)r.s.push({kg:r.kg===undefined?'':r.kg,reps:r.reps===undefined?'':r.reps,rpe:r.rpe===undefined?'':r.rpe,rir:r.rir===undefined?'':r.rir,dist:r.dist===undefined?'':r.dist,time:r.time===undefined?'':r.time,done:!!r.done});
+  ['sets','kg','reps','rpe','rir','dist','time','done'].forEach(k=>delete r[k])})});return ch}
+const routineRows=t=>(state.cfg.routines[t]||[]).filter(exOf).map(blankRow);
+const virtualWeek=()=>({days:state.cfg.defaultWeek.map(t=>({type:t,rows:null}))});
+const getWeek=k=>state.weeks[k]||virtualWeek();
+const ensureWeek=k=>{if(!state.weeks[k])state.weeks[k]=virtualWeek();return state.weeks[k]};
+const dayRows=d=>d.rows||routineRows(d.type);
+function pts(rpe){const t=state.cfg.rts.slice().sort((a,b)=>a[0]-b[0]);let p=t[0]?t[0][1]:0.5;t.forEach(x=>{if(rpe>=x[0])p=x[1]});return p}
+const showEx=(e,type)=>type==='Full Body'||!e.types||!e.types.length||e.types.indexOf(type)>-1;
+

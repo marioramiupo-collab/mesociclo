@@ -1,0 +1,1 @@
+window.FB_CFG={"apiKey":"AIzaSyBoNk1I8QbA2x_qfP3epZ6-VC7TOdLDaGk","authDomain":"mesociclo-app-92804.firebaseapp.com","projectId":"mesociclo-app-92804","storageBucket":"mesociclo-app-92804.firebasestorage.app","messagingSenderId":"146752119713","appId":"1:146752119713:web:3ce35e655e23133427a1e0"};
