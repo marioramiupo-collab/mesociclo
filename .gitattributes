@@ -1,0 +1,6 @@
+# Los bytes importan: la CSP lleva la huella SHA-256 de cada script
+* text=auto eol=lf
+*.html -text
+vendor/** -text
+*.png binary
+*.woff2 binary
