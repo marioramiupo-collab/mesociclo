@@ -1,0 +1,17 @@
+{
+  "name": "mesociclo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Planificación y registro de entrenamientos de fuerza y carrera",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "firebase-tools": "^16.0.1"
+  }
+}
