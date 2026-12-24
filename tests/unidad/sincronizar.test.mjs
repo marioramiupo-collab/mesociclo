@@ -44,13 +44,17 @@ test('un documento antiguo que no esté en ninguna copia previa detiene la escri
 test('sin copia posible no se escribe, salvo que se cierre la página', () => {
   const {A, envios} = pagina(), d = datosAntiguos(cargarReferencia()); A.readWeek(LUNES, JSON.stringify(d.weeks[LUNES])); poner(A, 'x');
   A.flush(LUNES); assert.equal(envios.length, 0); assert.equal(A.store.dirty[LUNES], true);
-  A.flush(LUNES, true); assert.equal(envios.length, 1); assert.equal(JSON.parse(envios[0][1]).v, 3);
+  A.flush(LUNES, true); assert.equal(envios.length, 1); assert.equal(JSON.parse(envios[0][1]).v, 4);
 });
 test('una semana que no se puede leer no se sobrescribe', () => {
   const {A, envios} = pagina({[LUNES]: '{"days":[1,2]}'}); assert.equal(A.store.bad[LUNES], true); poner(A, 'x'); A.store.safe = true; A.flush(LUNES); A.flush(LUNES, true); assert.equal(envios.length, 0);
 });
 test('con datos de una versión más nueva no se escribe nada', () => {
-  const {A, envios} = pagina(); poner(A, 'x'); A.readCfg(JSON.stringify({...A.defaultCfg(), v: 6})); assert.equal(A.store.newer, true); A.flush(LUNES); A.flush('cfg', true); assert.equal(envios.length, 0);
+  const {A, envios} = pagina(); poner(A, 'x'); A.readCfg(JSON.stringify({...A.defaultCfg(), v: 7})); assert.equal(A.store.newer, true); A.flush(LUNES); A.flush('cfg', true); assert.equal(envios.length, 0);
+});
+test('una página antigua guarda los ajustes sin los valores de los bloques: se recuperan y se vuelven a guardar', () => {
+  const {A, ultimo} = pagina(); A.state.cfg.blk = A.sBlk({n: 6, run: {t: {larga: {vol: 8}}, des: [6], dv: 30}}); A.fbWrite('cfg'); const {run, gym, blk, v, ...vieja} = JSON.parse(ultimo('cfg')); assert.equal(blk.n, 6);
+  A.readCfg(JSON.stringify({...vieja, v: 3, mode: 'done'})); assert.equal(A.state.cfg.mode, 'done'); assert.deepEqual(JSON.parse(JSON.stringify(A.state.cfg.blk)), blk); assert.equal(!!A.store.dirty.cfg, true);
 });
 test('las recuperaciones que se cuentan, en palabras', () => {
   const A = cargarNueva(), t = (n, rf) => A.recNote({n, rf});

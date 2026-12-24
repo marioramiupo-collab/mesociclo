@@ -1,9 +1,9 @@
 // Servidor solo para pruebas, en este equipo. Usa las cabeceras de firebase.json y monta la app al arrancar.
 //   /          versión nueva, sin cuenta: guarda en el navegador
 //   /antes     versión de referencia (2-12-2026), sin cuenta
-//   /fase1     versión de la fase 1 (24-12-2026), sin cuenta
+//   /fase1, /fase2  versiones de las fases 1 y 2 (24-12-2026), sin cuenta
 //   /nube      versión nueva con el Firebase simulado
-//   /nube-antes, /nube-fase1  versiones anteriores con el Firebase simulado
+//   /nube-antes, /nube-fase1, /nube-fase2  versiones anteriores con el Firebase simulado
 //   /publicada  exactamente lo que se publicaría (public/index.html)
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
@@ -23,8 +23,8 @@ function referencia(cual, variante) {
   return t;
 }
 const PAGINAS = {
-  '/': () => montar('local'), '/antes': () => referencia('antes', 'local'), '/fase1': () => referencia('fase1', 'local'),
-  '/nube': () => montar('emulador'), '/nube-antes': () => referencia('antes', 'emulador'), '/nube-fase1': () => referencia('fase1', 'emulador'),
+  '/': () => montar('local'), '/antes': () => referencia('antes', 'local'), '/fase1': () => referencia('fase1', 'local'), '/fase2': () => referencia('fase2', 'local'),
+  '/nube': () => montar('emulador'), '/nube-antes': () => referencia('antes', 'emulador'), '/nube-fase1': () => referencia('fase1', 'emulador'), '/nube-fase2': () => referencia('fase2', 'emulador'),
   '/publicada': () => readFileSync(join(RAIZ, 'public/index.html'), 'utf8'),
 };
 const listas = Object.fromEntries(Object.entries(PAGINAS).map(([k, f]) => [k, f()]));

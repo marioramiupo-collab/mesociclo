@@ -72,7 +72,7 @@ test('copiar: por defecto lo de las casillas; si se pide, lo programado. Nada sa
   const A = nueva(), sig = A.addDays(LUNES, 7); pon(A, 0, [['e15', [serie({kg: 97.5, reps: 4, rpe: 9, done: true, p: {kg: 100, reps: 5}}), serie({kg: 60, reps: 12, done: true, p: null})], {nota: 'x', ss: 1}], ['e16', series(1, {kg: 70, reps: 8, done: true}), {ss: 1}]]);
   assert.equal(A.weekDiff(LUNES), true); A.copyWeek(LUNES, sig, 0); assert.deepEqual(filas(A, 0, sig), [{ex: 'e15', s: [serie({kg: 97.5, reps: 4, rpe: 9}), serie({kg: 60, reps: 12})], ss: 1}, {ex: 'e16', s: series(1, {kg: 70, reps: 8}), ss: 1}]);
   A.copyWeek(LUNES, sig, 5, true); assert.deepEqual(filas(A, 0, sig)[0], {ex: 'e15', s: [serie({kg: 105, reps: 5})], ss: 1});
-  A.createBlock({k: LUNES, n: 3, pct: 2.5, ser: 'none', deload: 0, plan: true}); assert.equal(filas(A, 0, A.addDays(LUNES, 14))[0].s[0].kg, 105); assert.equal(filas(A, 0, A.addDays(LUNES, 14))[0].s.length, 1);
+  A.createBlock({k: LUNES, n: 3, gym: {kg: 2.5, ser: '', cada: 1, dur: true, des: [], ds: '', dk: ''}, run: {t: {}, des: [], dv: ''}, plan: true}); assert.equal(filas(A, 0, A.addDays(LUNES, 14))[0].s[0].kg, 105); assert.equal(filas(A, 0, A.addDays(LUNES, 14))[0].s.length, 1);
   assert.equal(A.weekDiff(sig), false); A.copyDay({k: LUNES, i: 0}, {k: LUNES, i: 4}); assert.deepEqual(filas(A, 4)[0].s[0], serie({kg: 97.5, reps: 4, rpe: 9})); assert.equal(filas(A, 4)[0].nota, undefined); assert.equal(filas(A, 0)[0].nota, 'x', 'el original no se toca');
 });
 test('si solo había series sin programar, la copia de lo programado deja una vacía', () => {
@@ -163,9 +163,10 @@ test('textos de una serie', () => {
 });
 test('CSV: las columnas de siempre y, detrás, lo programado, la superserie, la nota y la sesión', async () => {
   const A = nueva(); pon(A, HOY, [['e15', [serie({kg: 97.5, reps: 4, rpe: 9, done: true, p: {kg: 100, reps: 5}}), serie({kg: 60, reps: 12, done: true, p: null})], {nota: 'Hombro; "cargado"', ss: 1}], ['e16', series(1, {kg: 70, reps: 8}), {ss: 1}]]); A.mutGymReal(LUNES, HOY, 'g', r => { r.time = 3900; r.rpe = 7; }); A.addRun(LUNES, HOY, CASO());
+  A.mutSes(LUNES, HOY, l => { Object.assign(l[0], {time: 3600, rpe: 6.5}); });
   let csv = ''; A.entorno.window.claude = {use: async () => ({save: async x => { csv = x.data; }})}; await A.exportCsv(); const l = csv.replace(/^\ufeff/, '').split('\n').map(x => x.slice(1, -1).split('","'));
-  assert.deepEqual(l[0].slice(0, 15), ['fecha', 'semana', 'dia', 'tipo', 'ejercicio', 'grupo', 'serie', 'kg', 'reps', 'rpe', 'rir', 'metros', 'tiempo_s', 'hecho', 'tonelaje_kg']); assert.equal(l[0].length, 25); assert.equal(l.length, 4);
-  assert.deepEqual(l[1], ['2026-12-23', '52', 'Miércoles', 'Torso', 'Press banca', 'Pectoral', '1', '97.5', '4', '9', '', '', '', '1', '390', '100', '5', '', '', '', '', 'A', 'Hombro; ""cargado""', '65', '7']); assert.deepEqual(l[2].slice(15, 21), ['', '', '', '', '', '']); assert.deepEqual(l[3].slice(13, 17), ['0', '560', '70', '8']);
+  assert.deepEqual(l[0].slice(0, 15), ['fecha', 'semana', 'dia', 'tipo', 'ejercicio', 'grupo', 'serie', 'kg', 'reps', 'rpe', 'rir', 'metros', 'tiempo_s', 'hecho', 'tonelaje_kg']); assert.equal(l[0].length, 27); assert.deepEqual(l[0].slice(23), ['sesion_min', 'sesion_rpe', 'prog_sesion_min', 'prog_sesion_rpe']); assert.equal(l.length, 4);
+  assert.deepEqual(l[1], ['2026-12-23', '52', 'Miércoles', 'Torso', 'Press banca', 'Pectoral', '1', '97.5', '4', '9', '', '', '', '1', '390', '100', '5', '', '', '', '', 'A', 'Hombro; ""cargado""', '65', '7', '60', '6.5']); assert.deepEqual(l[2].slice(15, 21), ['', '', '', '', '', '']); assert.deepEqual(l[3].slice(13, 17), ['0', '560', '70', '8']);
 });
 test('valores raros en lo nuevo: se acotan o se descartan', () => {
   const A = nueva(), malo = '<img src=x onerror=alert(1)>', w = A.sanitizeWeek({days: [{type: 'Torso', rows: [{ex: 'e15', nota: malo.repeat(90), ss: malo, s: [{kg: 1, p: malo}, {kg: 1, p: {kg: malo, reps: '7', otro: 1}}, {kg: 1, p: {}}, {kg: 1, p: [1]}, {kg: 1, p: null}]}, {ex: 'e16', ss: 2, nota: '  ', s: []}, {ex: 'e17', ss: 2, s: []}, {ex: 'e18', ss: 500, s: []}], ses: [{id: 'g', k: 'gym', real: {ini: malo, time: -4, rpe: 50}}]}, {}, {}, {}, {}, {}, {}]});

@@ -1,5 +1,5 @@
-// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para las dos de
-// referencia (la que estaba en uso el 2-12-2026 y la de la fase 1), así se pueden comparar con los mismos datos.
+// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para las tres de
+// referencia (la que estaba en uso el 2-12-2026 y las de las fases 1 y 2), así se pueden comparar con los mismos datos.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {RAIZ, PARTES} from '../tools/build.mjs';
@@ -48,10 +48,15 @@ const GIMNASIO = ['T', 'VAL', 'valTxt', 'planOf', 'planVals', 'planRow', 'planDi
   'dropLive', 'startRest', 'stopRest', 'moreRest', 'reRest', 'restNow', 'trClock', 'trInfo', 'restAfter', 'mutRows', 'freshRow', 'undone', 'weekDiff', 'shRows', 'shGym', 'graft', 'regain', 'exportCsv', 'gymCard', 'gymCmp', 'gymLoad', 'trainBtn', 'trainCfg',
   'rowCards', 'rowStats', 'clearGym', 'removeSes', 'ACT', 'SACT', 'askTrain', 'hideTrain', 'trCur', 'trView', 'barHtml', 'act', 'sheetAct', 'mergeLocal', 'delEx', 'saveEx', 'flushAll'];
 
-export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO), navegador);
+/* fase 3: carga, tiempo por zona, bloques y «Hoy» */
+const PLANIFICACION = ['sesDone', 'effort', 'zoneList', 'zoneOfStep', 'planZones', 'doneZones', 'sumWeek', 'weekSum', 'blockTargets', 'blockLevel', 'isRest', 'growRun', 'roundRun', 'runKinds', 'sBlk', 'BLK0', 'BLK_MAX', 'sZones',
+  'gymSet', 'gymPrev', 'shBlk', 'openBlock', 'blPreview', 'blOver', 'gymBlk', 'runBlk', 'kindLines', 'blockInput', 'viewHoy', 'weekCard', 'lackText', 'weekSec', 'nextDay', 'goToday', 'realAt', 'mutReal', 'zoneRows', 'zoneSum', 'zonesBody', 'exportRuns',
+  'render', 'setTab', 'showTrain', 'loadInner', 'prevText', 'TABS', 'restoreDraft', 'keepDraft'];
+
+export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO, PLANIFICACION), navegador);
 
 /* versiones anteriores, tal como se publicaron o se entregaron */
-export const REFERENCIAS = {antes: 'tests/referencia/index-2026-12-02.html', fase1: 'tests/referencia/index-2026-12-24-fase-1.html'};
+export const REFERENCIAS = {antes: 'tests/referencia/index-2026-12-02.html', fase1: 'tests/referencia/index-2026-12-24-fase-1.html', fase2: 'tests/referencia/index-2026-12-24-fase-2.html'};
 function cargarHtml(ruta, nombres) {
   const s = [...lee(ruta).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop();
   const i = s.indexOf("'use strict';"), j = s.lastIndexOf('initStore();');
@@ -60,3 +65,4 @@ function cargarHtml(ruta, nombres) {
 }
 export const cargarReferencia = () => cargarHtml(REFERENCIAS.antes, COMUNES);
 export const cargarFase1 = () => cargarHtml(REFERENCIAS.fase1, COMUNES.concat(NUEVAS));
+export const cargarFase2 = () => cargarHtml(REFERENCIAS.fase2, COMUNES.concat(NUEVAS, GIMNASIO));

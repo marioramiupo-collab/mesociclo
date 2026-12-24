@@ -49,12 +49,35 @@ export function datosFase1(F, ref, op) {
   });
   const docs = {cfg: F.docText('cfg')}; ks.forEach(k => { docs[k] = F.docText(k); }); return docs;
 }
+/* y después de usar la fase 2: entrenamientos con lo hecho distinto de lo programado, notas, superseries, descansos, duración y RPE */
+export function datosFase2(F2, F1, ref, op) {
+  const d = datosFase1(F1, ref, op), ks = Object.keys(d).filter(k => k !== 'cfg');
+  F2.state.cfg = F2.sanitizeCfg(JSON.parse(d.cfg)); F2.state.weeks = {}; ks.forEach(k => { F2.state.weeks[k] = F2.sanitizeWeek(JSON.parse(d[k])); }); F2.store.booted = true; F2.store.base = {};
+  F2.setGymEx('e15', {rest: 180, nota: 'Banco en el 3'}); F2.state.cfg.gym.rest = 90; F2.state.cfg.run.zones.pace.push({n: '', a: 210, b: 260}); F2.state.cfg.run.zones.hr.push({n: 'Z4', a: 160, b: 172});
+  ks.forEach((k, n) => {
+    const g = F2.getWeek(k).days[0], hecha = n < ks.length - 1;
+    F2.mutDay(k, 0, x => { x.rows = x.rows || F2.dayRows(x); x.rows[0].nota = 'Hombro cargado'; if (x.rows.length > 2) F2.joinNext(x.rows, 1); });
+    if (hecha) F2.mutDay(k, 0, x => { const t = x.rows[0].s[0]; F2.tick(t, false); t.p = {kg: 100, reps: 5}; t.kg = 97.5; t.reps = 4; t.done = true; x.rows[0].s.push({...F2.freshRow(x.rows[0]).s[0], done: true, p: null}); });
+    if (hecha && g.type !== 'Descanso') F2.mutGymReal(k, 0, 'g', r => { r.ini = 1798060000000; r.time = 3900; r.rpe = 8; });
+    const b = F2.getWeek(k).days[1].ses.find(s => s.type === 'Brazo'); if (hecha && n % 2) F2.mutGymReal(k, 1, b.id, r => { r.time = 1800; });
+  });
+  const docs = {cfg: F2.docText('cfg')}; ks.forEach(k => { docs[k] = F2.docText(k); }); return docs;
+}
 /* gimnasio con valores elegidos: la semana pasada, hecha, y la actual, programada. Miércoles, Torso; viernes, Hyrox */
 export function datosGimnasio(ref) {
   const s = (n, o, done) => Array.from({length: n}, () => ({kg: '', reps: '', rpe: '', rir: '', dist: '', time: '', ...o, done}));
   const semana = hecha => ({days: Array.from({length: 7}, (_, i) => i === 2 ? {type: 'Torso', rows: [{ex: 'e15', s: s(3, {kg: 80, reps: 6, rpe: hecha ? 8 : ''}, hecha)}, {ex: 'e16', s: s(2, {kg: 70, reps: 8}, hecha)}, {ex: 'e17', s: s(2, {kg: 10, reps: 6}, hecha)}, {ex: 'e18', s: s(2, {kg: 50, reps: 8}, hecha)}]}
     : i === 4 ? {type: 'Hyrox', rows: [{ex: 'e2', s: s(2, {dist: 1000, time: hecha ? 240 : ''}, hecha)}, {ex: 'e23', s: s(1, {dist: 50, kg: 100, time: hecha ? 65 : ''}, hecha)}]} : {type: 'Descanso', rows: null})});
   return {cfg: JSON.parse(JSON.stringify(ref.defaultCfg())), weeks: {[suma(LUNES, -7)]: semana(true), [LUNES]: semana(false)}};
+}
+/* semana actual para planificar, sin nada hecho: miércoles, Torso (60 min, RPE 7) por la mañana y las series por la tarde;
+   viernes, Hyrox; sábado, tirada larga por FC. Con zonas inventadas de FC y de ritmo */
+export function datosPlan(ref) {
+  const d = datosGimnasio(ref), w = d.weeks[LUNES]; d.cfg.v = 6; Object.values(d.weeks).forEach(x => { x.v = 4; });
+  d.cfg.run = {zones: {hr: [{id: 'h1', n: 'Z1', a: 100, b: 130}, {id: 'h2', n: 'Z2', a: 131, b: 150}], pace: [{id: 'p1', n: 'Z2', a: 330, b: 360}, {id: 'p2', n: 'Z4', a: 230, b: 250}]}, tpl: []};
+  w.days[2].ses = [{id: 'g', k: 'gym', mom: 'am', time: 3600, rpe: 7}, {...CASO(), id: 'c1'}];
+  w.days[5].ses = [{...CASO(), id: 'c2', mom: '', tipo: 'larga', rpe: 5, plan: [{t: 'con', p: {by: 'dist', val: 15000, ob: 'hr', a: 140, b: 150, est: 345}}]}];
+  return d;
 }
 /* caso de prueba de la carrera: 2 km + 8 × 400 m con 7 recuperaciones de 200 m + 1 km */
 const paso = (val, a) => ({by: 'dist', val, ob: 'pace', a, b: '', est: ''});

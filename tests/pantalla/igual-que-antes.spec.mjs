@@ -1,4 +1,4 @@
-// Los datos antiguos se ven igual: compara la nueva con la versión que estaba en uso (2-12-2026) y con la de la fase 1,
+// Los datos antiguos se ven igual: compara la nueva con la versión que estaba en uso (2-12-2026) y con las de las fases 1 y 2,
 // cada una con sus datos, de dos formas:
 //  - elemento a elemento: mismo texto, misma posición y mismo estilo, sin ningún margen;
 //  - por imagen: el navegador no dibuja dos veces exactamente igual. La versión antigua comparada consigo misma da
@@ -7,8 +7,8 @@
 import {writeFileSync} from 'node:fs';
 import {test, expect, abrir, antiguos} from './ayuda.mjs';
 import {difiere} from '../png.mjs';
-import {cargarFase1, cargarReferencia} from '../cargar.mjs';
-import {datosFase1} from '../datos.mjs';
+import {cargarFase1, cargarFase2, cargarReferencia} from '../cargar.mjs';
+import {datosFase1, datosFase2} from '../datos.mjs';
 
 test.use({deviceScaleFactor: 1});
 /* pulsación directa: la página que queda detrás va muy lenta si se espera a que el dedo la toque */
@@ -16,10 +16,18 @@ const toca = (page, s, n = 0) => page.evaluate(([s, n]) => { const e = document.
 const pestana = (page, t) => toca(page, `[data-tab="${t}"]`);
 
 /* lo que la versión nueva añade o cambia a propósito se quita antes de comparar; todo lo demás debe coincidir */
+const quitaFase3 = page => page.evaluate(() => {
+  const fuera = s => document.querySelectorAll(s).forEach(e => e.remove());
+  fuera('[data-tab="hoy"]'); document.querySelectorAll('.tabs-in').forEach(e => { e.style.gridTemplateColumns = 'repeat(5,1fr)'; }); // con seis pestañas, los nombres van un poco más juntos
+  document.querySelectorAll('.tab').forEach(e => { e.style.fontSize = '10.5px'; e.style.letterSpacing = '.03em'; }); document.querySelectorAll('.tab span').forEach(e => { e.style.maxWidth = e.style.overflow = 'visible'; });
+  document.querySelectorAll('[aria-label="Volver a la semana sin terminar"]').forEach(e => e.setAttribute('aria-label', 'Volver sin terminar'));
+  fuera('#wks,.bk.tz,#bkc'); document.querySelectorAll('[data-act="pgtoggle"][data-v="load"]').forEach(e => e.closest('.acc').remove());          // resumen de la semana, tiempo por zona, copia previa que hace la versión nueva y carga semanal
+  document.querySelectorAll('#main [data-gr="time"]').forEach(e => { const c = e.closest('.card'); c.previousElementSibling.remove(); c.remove(); });  // la tarjeta del gimnasio tiene ahora lo previsto: la comparan las pruebas de migración
+  document.querySelectorAll('.note').forEach(e => { e.textContent = e.textContent.replace(' En el resumen de la semana, una zona de ritmo y otra de FC con el mismo nombre cuentan como la misma.', ''); });
+});
 const quitaFase2 = page => page.evaluate(() => {
   const fuera = s => document.querySelectorAll(s).forEach(e => e.remove());
-  fuera('[data-act="train"],[data-sa="strain"],[data-sa="exgym"],[data-sa="ssjoin"],[data-sa="ssleave"],#bkc');   // «Entrenar ahora», opciones nuevas de los menús y la copia previa que hace la versión nueva
-  document.querySelectorAll('#main [data-gr="time"]').forEach(e => { const c = e.closest('.card'); c.previousElementSibling.remove(); c.remove(); }); // «Realizado» del gimnasio
+  fuera('[data-act="train"],[data-sa="strain"],[data-sa="exgym"],[data-sa="ssjoin"],[data-sa="ssleave"]');   // «Entrenar ahora» y opciones nuevas de los menús
   document.querySelectorAll('.sheet .box').forEach(e => { e.previousElementSibling.remove(); e.remove(); });  // «Al entrenar», en la hoja del ejercicio
   const z = [...document.querySelectorAll('.sec')].find(e => e.textContent === 'Al entrenar'); if (z) { z.nextElementSibling.remove(); z.remove(); }
 });
@@ -42,7 +50,7 @@ const retrato = page => page.evaluate(props => [...document.querySelectorAll('bo
 async function compara(antes, ahora, nombre, info, imagen = true) {
   const fotos = [], retratos = [];
   for (const p of [antes, ahora]) {
-    await quitaFase2(p); if (!antes.fase1) await quitaFase1(p); await p.evaluate(async () => { scrollTo(0, 0); document.activeElement?.blur?.(); await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); });
+    await quitaFase3(p); if (antes.fase !== 'fase2') await quitaFase2(p); if (!antes.fase) await quitaFase1(p); await p.evaluate(async () => { scrollTo(0, 0); document.activeElement?.blur?.(); await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); });
     retratos.push(await retrato(p)); if (imagen) fotos.push(await p.screenshot({fullPage: true, animations: 'disabled', caret: 'hide'}));
   }
   const i = retratos[0].findIndex((x, j) => x !== retratos[1][j]);
@@ -54,11 +62,12 @@ async function compara(antes, ahora, nombre, info, imagen = true) {
 }
 const datos = antiguos();
 /* datos guardados por la fase 1: carreras, dos gimnasios el mismo día, zonas y plantillas */
-const datos1 = (() => { const {cfg, ...w} = datosFase1(cargarFase1(), cargarReferencia()); return {cfg: JSON.parse(cfg), weeks: Object.fromEntries(Object.entries(w).map(([k, t]) => [k, JSON.parse(t)]))}; })();
-async function pareja(page, fase1) {
-  const otra = await page.context().newPage(); otra.fase1 = fase1; otra.on('pageerror', e => page.fallos.push('versión anterior: ' + e.message));
+const abierto = ({cfg, ...w}) => ({cfg: JSON.parse(cfg), weeks: Object.fromEntries(Object.entries(w).map(([k, t]) => [k, JSON.parse(t)]))});
+const DATOS = {fase1: () => abierto(datosFase1(cargarFase1(), cargarReferencia())), fase2: () => abierto(datosFase2(cargarFase2(), cargarFase1(), cargarReferencia()))};
+async function pareja(page, fase) {
+  const otra = await page.context().newPage(); otra.fase = fase; otra.on('pageerror', e => page.fallos.push('versión anterior: ' + e.message));
   /* cada versión en su propia dirección: así no comparten lo guardado en el navegador */
-  const d = fase1 ? datos1 : datos; await abrir(page, {datos: d}); await abrir(otra, {ruta: new URL(page.url()).origin.replace('127.0.0.1', 'localhost') + '/' + (fase1 ? 'fase1' : 'antes'), datos: d});
+  const d = fase ? DATOS[fase]() : datos; await abrir(page, {datos: d}); await abrir(otra, {ruta: new URL(page.url()).origin.replace('127.0.0.1', 'localhost') + '/' + (fase || 'antes') + '#semana', datos: d});
   return [otra, page];
 }
 const enLasDos = async (pp, f) => { for (const p of pp) await f(p); };
@@ -75,23 +84,29 @@ test('Plan', async ({page}, info) => {
   for (const m of ['open', 'paint', 'copy']) { await enLasDos(pp, p => toca(p, `[data-act="pmode"][data-v="${m}"]`)); await compara(...pp, 'plan ' + m, info); }
   await enLasDos(pp, p => toca(p, '[data-act="mprev"]')); await compara(...pp, 'plan, mes anterior', info);
 });
-test('con los datos de la fase 1: Semana, sesiones y registro', async ({page}, info) => {
-  const pp = await pareja(page, true);
+for (const [f, nombre] of [['fase1', 'fase 1'], ['fase2', 'fase 2']]) test('con los datos de la ' + nombre + ': Semana, sesiones y registro', async ({page}, info) => {
+  const pp = await pareja(page, f);
   for (const semana of ['actual', 'anterior']) {
     if (semana === 'anterior') await enLasDos(pp, p => toca(p, '[data-act="wprev"]'));
     for (const i of [0, 1, 2, 3]) {
       await enLasDos(pp, p => toca(p, `.dp[data-i="${i}"]`)); const n = await page.locator('.sesb:not(.add)').count();
-      for (let j = 0; j < Math.max(1, n); j++) { if (n) await enLasDos(pp, p => toca(p, '.sesb:not(.add)', j)); await compara(...pp, `fase 1, semana ${semana}, día ${i + 1}, sesión ${j + 1}`, info, semana === 'actual' && j === 0); }
+      for (let j = 0; j < Math.max(1, n); j++) { if (n) await enLasDos(pp, p => toca(p, '.sesb:not(.add)', j)); await compara(...pp, `${nombre}, semana ${semana}, día ${i + 1}, sesión ${j + 1}`, info, semana === 'actual' && j === 0); }
     }
   }
 });
-test('con los datos de la fase 1: el resto de pestañas y hojas', async ({page}, info) => {
-  const pp = await pareja(page, true), hoja = async (nombre, abre) => { await enLasDos(pp, abre); await compara(...pp, 'fase 1, ' + nombre, info, false); await enLasDos(pp, p => toca(p, '.sheet h2 [data-sa="close"]')); };
+for (const [f, fase] of [['fase1', 'fase 1'], ['fase2', 'fase 2']]) test('con los datos de la ' + fase + ': el resto de pestañas y hojas', async ({page}, info) => {
+  const pp = await pareja(page, f), hoja = async (nombre, abre) => { await enLasDos(pp, abre); await compara(...pp, fase + ', ' + nombre, info, false); await enLasDos(pp, p => toca(p, '.sheet h2 [data-sa="close"]')); };
   await enLasDos(pp, p => toca(p, '.dp[data-i="0"]')); for (const j of [0, 1]) { await enLasDos(pp, p => toca(p, '.sesb:not(.add)', j)); await hoja('menú de la sesión ' + (j + 1), p => toca(p, '[data-act="daymenu"]')); }
   await hoja('editor de carrera', p => toca(p, '.btn[data-act="runedit"]')); await enLasDos(pp, p => toca(p, '.sesb:not(.add)', 0)); await hoja('menú de ejercicio', p => toca(p, '[data-act="rowmenu"]')); await hoja('menú de serie', p => toca(p, '[data-act="setmenu"]')); await hoja('añadir sesión', p => toca(p, '[data-act="addses"]'));
-  await enLasDos(pp, p => pestana(p, 'plan')); await compara(...pp, 'fase 1, plan', info); await hoja('crear bloque', p => toca(p, '[data-act="newblock"]')); await hoja('copiar semana', async p => { await toca(p, '[data-act="wmenu"]', 2); await toca(p, '[data-sa="wcopy"]'); });
-  await enLasDos(pp, p => pestana(p, 'progreso')); await compara(...pp, 'fase 1, progreso', info, false); await enLasDos(pp, p => pestana(p, 'progresiones')); await compara(...pp, 'fase 1, progresiones', info, false);
-  await enLasDos(pp, p => pestana(p, 'biblioteca')); for (const t of ['cat', 'rut', 'car', 'aju']) { await enLasDos(pp, p => toca(p, `[data-act="extab"][data-v="${t}"]`)); await compara(...pp, 'fase 1, biblioteca ' + t, info, t === 'aju'); }
+  await enLasDos(pp, p => pestana(p, 'plan')); await compara(...pp, fase + ', plan', info); await hoja('copiar semana', async p => { await toca(p, '[data-act="wmenu"]', 2); await toca(p, '[data-sa="wcopy"]'); });
+  await enLasDos(pp, p => pestana(p, 'progreso')); await compara(...pp, fase + ', progreso', info, false); await enLasDos(pp, p => pestana(p, 'progresiones')); await compara(...pp, fase + ', progresiones', info, false);
+  await enLasDos(pp, p => pestana(p, 'biblioteca')); for (const t of ['cat', 'rut', 'car', 'aju']) { await enLasDos(pp, p => toca(p, `[data-act="extab"][data-v="${t}"]`)); await compara(...pp, fase + ', biblioteca ' + t, info, t === 'aju'); }
+});
+test('con los datos de la fase 2: «Entrenar ahora» y sus hojas', async ({page}, info) => {
+  const pp = await pareja(page, 'fase2'), hoja = async (nombre, abre) => { await enLasDos(pp, abre); await compara(...pp, 'entrenar, ' + nombre, info, false); await enLasDos(pp, p => toca(p, '.sheet h2 [data-sa="close"]')); };
+  await enLasDos(pp, async p => { await toca(p, '.dp[data-i="0"]'); await toca(p, '.sesb:not(.add)', 0); }); await hoja('notas y descanso', async p => { await toca(p, '[data-act="rowmenu"]'); await toca(p, '[data-sa="exgym"]'); });
+  await enLasDos(pp, async p => { await toca(p, '[data-act="daymenu"]'); await toca(p, '[data-sa="strain"]'); }); await compara(...pp, 'entrenar, primera serie', info, false); await enLasDos(pp, p => toca(p, '#train [data-act="trok"]')); await compara(...pp, 'entrenar, descanso', info, false);
+  for (const a of ['trlist', 'trnota', 'trmenu', 'trsm', 'trend']) await hoja(a, p => toca(p, `#train [data-act="${a}"]`)); await enLasDos(pp, p => toca(p, '[data-act="trmin"]')); await compara(...pp, 'entrenar, barra', info, false);
 });
 test('Progreso y Progresiones', async ({page}, info) => {
   const pp = await pareja(page); await enLasDos(pp, p => pestana(p, 'progreso'));
@@ -105,7 +120,7 @@ test('Biblioteca y menús', async ({page}, info) => {
   await enLasDos(pp, p => toca(p, '.dp[data-i="1"]'));
   await hoja('menú de ejercicio', p => toca(p, '[data-act="rowmenu"]')); await hoja('menú de serie', p => toca(p, '[data-act="setmenu"]')); await hoja('tipo de día', p => toca(p, '[data-act="typeSheet"]')); await hoja('añadir ejercicio', p => toca(p, '[data-act="addEx"]'));
   await hoja('historial', async p => { await toca(p, '[data-act="rowmenu"]'); await toca(p, '[data-sa="hist"]'); });
-  await enLasDos(pp, p => pestana(p, 'plan')); await hoja('menú de semana', p => toca(p, '[data-act="wmenu"]', 2)); await hoja('crear bloque', p => toca(p, '[data-act="newblock"]')); await hoja('copiar semana', async p => { await toca(p, '[data-act="wmenu"]', 2); await toca(p, '[data-sa="wcopy"]'); });
+  await enLasDos(pp, p => pestana(p, 'plan')); await hoja('menú de semana', p => toca(p, '[data-act="wmenu"]', 2)); await hoja('copiar semana', async p => { await toca(p, '[data-act="wmenu"]', 2); await toca(p, '[data-sa="wcopy"]'); });
   await enLasDos(pp, p => pestana(p, 'biblioteca')); for (const t of ['cat', 'rut', 'aju']) { await enLasDos(pp, p => toca(p, `[data-act="extab"][data-v="${t}"]`)); await compara(...pp, 'biblioteca ' + t, info); }
   await enLasDos(pp, p => toca(p, '[data-act="extab"][data-v="cat"]')); await hoja('editar ejercicio', p => toca(p, '[data-act="editex"]', 1)); await hoja('nuevo ejercicio', p => toca(p, '[data-act="newex"]'));
 });

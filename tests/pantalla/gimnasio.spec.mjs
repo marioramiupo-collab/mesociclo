@@ -51,8 +51,8 @@ test('el botón «atrás» del móvil cierra la pantalla y la hoja, no la app', 
   await entrena(page); await hecha(page); await toca(page, '[data-act="trnota"]'); await expect(hoja(page)).toHaveCount(1); expect(new URL(page.url()).hash).toBe('#entrenar');
   await page.goBack(); await expect(hoja(page)).toHaveCount(0); await expect(page.locator('#train .tr')).toHaveCount(0); await expect(page.locator('.days')).toBeVisible(); await expect(page.locator('#trbar')).toContainText('Press banca · serie 2 de 3');
   await page.goForward(); await donde(page, 'Press banca', 'Serie 2 de 3'); await toca(page, '[data-act="trmin"]'); await expect(page.locator('.days')).toBeVisible(); expect(new URL(page.url()).hash).not.toBe('#entrenar');
-  /* con la dirección guardada y nada en marcha, se abre la semana */
-  await toca(page, '#trbar [data-act="tropen"]'); await toca(page, '#train [data-act="trend"]'); await toca(page, '[data-sa="trsave"]'); await page.goto('/#entrenar'); await page.reload(); await page.waitForSelector('.days'); await expect(page.locator('#train .tr')).toHaveCount(0);
+  /* con la dirección guardada y nada en marcha, se abre «Hoy» */
+  await toca(page, '#trbar [data-act="tropen"]'); await toca(page, '#train [data-act="trend"]'); await toca(page, '[data-sa="trsave"]'); await page.goto('/#entrenar'); await page.reload(); await page.waitForSelector('.hoy'); await expect(page.locator('#train .tr')).toHaveCount(0);
 });
 test('superserie: se une, alterna los ejercicios y solo descansa al acabar la ronda', async ({page}) => {
   await abre(page); await toca(page, '.ex[data-i="2"] [data-act="rowmenu"]'); await expect(hoja(page)).toContainText('Unir en superserieCon Press inclinado'); await encaja(page, 'menú del ejercicio'); await toca(page, '[data-sa="ssjoin"]'); await expect(page.locator('.ssg .ex')).toHaveCount(2); await expect(page.locator('.ssg .trx')).toHaveText('Superserie A'); await encaja(page, 'superserie en la semana');
@@ -118,7 +118,7 @@ test('retomar una sesión terminada suma el tiempo y no la pausa', async ({page}
   await entrena(page); await pasa(page, 30 * MIN); await hecha(page); await toca(page, '#train [data-act="trend"]'); await toca(page, '[data-sa="trsave"]'); await bloquea(page, 90 * MIN); await toca(page, '[data-act="train"]'); await expect(page.locator('#trel')).toHaveText('30 min · 1 de 9 series'); await donde(page, 'Press banca', 'Serie 2 de 3'); await pasa(page, 10 * MIN); await hecha(page);
   await toca(page, '#train [data-act="trend"]'); await expect(hoja(page).locator('[data-gr="time"]')).toHaveValue('40'); await hoja(page).locator('[data-gr="time"]').fill('42'); await hoja(page).locator('[data-gr="rpe"]').fill('6,5'); await expect(hoja(page).locator('#gload')).toHaveText('Carga 273 (RPE × minutos)'); await toca(page, '[data-sa="trsave"]'); await expect(page.locator('#main [data-gr="time"]')).toHaveValue('42');
   /* en la semana se corrige escribiendo */
-  await page.locator('#main [data-gr="rpe"]').fill('8'); await expect(page.locator('#main #gload')).toHaveText('Carga 336 (RPE × minutos)'); const d = await alGuardar(page, x => x.weeks[LUNES].days[2].ses[0].real.rpe === 8); expect(d.weeks[LUNES].days[2].ses[0].real.time).toBe(42 * MIN);
+  await page.locator('#main [data-gr="rpe"]').fill('8'); await expect(page.locator('#main #glh')).toHaveText('336'); const d = await alGuardar(page, x => x.weeks[LUNES].days[2].ses[0].real.rpe === 8); expect(d.weeks[LUNES].days[2].ses[0].real.time).toBe(42 * MIN);
 });
 test('entrenar pasada la medianoche: se guarda en el día en que se empezó y, al terminar, es el que se ve', async ({page}) => {
   await entrena(page, {hoy: '2026-12-23T23:50:00'}); await hecha(page); await bloquea(page, 15 * MIN); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

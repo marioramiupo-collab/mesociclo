@@ -28,6 +28,10 @@ test('un segundo gimnasio cuenta en el volumen, en el historial y en el 1RM', ()
   /* al quitar el principal, el otro ocupa su sitio, donde también lo ve la versión anterior */
   A.removeSes(LUNES, 0, 'g'); assert.equal(dia(A).type, 'Brazo'); assert.equal(dia(A).rows[0].ex, 'e8'); assert.equal(dia(A).ses, undefined);
 });
+test('si se quita el primer gimnasio, el otro conserva su momento, lo previsto y lo registrado', () => {
+  const A = nueva(); A.setType(LUNES, 0, 'Torso'); A.addGym(LUNES, 0, 'Brazo'); const b = A.ui.sid, x = {mom: 'pm', time: 2400, rpe: 6, real: {ini: 1766570000000, time: 2500, rpe: 7}};
+  A.mutSes(LUNES, 0, l => { Object.assign(l.find(s => s.id === b), x); }); A.removeSes(LUNES, 0, 'g'); assert.equal(dia(A).type, 'Brazo'); assert.deepEqual(JSON.parse(JSON.stringify(dia(A).ses)), [{id: 'g', k: 'gym', ...x}]);
+});
 test('las carreras suman km y tiempo, pero nunca series ni kilos', () => {
   const A = nueva(); const id = A.addRun(LUNES, 0, CASO()); A.mutDay(LUNES, 1, () => {});
   let p = A.aggW(LUNES, false), h = A.aggW(LUNES, true);
@@ -66,7 +70,7 @@ test('copiar un día, una semana y crear un bloque también llevan las carreras'
   const id = A.addRun(LUNES, 0, {...CASO(), real: {dist: 1, time: 1, hr: '', rpe: '', nota: ''}});
   A.copyDay({k: LUNES, i: 0}, {k: LUNES, i: 5}); assert.deepEqual(ids(dia(A, 5)), ['g', 'run']); assert.equal(dia(A, 5).ses[1].real, null); assert.notEqual(dia(A, 5).ses[1].id, id);
   A.copyWeek(LUNES, sig, 5); assert.equal(dia(A, 0, sig).rows[0].s[0].kg, 105); assert.equal(dia(A, 0, sig).ses[1].real, null); assert.deepEqual(dia(A, 0, sig).ses[1].plan, CASO().plan);
-  A.createBlock({k: LUNES, n: 4, pct: 2.5, ser: 'none', deload: 1});
+  A.createBlock({k: LUNES, n: 4, gym: {kg: 2.5, ser: '', cada: 1, dur: true, des: [4], ds: 40, dk: 10}, run: {t: {}, des: [], dv: ''}});
   for (let w = 1; w < 4; w++) { const d = dia(A, 0, A.addDays(LUNES, 7 * w)); assert.deepEqual(d.ses.find(s => s.k === 'run').plan, CASO().plan); assert.equal(d.ses.find(s => s.k === 'run').real, null); }
   assert.equal(A.state.weeks[A.addDays(LUNES, 21)].blk, '4/4 D'); assert.equal(dia(A, 0).ses.find(s => s.id === id).real.dist, 1, 'la semana base no se toca');
   const todos = Object.values(A.state.weeks).flatMap(w => w.days).flatMap(d => (d.ses || []).filter(s => s.id !== 'g').map(s => s.id)); assert.equal(new Set(todos).size, todos.length, 'ningún id repetido');

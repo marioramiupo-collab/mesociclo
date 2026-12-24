@@ -16,11 +16,12 @@ export const test = base.extend({
     expect(page.fallos, 'errores de consola').toEqual([]);
   },
 });
-/* reloj: false = siempre la misma hora; true = la hora solo avanza cuando la prueba lo pide, con pasa() o bloquea() */
-export async function abrir(page, {ruta = '/', datos = antiguos(), hoy = HOY, reloj = false} = {}) {
+/* reloj: false = siempre la misma hora; true = la hora solo avanza cuando la prueba lo pide, con pasa() o bloquea().
+   Se abre por Semana, que está en todas las versiones; las pruebas de «Hoy» piden ruta: '/' */
+export async function abrir(page, {ruta = '/#semana', datos = antiguos(), hoy = HOY, reloj = false} = {}) {
   if (reloj) { await page.clock.install({time: new Date(new Date(hoy) - 6e4)}); await page.clock.pauseAt(new Date(hoy)); } else await page.clock.setFixedTime(new Date(hoy));
   await page.addInitScript(d => { if (d && !localStorage.getItem('mesociclo.v1')) localStorage.setItem('mesociclo.v1', d); }, datos && JSON.stringify(datos));
-  await page.goto(ruta); await page.waitForSelector('.days');
+  await page.goto(ruta); await page.waitForSelector('#main > *');
   /* cada grosor de letra se descarga al usarse por primera vez: se piden todos para que ninguna medida ni foto salga con otra letra */
   const n = await page.evaluate(async () => { const l = [...document.fonts]; await Promise.all(l.map(f => f.load().catch(() => {}))); await document.fonts.ready; return [l.length, l.filter(f => f.status !== 'loaded').length]; });
   expect(n[0], 'fuentes de la app').toBeGreaterThan(0); expect(n[1], 'fuentes sin descargar (¿hay conexión?)').toBe(0);
@@ -42,7 +43,7 @@ export async function encaja(page, donde) {
       const b = e.getBoundingClientRect(); if (!b.width || !b.height || e.closest('.sesr,.trs') || e.closest('svg') && e.tagName !== 'svg') return;
       if (b.right > W + 0.5 || b.left < -0.5) r.push(n(e) + ' de ' + Math.round(b.left) + ' a ' + Math.round(b.right));
     });
-    document.querySelectorAll('.btn,.sm,.chip,.typebtn,.seg button,.mix em,.dp i,.cc i,.cc span,.wsum b,.wsum span,.cmp b,.sesb,.tab,.bkh b,label.l8,.trc label,.trsc,.trpm button,.trops button,.rpes button,.trs button span,.trz,.trq h2').forEach(e => {
+    document.querySelectorAll('.btn,.sm,.chip,.typebtn,.seg button,.mix em,.dp i,.cc i,.cc span,.wsum b,.wsum span,.cmp b,.sesb,.tab,.tab span,.bkh b,label.l8,.trc label,.trsc,.trpm button,.trops button,.rpes button,.trs button span,.trz,.trq h2,.hch h2,.hr span,.hr b,.hok,.hn b,.wr span,.wr b,.ge span,.ge b,.pv span,.pv b,.ln.bl span,.bn').forEach(e => {
       if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) r.push('texto recortado en ' + n(e) + ': «' + e.textContent.trim().slice(0, 30) + '» ' + e.scrollWidth + ' de ' + e.clientWidth);
     });
     document.querySelectorAll('textarea').forEach(e => { const s = getComputedStyle(e), n = 2 * parseFloat(s.lineHeight) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom); if (e.clientHeight < n - 1) r.push('las notas miden ' + e.clientHeight + ' y dos líneas ocupan ' + n); });
