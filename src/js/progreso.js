@@ -45,13 +45,15 @@ function viewProgreso(){
     +'<div class="sec">'+M.n+(M.u?' ('+M.u+')':'')+' por periodo</div>'+list
     +strengthSection()+hyroxSection(all);
 }
+/* 1RM estimado (Epley) */
+const epley=(kg,reps)=>+kg*(1+(+reps)/30);
 function strengthSection(){
   const by={};
-  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach((d,i)=>{
-    if(d.type==='Descanso'||!d.rows)return;
-    d.rows.forEach(r=>{const e=exOf(r.ex);if(!e||e.kind==='dist')return;
-      r.s.forEach(t=>{if(!(+t.kg>0)||!(+t.reps>=1&&+t.reps<=12))return;(by[e.id]=by[e.id]||[]).push({date:addDays(k,i),e1:+t.kg*(1+(+t.reps)/30)})})});
-  }));
+  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach((d,i)=>gymsOf(d).forEach(b=>{
+    if(!b.rows)return;
+    b.rows.forEach(r=>{const e=exOf(r.ex);if(!e||e.kind==='dist')return;
+      r.s.forEach(t=>{if(!(+t.kg>0)||!(+t.reps>=1&&+t.reps<=12))return;(by[e.id]=by[e.id]||[]).push({date:addDays(k,i),e1:epley(t.kg,t.reps)})})});
+  })));
   const rows=Object.keys(by).map(id=>{const a=by[id].sort((x,y)=>x.date<y.date?-1:1);
     const first=a[0].e1,best=Math.max.apply(null,a.map(x=>x.e1));return {e:exOf(id),n:a.length,best:best,first:first}})
     .filter(x=>x.e&&x.n>=1).sort((a,b)=>b.n-a.n).slice(0,8);
@@ -60,15 +62,15 @@ function strengthSection(){
 }
 function hyroxSection(all){
   const dist={};let tot=0;
-  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach(d=>{
-    if(d.type==='Descanso'||!d.rows)return;
-    d.rows.forEach(r=>{const e=exOf(r.ex);if(!e||e.kind!=='dist')return;
+  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach(d=>gymsOf(d).forEach(b=>{
+    if(!b.rows)return;
+    b.rows.forEach(r=>{const e=exOf(r.ex);if(!e||e.kind!=='dist')return;
       r.s.forEach(t=>{if(!setValid(t,e))return;
         const x=dist[e.id]=dist[e.id]||{e:e,m:0,t:0,best:0};
         x.m+=nz(t.dist);x.t+=nz(t.time);tot+=nz(t.dist);
         if(nz(t.dist)>0&&nz(t.time)>0){const pace=nz(t.time)/nz(t.dist)*1000;if(!x.best||pace<x.best)x.best=pace}});
     });
-  }));
+  })));
   const rows=Object.keys(dist).map(k=>dist[k]).sort((a,b)=>b.m-a.m);
   if(!rows.length)return '';
   const wk=all.slice(-4).reverse().map(p=>'<div class="row2"><div class="l"><b>'+esc(p.label)+'</b><span>'+esc(p.sub)+'</span></div><div class="r">'+f1(p.a.dist/1000)+' km</div><div class="r" style="min-width:64px">'+(p.a.time?fTime(p.a.time):'–')+'</div></div>').join('');

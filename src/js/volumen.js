@@ -1,7 +1,7 @@
 /* ============================ cálculo de volumen ============================ */
 function emptyAgg(){
   const g={};GROUPS.forEach(k=>g[k]={sets:0,reps:0,ton:0,st:0});
-  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0};
+  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0};
 }
 function rowStats(r,onlyDone){
   const e=exOf(r.ex);if(!e)return null;
@@ -25,14 +25,19 @@ function aggW(k,done){
   if(memo.wk[mk])return memo.wk[mk];
   const a=emptyAgg(),w=getWeek(k);
   w.days.forEach(d=>{
-    if(d.type==='Descanso')return;
     let any=false;
-    dayRows(d).forEach(r=>{
+    gymsOf(d).forEach(b=>dayRows(b).forEach(r=>{
       const x=rowStats(r,done);if(!x)return;
       any=true;a.sets+=x.sets;a.reps+=x.reps;a.ton+=x.ton;a.st+=x.st;a.dist+=x.dist;a.time+=x.time;
       a.rpeW+=x.rpeW;a.rpeN+=x.rpeN;a.rirW+=x.rirW;a.rirN+=x.rirN;a.runD+=x.runD;a.runT+=x.runT;a.runDT+=x.runDT;a.runTT+=x.runTT;
       const g=a.groups[x.g];
       if(g){g.sets+=x.sets;g.reps+=x.reps;g.ton+=x.ton;g.st+=x.st}else a.loose+=x.sets;
+    }));
+    /* las sesiones de carrera suman km y tiempo de carrera, nunca series ni kilos */
+    runsOf(d).forEach(s=>{
+      const x=runStats(s,done);if(!x)return;
+      any=true;a.runN++;a.runD+=x.d;a.runT+=x.t;
+      if(x.ok){a.runDT+=x.d;a.runTT+=x.t}else a.runMiss++;
     });
     if(any)a.days++;
   });
@@ -59,10 +64,10 @@ function monthWeeks(m){ // lunes cuyo mes es m
 function monthAgg(m){const ks=monthWeeks(m).filter(k=>aggWeek(k).sets>0);return {n:ks.length,a:avgAgg(ks.map(aggWeek))}}
 function history(exId){
   const out=[],e=exOf(exId);
-  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach((d,i)=>{
-    if(d.type==='Descanso'||!d.rows)return;
-    d.rows.forEach(r=>{if(r.ex===exId&&r.s&&r.s.some(t=>setValid(t,e)))out.push({date:addDays(k,i),r:r})});
-  }));
+  Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach((d,i)=>gymsOf(d).forEach(b=>{
+    if(!b.rows)return;
+    b.rows.forEach(r=>{if(r.ex===exId&&r.s&&r.s.some(t=>setValid(t,e)))out.push({date:addDays(k,i),r:r})});
+  })));
   return out.sort((a,b)=>a.date<b.date?1:-1);
 }
 function fmtSet(r,e){

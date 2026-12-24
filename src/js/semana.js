@@ -28,7 +28,7 @@ function prevLine(exId,date){
   if(!h)return '';
   return '<div class="prev">Anterior ('+fShort(h.date)+'): '+esc(fmtSet(h.r,exOf(exId)))+'</div>';
 }
-function inp(f,i,j,v,ph){return '<input data-f="'+f+'" data-i="'+i+'" data-j="'+j+'" inputmode="'+(f==='time'?'text':'decimal')+'" autocomplete="off" value="'+esc(f==='time'?fTime(v):(has(v)?v:''))+'" placeholder="'+(ph||'–')+'" aria-label="'+f+' serie '+(j+1)+'">'}
+function inp(f,i,j,v,ph){return '<input data-f="'+f+'" data-i="'+i+'" data-j="'+j+'" inputmode="'+(f==='time'?'text':'decimal')+'" autocomplete="off" value="'+esc(f==='time'?fTime(v):fIn(v))+'" placeholder="'+(ph||'–')+'" aria-label="'+f+' serie '+(j+1)+'">'}
 function rowCard(r,i,date){
   const e=exOf(r.ex),dist=e&&e.kind==='dist';
   const cols=dist?[['dist','Metros'],['time','Tiempo']].concat(e.load?[['kg','Kg']]:[]).concat([['rpe','RPE']]):[['kg','Kg'],['reps','Reps'],['rpe','RPE'],['rir','RIR']];
@@ -46,23 +46,45 @@ function rowCard(r,i,date){
     +head+sets
     +'<button class="sm" style="width:100%;margin-top:4px" data-act="addset" data-i="'+i+'">+ Añadir serie</button></div>';
 }
+/* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una */
+function dayStrip(d){
+  const l=sesOf(d);
+  if(l.length<2)return '<i style="--tc:'+(l.length?sesCol(d,l[0]):tcol('Descanso'))+'">'+(l.length?sesAbb(d,l[0]):TABB.Descanso)+'</i>';
+  return '<i class="mix">'+l.map(s=>'<em style="--tc:'+sesCol(d,s)+'">'+(l.length===2?sesAbb(d,s):sesAbb(d,s).charAt(0))+'</em>').join('')+'</i>';
+}
+const dayLabel=d=>{const l=sesOf(d);return l.length?l.map(s=>(s.k==='run'?'Carrera, ':'')+sesName(d,s)).join(' y '):'Descanso'};
+/* resumen de carrera de la semana: solo aparece si hay alguna sesión de carrera */
+function runStrip(a){
+  if(!a.runN)return '';
+  return '<div class="card wsum"><div><b>'+(a.runD>0?f1(a.runD/1000):'–')+'</b><span>Km</span></div><div><b>'+(a.runT>0?fDur(a.runT):'–')+'</b><span>Tiempo</span></div><div><b>'+(a.runDT>0?fPace(a.runTT/a.runDT*1000):'–')+'</b><span>Ritmo /km</span></div><div><b>'+f0(a.runN)+'</b><span>Carrera'+(a.runN===1?'':'s')+'</span></div></div>'
+    +(a.runMiss?'<div class="note">'+(a.runMiss===1?'A 1 carrera le falta':'A '+a.runMiss+' carreras les falta')+' distancia, tiempo o ritmo: el total solo suma lo que se sabe.</div>':'');
+}
+const daySes=d=>'<div class="sesr" role="group" aria-label="Sesiones del día">'+sesOf(d).map(s=>'<button class="sesb" style="--tc:'+sesCol(d,s)+'" data-act="ses" data-v="'+esc(s.id)+'" aria-pressed="'+(curSes(d).id===s.id)+'"><small>'+(s.mom?MOM[s.mom]:s.k==='run'?'Carrera':'Gimnasio')+'</small>'+esc(sesName(d,s))+(s.k==='run'&&s.real?ic('chk'):'')+'</button>').join('')
+  +'<button class="sesb add" data-act="addses" aria-label="Añadir sesión">'+ic('plus')+'</button></div>';
 function viewSemana(){
-  const wk=ui.wk,w=getWeek(wk),di=ui.di,d=w.days[di],a=aggWeek(wk),today=iso(new Date());
+  const wk=ui.wk,w=getWeek(wk),di=ui.di,d=w.days[di],a=aggWeek(wk),today=iso(new Date()),S=curSes(d);
   const pills=w.days.map((x,i)=>{const dt=addDays(wk,i);
-    return '<button class="dp'+(dt===today?' today':'')+'" data-act="day" data-i="'+i+'" aria-pressed="'+(i===di)+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(x.type)+'"><b>'+DOW[i]+'</b><span>'+parse(dt).getDate()+'</span><i style="--tc:'+tcol(x.type)+'">'+(TABB[x.type]||'—')+'</i></button>'}).join('');
-  let body;
-  if(d.type==='Descanso'){
-    body='<div class="card rest"><div class="empty" style="padding:8px 8px 14px"><b>Día libre</b>Elige qué entrenas este día. Los ejercicios y las series se editan solo en esta semana.</div><div class="chips" style="justify-content:center">'+TRAIN.map(t=>'<button class="typebtn" style="--tc:'+tcol(t)+'" data-act="quicktype" data-v="'+t+'">'+t+'</button>').join('')+'</div></div>';
+    return '<button class="dp'+(dt===today?' today':'')+'" data-act="day" data-i="'+i+'" aria-pressed="'+(i===di)+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><b>'+DOW[i]+'</b><span>'+parse(dt).getDate()+'</span>'+dayStrip(x)+'</button>'}).join('');
+  const more='<button class="btn alt block" style="margin-top:8px" data-act="addses">'+ic('plus')+'Añadir sesión</button>';
+  let head,body;
+  if(!S){
+    head='<button class="typebtn" style="--tc:'+tcol('Descanso')+'" data-act="typeSheet">'+DOWN[di]+' · Descanso'+ic('dn')+'</button><div class="dstats" id="dstats"></div>';
+    body='<div class="card rest"><div class="empty" style="padding:8px 8px 14px"><b>Día libre</b>Elige qué entrenas este día. Los ejercicios y las series se editan solo en esta semana.</div><div class="chips" style="justify-content:center">'+TRAIN.map(t=>'<button class="typebtn" style="--tc:'+tcol(t)+'" data-act="quicktype" data-v="'+t+'">'+t+'</button>').join('')
+      +'<button class="typebtn" style="--tc:'+RCOL+'" data-act="addses" data-v="run">Carrera</button></div></div>';
+  }else if(S.k==='run'){
+    head='<button class="typebtn" style="--tc:'+RCOL+'" data-act="runedit">'+DOWN[di]+' · '+RUNS[S.tipo][0]+ic('edit')+'</button><div class="dstats"></div><button class="ib" data-act="daymenu" aria-label="Opciones de la sesión">'+ic('dots')+'</button>';
+    body=runCard(S)+realCard(S)+more;
   }else{
-    const rows=dayRows(d),date=addDays(wk,di);
+    const g=gymBox(d,S.id),rows=dayRows(g),date=addDays(wk,di);
+    head='<button class="typebtn" style="--tc:'+tcol(g.type)+'" data-act="typeSheet">'+DOWN[di]+' · '+esc(g.type)+ic('dn')+'</button><div class="dstats" id="dstats">'+dayStats(g)+'</div><button class="ib" data-act="daymenu" aria-label="Opciones del día">'+ic('dots')+'</button>';
     body=rows.map((r,i)=>rowCard(r,i,date)).join('')
-      +(rows.length?'':'<div class="card empty"><b>Sin ejercicios</b>Añade ejercicios o edita la rutina de '+esc(d.type)+' en Biblioteca.</div>')
-      +'<div class="addrow"><button class="btn alt" style="flex:1" data-act="addEx">'+ic('plus')+'Añadir ejercicio</button></div>';
+      +(rows.length?'':'<div class="card empty"><b>Sin ejercicios</b>Añade ejercicios o edita la rutina de '+esc(g.type)+' en Biblioteca.</div>')
+      +'<div class="addrow"><button class="btn alt" style="flex:1" data-act="addEx">'+ic('plus')+'Añadir ejercicio</button></div>'+more;
   }
-  return '<div class="card wsum" id="wsum">'+sumStrip(a)+'</div>'
+  return '<div class="card wsum" id="wsum">'+sumStrip(a)+'</div><div id="rsum">'+runStrip(a)+'</div>'
     +'<div class="days">'+pills+'</div>'
-    +'<div class="dayhead"><button class="typebtn" style="--tc:'+tcol(d.type)+'" data-act="typeSheet">'+DOWN[di]+' · '+esc(d.type)+ic('dn')+'</button><div class="dstats" id="dstats">'+dayStats(d)+'</div>'
-    +(d.type==='Descanso'?'':'<button class="ib" data-act="daymenu" aria-label="Opciones del día">'+ic('dots')+'</button>')+'</div>'
+    +(sesOf(d).length>1?'<div id="dses">'+daySes(d)+'</div>':'')
+    +'<div class="dayhead">'+head+'</div>'
     +body
     +'<div class="sec">Volumen de la semana · series por grupo</div><div class="card" id="zbars">'+zoneBars(a)+'</div>'
     +'<div class="seg" style="margin-top:12px" role="group" aria-label="Qué contar"><button data-act="mode" data-m="planned" aria-pressed="'+(state.cfg.mode!=='done')+'">Contar programado</button><button data-act="mode" data-m="done" aria-pressed="'+(state.cfg.mode==='done')+'">Contar solo hecho</button></div>';
@@ -76,7 +98,8 @@ function refreshLive(){
   if(ui.tab!=='semana')return;
   const a=aggWeek(ui.wk),w=getWeek(ui.wk);
   const s=$('#wsum');if(s)s.innerHTML=sumStrip(a);
+  const rs=$('#rsum');if(rs)rs.innerHTML=runStrip(a);
   const z=$('#zbars');if(z)z.innerHTML=zoneBars(a);
-  const d=$('#dstats');if(d)d.innerHTML=dayStats(w.days[ui.di]);
+  const day=w.days[ui.di],S=curSes(day),d=$('#dstats'),ds=$('#dses');if(ds)ds.innerHTML=daySes(day);if(d&&S&&S.k==='gym')d.innerHTML=dayStats(gymBox(day,S.id));
 }
 

@@ -1,17 +1,64 @@
 /* ============================ validación de datos ============================ */
 /* Todo lo que entra (nube, navegador o copia importada) pasa por aquí: tipos y valores
    conocidos, números de verdad y textos acotados. Evita que un archivo manipulado
-   inyecte código en la página o rompa la app. */
+   inyecte código en la página o rompa la app.
+   Ojo: solo se conserva lo que se nombra aquí. Un campo nuevo que no se añada se pierde al guardar. */
 const ID_RE=/^[A-Za-z0-9_-]{1,40}$/,WK_RE=/^\d{4}-\d{2}-\d{2}$/;
+/* Versiones del modelo. Un documento sin «v» es de la versión 1. */
+const CFG_V=4,WEEK_V=2,COPY_V=2;
+const verOf=o=>o&&typeof o==='object'&&typeof o.v==='number'&&isFinite(o.v)?o.v:1;
 const sNum=v=>{if(v===''||v==null||typeof v==='boolean'||typeof v==='object')return '';const n=+v;return isFinite(n)?n:''};
 const cNum=(v,lo,hi,d)=>{const n=+v;return isFinite(n)&&v!==''&&v!=null?Math.min(hi,Math.max(lo,n)):d};
+const sPos=(v,hi)=>{const n=sNum(v);return n===''||n<=0?'':Math.min(hi,n)}; /* positivo o vacío */
+const sName=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n);
+const sText=(v,n)=>(typeof v==='string'?v:'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').slice(0,n); /* conserva los saltos de línea */
+
+/* ---------- carrera ---------- */
+const MAX={dist:1e7,time:1e6,pace:36000,hr:300,rpe:10};
+/* un tramo: distancia (m) o tiempo (s), con objetivo de ritmo (s/km), FC (ppm) o RPE, de a hasta b;
+   est es el ritmo estimado, solo para calcular cuando el objetivo no es de ritmo */
+function sStep(p){
+  p=p&&typeof p==='object'?p:{};
+  const ob=['pace','hr','rpe'].indexOf(p.ob)>-1?p.ob:'';
+  let a=ob?sPos(p.a,MAX[ob]):'',b=ob?sPos(p.b,MAX[ob]):'';
+  if(a===''){a=b;b=''}
+  if(b!==''&&b<a){const x=a;a=b;b=x}
+  if(b===a)b='';
+  const by=p.by==='time'?'time':'dist';
+  return {by:by,val:sPos(p.val,MAX[by]),ob:ob,a:a,b:b,est:ob==='pace'?'':sPos(p.est,MAX.pace)};
+}
+function sBlock(b){
+  if(b.t==='rep')return {t:'rep',n:Math.round(cNum(b.n,1,500,1)),p:sStep(b.p),r:b.r&&typeof b.r==='object'?sStep(b.r):null,rf:!!b.rf};
+  return {t:b.t==='cal'||b.t==='vc'?b.t:'con',p:sStep(b.p)};
+}
+const sPlan=l=>(Array.isArray(l)?l:[]).filter(b=>b&&typeof b==='object').slice(0,60).map(sBlock);
+function sReal(r){
+  if(!r||typeof r!=='object')return null;
+  const o={dist:sPos(r.dist,MAX.dist),time:sPos(r.time,MAX.time),hr:sPos(r.hr,MAX.hr),rpe:sPos(r.rpe,MAX.rpe),nota:sText(r.nota,2000)};
+  return o.dist===''&&o.time===''&&o.hr===''&&o.rpe===''&&!o.nota.trim()?null:o;
+}
+const sTipo=t=>RUNK.indexOf(t)>-1?t:'libre';
+/* zonas: se guardan tal como se escriben; al usarlas se ordenan los límites */
+const sZones=(l,mx)=>(Array.isArray(l)?l:[]).filter(z=>z&&typeof z==='object').slice(0,12).map(z=>({n:sName(z.n,20),a:sPos(z.a,mx),b:sPos(z.b,mx)}));
+function sRunCfg(r){
+  r=r&&typeof r==='object'?r:{};
+  const z=r.zones&&typeof r.zones==='object'?r.zones:{},seen=new Set(),tpl=[];
+  (Array.isArray(r.tpl)?r.tpl:[]).slice(0,300).forEach(t=>{
+    if(!t||typeof t!=='object')return;
+    const id=String(t.id==null?'':t.id);if(!ID_RE.test(id)||seen.has(id))return;seen.add(id);
+    tpl.push({id:id,nom:sName(t.nom,60)||'Plantilla',tipo:sTipo(t.tipo),rpe:sPos(t.rpe,MAX.rpe),plan:sPlan(t.plan)});
+  });
+  return {zones:{pace:sZones(z.pace,MAX.pace),hr:sZones(z.hr,MAX.hr)},tpl:tpl};
+}
+
+/* ---------- configuración ---------- */
 function sanitizeCfg(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.exercises))return null;
   const def=defaultCfg(),seen=new Set(),ex=[];
   c.exercises.forEach(e=>{
     if(!e||typeof e!=='object')return;
     const id=String(e.id==null?'':e.id);if(!ID_RE.test(id)||seen.has(id))return;seen.add(id);
-    const o={id:id,name:String(e.name==null?'':e.name).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80)||'Ejercicio',
+    const o={id:id,name:sName(e.name,80)||'Ejercicio',
       types:Array.isArray(e.types)?e.types.filter((t,i,arr)=>TRAIN.indexOf(t)>-1&&t!=='Full Body'&&arr.indexOf(t)===i):[],
       group:GROUPS.indexOf(e.group)>-1?e.group:'Pierna',kind:e.kind==='dist'?'dist':'fuerza'};
     if(e.load!==undefined)o.load=!!e.load;
@@ -24,25 +71,58 @@ function sanitizeCfg(c){
   GROUPS.forEach(g=>{const v=c.landmarks&&c.landmarks[g];landmarks[g]=Array.isArray(v)&&v.length===3?v.map(x=>Math.round(cNum(x,0,999,0))):def.landmarks[g].slice()});
   const rts=Array.isArray(c.rts)&&c.rts.some(Array.isArray)?c.rts.filter(Array.isArray).slice(0,20).map(x=>[cNum(x[0],0,10,0),cNum(x[1],0,100,0)]):def.rts;
   const dw=Array.isArray(c.defaultWeek)&&c.defaultWeek.length===7?c.defaultWeek.map(t=>TYPES.indexOf(t)>-1?t:'Descanso'):def.defaultWeek;
-  return {v:typeof c.v==='number'&&isFinite(c.v)?c.v:1,exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned'};
+  return migrateCfg({v:verOf(c),exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned',run:sRunCfg(c.run)});
 }
+/* Migraciones. Se hacen al leer y en memoria: abrir la app no escribe nada, y un documento pasa a la
+   versión nueva cuando lo editas. Cada paso se puede repetir y da siempre el mismo resultado.
+   Semana 1 → 2: no hay nada que convertir; day.ses y day.u solo aparecen al usarlos.
+   Configuración 3 → 4: run (zonas y plantillas de carrera) nace vacío en sRunCfg. */
+function migrateCfg(c){
+  c.exercises.forEach(e=>{
+    if(e.load===undefined)e.load=e.kind==='dist'?/sled|farmers|sandbag/i.test(e.name):true;
+    if(e.run===undefined)e.run=e.kind==='dist'&&/carrera|running|correr/i.test(e.name)});
+  if(c.v<3&&JSON.stringify(c.defaultWeek)===JSON.stringify(['Pierna','Brazo','Descanso','Torso','Full Body','Descanso','Descanso']))
+    c.defaultWeek=['Descanso','Descanso','Descanso','Descanso','Descanso','Descanso','Descanso'];
+  if(c.v<CFG_V)c.v=CFG_V;
+  return c;
+}
+
+/* ---------- semanas ---------- */
 const sSet=t=>{t=t&&typeof t==='object'?t:{};return {kg:sNum(t.kg),reps:sNum(t.reps),rpe:sNum(t.rpe),rir:sNum(t.rir),dist:sNum(t.dist),time:sNum(t.time),done:!!t.done}};
+const sRows=l=>!Array.isArray(l)?null:l.filter(r=>r&&typeof r==='object'&&typeof r.ex==='string'&&ID_RE.test(r.ex)).slice(0,80).map(r=>{
+  const x={ex:r.ex};
+  if(Array.isArray(r.s))x.s=r.s.slice(0,60).map(sSet);
+  else{['sets','kg','reps','rpe','rir','dist','time'].forEach(k=>{if(r[k]!==undefined)x[k]=sNum(r[k])});if(r.done!==undefined)x.done=!!r.done}
+  return x});
+function sSes(l,main){
+  const seen=new Set(),out=[];
+  (Array.isArray(l)?l:[]).slice(0,20).forEach(s=>{
+    if(!s||typeof s!=='object')return;
+    const id=String(s.id==null?'':s.id);if(!ID_RE.test(id)||seen.has(id))return;
+    const mom=s.mom==='am'||s.mom==='pm'?s.mom:'';
+    let o=null;
+    if(s.k==='run'&&id!=='g')o={id:id,k:'run',mom:mom,tipo:sTipo(s.tipo),nom:sName(s.nom,60),rpe:sPos(s.rpe,MAX.rpe),plan:sPlan(s.plan),real:sReal(s.real)};
+    else if(s.k==='gym'&&id==='g')o=main?{id:'g',k:'gym',mom:mom}:null;
+    else if(s.k==='gym'&&TRAIN.indexOf(s.type)>-1)o={id:id,k:'gym',mom:mom,type:s.type,rows:sRows(s.rows)};
+    if(o){seen.add(id);out.push(o)}
+  });
+  if(main&&out.length&&!seen.has('g'))out.unshift({id:'g',k:'gym',mom:''});
+  return out;
+}
 function sanitizeWeek(w){
   if(!w||typeof w!=='object'||!Array.isArray(w.days)||w.days.length!==7)return null;
   const o={days:w.days.map(d=>{
     d=d&&typeof d==='object'?d:{};
-    const type=TYPES.indexOf(d.type)>-1?d.type:'Descanso';
-    let rows=null;
-    if(Array.isArray(d.rows))rows=d.rows.filter(r=>r&&typeof r==='object'&&typeof r.ex==='string'&&ID_RE.test(r.ex)).slice(0,80).map(r=>{
-      const x={ex:r.ex};
-      if(Array.isArray(r.s))x.s=r.s.slice(0,60).map(sSet);
-      else{['sets','kg','reps','rpe','rir','dist','time'].forEach(k=>{if(r[k]!==undefined)x[k]=sNum(r[k])});if(r.done!==undefined)x.done=!!r.done}
-      return x});
-    return {type:type,rows:rows}})};
+    const x={type:TYPES.indexOf(d.type)>-1?d.type:'Descanso',rows:sRows(d.rows)};
+    const u=sPos(d.u,9e15);if(u!=='')x.u=u;
+    setSes(x,sSes(d.ses,x.type!=='Descanso'));
+    return x})};
   if(typeof w.blk==='string'&&w.blk)o.blk=w.blk.slice(0,12);
   fixWeek(o);
   return o;
 }
 function sanitizeWeeks(ws){const o={};if(ws&&typeof ws==='object')Object.keys(ws).forEach(k=>{if(!WK_RE.test(k))return;const w=sanitizeWeek(ws[k]);if(w)o[k]=w});return o}
-const weekHasData=w=>!!w&&Array.isArray(w.days)&&w.days.some(d=>d.rows&&d.rows.some(r=>Array.isArray(r.s)&&!isBlank(r)));
+const rowsData=l=>Array.isArray(l)&&l.some(r=>Array.isArray(r.s)&&!isBlank(r));
+const dayHasData=d=>rowsData(d.rows)||(d.ses||[]).some(s=>s.k==='run'||rowsData(s.rows));
+const weekHasData=w=>!!w&&Array.isArray(w.days)&&w.days.some(dayHasData);
 

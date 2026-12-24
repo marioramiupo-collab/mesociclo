@@ -1,9 +1,15 @@
 /* ============================ vista: plan ============================ */
 function dayAgg(d){
-  if(d.type==='Descanso')return 0;
   const done=state.cfg.mode==='done';let n=0;
-  dayRows(d).forEach(r=>{const x=rowStats(r,done);if(x)n+=x.sets});
+  gymsOf(d).forEach(b=>dayRows(b).forEach(r=>{const x=rowStats(r,done);if(x)n+=x.sets}));
   return n;
+}
+/* números bajo cada día: series de gimnasio y km (o minutos) de carrera */
+function dayNums(d){
+  const n=dayAgg(d),done=state.cfg.mode==='done';let m=0,t=0;
+  runsOf(d).forEach(s=>{const x=runStats(s,done);if(x){m+=x.d;t+=x.t}});
+  const run=m>0?f1(m/1000)+' km':t>0?f0(t/60)+' min':'';
+  return (n||!run?'<span class="cs">'+(n?f0(n):'&nbsp;')+'</span>':'')+(run?'<span class="cs km">'+run+'</span>':'');
 }
 function viewPlan(){
   const m=ui.month||ui.wk.slice(0,7);ui.month=m;
@@ -13,11 +19,11 @@ function viewPlan(){
   const head='<div class="cw"><span></span>'+DOW.map(x=>'<b class="ch">'+x+'</b>').join('')+'</div>';
   const grid=cal.map(k=>{const w=getWeek(k);
     return '<div class="cw"><button class="wl" data-act="wmenu" data-k="'+k+'" aria-label="Opciones de la semana '+isoWeek(k)+'">S'+isoWeek(k)+(w.blk?'<small>'+esc(w.blk)+'</small>':'')+'</button>'
-      +w.days.map((x,i)=>{const dt=addDays(k,i),n=dayAgg(x),out=dt.slice(0,7)!==m,sel=P.src&&P.src.k===k&&P.src.i===i;
-        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(x.type)+'"><span class="cd">'+parse(dt).getDate()+'</span><i style="--tc:'+tcol(x.type)+'">'+(TABB[x.type]||'—')+'</i><span class="cs">'+(n?f0(n):'&nbsp;')+'</span></button>'}).join('')+'</div>'}).join('');
+      +w.days.map((x,i)=>{const dt=addDays(k,i),out=dt.slice(0,7)!==m,sel=P.src&&P.src.k===k&&P.src.i===i;
+        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><span class="cd">'+parse(dt).getDate()+'</span>'+dayStrip(x)+dayNums(x)+'</button>'}).join('')+'</div>'}).join('');
   const mode='<div class="seg" role="group" aria-label="Modo del calendario">'+[['open','Abrir día'],['paint','Pintar tipo'],['copy','Copiar día']].map(x=>'<button data-act="pmode" data-v="'+x[0]+'" aria-pressed="'+(P.mode===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
   const sub=P.mode==='paint'
-    ?'<div class="chips" style="margin:10px 0 4px">'+TYPES.map(t=>'<button class="chip" data-act="pbrush" data-v="'+t+'" aria-pressed="'+(P.brush===t)+'"><i class="dot" style="--c:'+tcol(t)+'"></i>'+t+'</button>').join('')+'</div><div class="note">Toca los días del calendario para asignarles ese tipo.</div>'
+    ?'<div class="chips" style="margin:10px 0 4px">'+TYPES.map(t=>'<button class="chip" data-act="pbrush" data-v="'+t+'" aria-pressed="'+(P.brush===t)+'"><i class="dot" style="--c:'+tcol(t)+'"></i>'+t+'</button>').join('')+'</div><div class="note">Toca los días del calendario para asignarles ese tipo de gimnasio. Las carreras del día no cambian.</div>'
     :P.mode==='copy'
     ?'<div class="note" style="margin:10px 2px 4px">'+(P.src?'Origen: <b>'+DOWN[P.src.i]+' '+parse(addDays(P.src.k,P.src.i)).getDate()+'</b>. Toca los días de destino (el origen otra vez para cancelar).':'Toca el día que quieres copiar.')+'</div>'
     :'<div class="note" style="margin:10px 2px 4px">Toca un día para editar sus ejercicios y series. Toca el número de semana (a la izquierda) para copiarla, restablecerla o crear un bloque.</div>';
@@ -30,13 +36,13 @@ function viewPlan(){
     +'<div class="note" style="padding:0 12px 12px">Medias semanales del mes ('+cur.n+' sem. con datos)'+(prv.n?' frente a '+fMonth(pm).toLowerCase()+'.':'.')+'</div></div>'
     :'<div class="card empty"><b>Aún sin volumen este mes</b>Programa series, kg y reps en cada semana y verás aquí la progresión.</div>';
   return mode+sub+'<div style="margin-top:10px">'+head+grid+'</div>'
-    +'<div class="note" style="margin:2px 2px 0">El número bajo cada día son las series programadas.</div>'
+    +'<div class="note" style="margin:2px 2px 0">El número bajo cada día son las series '+(state.cfg.mode==='done'?'hechas':'programadas')+(cal.some(k=>getWeek(k).days.some(d=>runsOf(d).length))?', y debajo los km de carrera':'')+'.</div>'
     +'<button class="btn block" style="margin-top:12px" data-act="newblock">'+ic('plus')+'Crear bloque con progresión</button>'
     +'<div class="sec">Progresión del mes</div>'+prog;
 }
 function planTap(k,i){
   const P=ui.plan;
-  if(P.mode==='open'){ui.wk=k;ui.di=i;ui.tab='semana';try{location.hash='semana'}catch(e){}render();window.scrollTo(0,0)}
+  if(P.mode==='open'){ui.wk=k;ui.di=i;ui.sid=null;ui.tab='semana';try{location.hash='semana'}catch(e){}render();window.scrollTo(0,0)}
   else if(P.mode==='paint')setType(k,i,P.brush);
   else{
     if(!P.src){P.src={k:k,i:i};render();return}
@@ -46,26 +52,22 @@ function planTap(k,i){
 }
 function copyDay(src,dst){
   const w=ensureWeek(dst.k),t=w.days[dst.i];
-  const data=t.rows&&t.rows.some(r=>!isBlank(r));
-  const go=()=>{const sd=getWeek(src.k).days[src.i];t.type=sd.type;
-    t.rows=(sd.type==='Descanso'||!sd.rows)?null:clone(sd.rows).map(r=>{r.s.forEach(x=>x.done=false);return r});
-    markDirty(dst.k);toast('Día copiado');render()};
-  if(!data){go();return}
+  const go=()=>{w.days[dst.i]=dupDay(getWeek(src.k).days[src.i],g=>g.rows?undone(g.rows):null);markDirty(dst.k);toast('Día copiado');render()};
+  if(!dayHasData(t)){go();return}
   openSheet({t:'confirm',title:'Sustituir día',text:'El día de destino ya tiene datos. Se sustituirán por la copia.',actions:[{l:'Sustituir',danger:1,fn:()=>{closeSheet();go()}},{l:'Cancelar',alt:1,fn:closeSheet}]});
 }
 function blockTargets(s){const a=[];for(let w=1;w<s.n;w++)a.push(addDays(s.k,7*w));return a}
 function blockWeek(base,w,s,deload){
   const eff=deload?w-1:w;
   const extra=s.ser==='w'?eff:s.ser==='w2'?Math.floor(eff/2):0;
-  return {days:base.days.map(d=>{
-    if(d.type==='Descanso')return {type:d.type,rows:null};
-    const rows=dayRows(d).map(r=>{
-      const c=clone(r);
-      c.s.forEach(t=>{t.done=false;if(has(t.kg)&&+t.kg>0){let f=1+s.pct/100*eff;if(deload)f*=0.9;t.kg=Math.round(+t.kg*f*2)/2}});
-      for(let q=0;q<extra;q++){const l=clone(c.s[c.s.length-1]);l.done=false;c.s.push(l)}
-      if(deload)c.s=c.s.slice(0,Math.max(1,Math.ceil(c.s.length*0.6)));
-      return c});
-    return {type:d.type,rows:rows}})};
+  const rowsOf=g=>dayRows(g).map(r=>{
+    const c=clone(r);
+    c.s.forEach(t=>{t.done=false;if(has(t.kg)&&+t.kg>0){let f=1+s.pct/100*eff;if(deload)f*=0.9;t.kg=Math.round(+t.kg*f*2)/2}});
+    for(let q=0;q<extra;q++){const l=clone(c.s[c.s.length-1]);l.done=false;c.s.push(l)}
+    if(deload)c.s=c.s.slice(0,Math.max(1,Math.ceil(c.s.length*0.6)));
+    return c});
+  /* las carreras se copian tal cual: su progresión llega en la fase 3 */
+  return {days:base.days.map(d=>dupDay(d,rowsOf))};
 }
 function createBlock(s){
   const base=clone(getWeek(s.k));

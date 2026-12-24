@@ -9,6 +9,13 @@ const DOW=['L','M','X','J','V','S','D'];
 const DOWN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const METRICS={ton:{n:'Tonelaje',u:'kg'},reps:{n:'Reps',u:''},sets:{n:'Series',u:''},st:{n:'Stress',u:''}};
 const LS_KEY='mesociclo.v1';
+/* carrera: nombre y abreviatura de cada tipo, y tipos de bloque */
+const RUNS={rodaje:['Rodaje suave','ROD'],larga:['Tirada larga','LAR'],umbral:['Umbral','UMB'],intervalos:['Intervalos','INT'],
+  cuestas:['Cuestas','CUE'],competicion:['Competición','COM'],libre:['Libre','LIB']};
+const RUNK=Object.keys(RUNS),RCOL='var(--t-run)';
+const BLK={cal:'Calentamiento',con:'Continuo',rep:'Repeticiones',vc:'Vuelta a la calma'};
+/* momento del día: nombre y orden */
+const MOM={am:'Mañana','':'Sin hora',pm:'Tarde'},MOMR={am:0,'':1,pm:2};
 
 /* ============================ utilidades ============================ */
 const $=(s,el)=>(el||document).querySelector(s);
@@ -30,7 +37,13 @@ const f2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigit
 const has=v=>v!==''&&v!=null&&!isNaN(+v);
 const nz=v=>has(v)?+v:0;
 const fTime=s=>{s=Math.round(nz(s));if(!s)return'';return Math.floor(s/60)+':'+pad(s%60)};
-const pTime=t=>{t=String(t).trim();if(!t)return'';if(t.indexOf(':')>-1){const p=t.split(':');const v=(+p[0]||0)*60+(+p[1]||0);return v>0?v:''}const v=+t.replace(',','.');return isFinite(v)&&v>0?Math.round(v):''};
+/* 5:30 · 1:05:30 · 330 (segundos). Un tercer hueco vacío («1:05:») se ignora. */
+const pTime=t=>{t=String(t).trim();if(!t)return'';if(t.indexOf(':')>-1){const p=t.split(':').slice(0,3);if(p.length===3&&!p[2].trim())p.pop();const v=p.reduce((s,x)=>s*60+(+x||0),0);return v>0?v:''}const v=+t.replace(',','.');return isFinite(v)&&v>0?Math.round(v):''};
+/* con horas solo cuando hacen falta: 39:12 · 1:05:30 */
+const fDur=s=>{s=Math.round(nz(s));const h=Math.floor(s/3600);return h?h+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
+/* casillas: se escribe y se lee con coma decimal; pNum da null si no es un número */
+const fIn=v=>has(v)?String(+v).replace('.',','):'';
+const pNum=s=>{const r=String(s).trim().replace(',','.');if(r==='')return'';const n=Number(r);return isFinite(n)?n:null};
 const gcol=g=>'var(--g-'+(GCLS[g]||'pie')+')';
 const tcol=t=>'var(--t-'+(TCLS[t]||'rest')+')';
 
@@ -44,7 +57,8 @@ const IC={
   chart:'<path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/>',
   lib:'<path d="M5 6h14M5 12h14M5 18h9"/>',
   trend:'<path d="M4 17l5-6 4 4 7-9"/><path d="M15 6h5v5"/>',
-  dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
+  dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  edit:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>'
 };
 const ic=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
 

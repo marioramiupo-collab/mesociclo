@@ -8,7 +8,7 @@ function softRender(){
   render();
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}});
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.sr input')){setTimeout(()=>{try{e.target.select()}catch(x){}},0)}});
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.sr input,input.nb')){setTimeout(()=>{try{e.target.select()}catch(x){}},0)}});
 
 const TABS=[['semana','Semana','cal'],['plan','Plan','grid'],['progreso','Progreso','chart'],['progresiones','Progresiones','trend'],['biblioteca','Biblioteca','lib']];
 function renderTabs(){
@@ -18,7 +18,7 @@ function setTab(t){ui.tab=t;try{if(location.hash!=='#'+t)location.hash=t}catch(e
 window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h)&&h!==ui.tab&&state.cfg){ui.tab=h;render()}});
 
 function render(){
-  if(!state.cfg)return;
+  if(!state.cfg||!store.booted)return;
   renderTabs();renderTop();
   const m=$('#main');
   m.innerHTML=ui.tab==='semana'?viewSemana():ui.tab==='plan'?viewPlan():ui.tab==='progreso'?viewProgreso():ui.tab==='progresiones'?viewProgresiones():viewBiblioteca();

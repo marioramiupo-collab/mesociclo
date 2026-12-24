@@ -6,24 +6,36 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a||!state.cfg)return;
   act(a);
 });
+/* sesión que se está viendo en Semana */
+const sid=()=>{const s=curSes(getWeek(ui.wk).days[ui.di]);return s?s.id:null};
 function act(a){
   const d=a.dataset,wk=ui.wk;
   switch(d.act){
-    case 'wprev':ui.wk=addDays(ui.wk,-7);render();break;
-    case 'wnext':ui.wk=addDays(ui.wk,7);render();break;
-    case 'today':ui.wk=mondayKey(new Date());ui.di=todayIdx();render();break;
-    case 'day':ui.di=+d.i;render();break;
+    case 'wprev':ui.wk=addDays(ui.wk,-7);ui.sid=null;render();break;
+    case 'wnext':ui.wk=addDays(ui.wk,7);ui.sid=null;render();break;
+    case 'today':ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null;render();break;
+    case 'day':ui.di=+d.i;ui.sid=null;render();break;
+    case 'ses':ui.sid=d.v;render();break;
+    case 'addses':openSheet({t:'addses',wk:wk,di:ui.di,only:d.v||''});break;
+    case 'runedit':{const s=curSes(getWeek(wk).days[ui.di]);if(s&&s.k==='run')openRun({wk:wk,di:ui.di,id:s.id,draft:clone(s)});break}
+    case 'realplan':mutReal((r,s)=>{const c=planCalc(s.plan);r.dist=Math.round(c.d);r.time=Math.round(c.t)});render();break;
+    case 'newtpl':openRun({tpl:null,draft:blankRun('rodaje')});break;
+    case 'edittpl':{const t=state.cfg.run.tpl.find(x=>x.id===d.id);if(t)openRun({tpl:t.id,draft:Object.assign({mom:''},clone(t))});break}
+    case 'zadd':state.cfg.run.zones[d.v].push({n:'',a:'',b:''});markDirty('cfg');render();break;
+    case 'zdel':state.cfg.run.zones[d.v].splice(+d.i,1);markDirty('cfg');render();break;
+    case 'exportruns':exportRuns();break;
+    case 'bkget':getCopy(+d.i);break;
     case 'quicktype':setType(wk,ui.di,d.v);break;
-    case 'typeSheet':openSheet({t:'type',wk:wk,di:ui.di});break;
-    case 'daymenu':openSheet({t:'daymenu',wk:wk,di:ui.di});break;
-    case 'addEx':openSheet({t:'picker',mode:'day',wk:wk,di:ui.di,type:getWeek(wk).days[ui.di].type});break;
-    case 'rowmenu':openSheet({t:'rowmenu',wk:wk,di:ui.di,i:+d.i});break;
-    case 'done':{const i=+d.i;mutDay(wk,ui.di,x=>{const r=x.rows[i],v=!r.s.every(t=>t.done);r.s.forEach(t=>t.done=v)});render();break}
+    case 'typeSheet':openSheet({t:'type',wk:wk,di:ui.di,sid:sid()});break;
+    case 'daymenu':openSheet({t:'daymenu',wk:wk,di:ui.di,sid:sid()});break;
+    case 'addEx':openSheet({t:'picker',mode:'day',wk:wk,di:ui.di,sid:sid(),type:gymBox(getWeek(wk).days[ui.di],sid()).type});break;
+    case 'rowmenu':openSheet({t:'rowmenu',wk:wk,di:ui.di,sid:sid(),i:+d.i});break;
+    case 'done':{const i=+d.i;mutDay(wk,ui.di,x=>{const r=x.rows[i],v=!r.s.every(t=>t.done);r.s.forEach(t=>t.done=v)},sid());render();break}
     case 'sdone':{const i=+d.i,j=+d.j;let all;mutDay(wk,ui.di,x=>{const r=x.rows[i];r.s[j].done=!r.s[j].done;all=r.s.every(t=>t.done);
-      a.setAttribute('aria-pressed',r.s[j].done);a.closest('.sr').classList.toggle('done',r.s[j].done)});
+      a.setAttribute('aria-pressed',r.s[j].done);a.closest('.sr').classList.toggle('done',r.s[j].done)},sid());
       const c=a.closest('.ex');c.classList.toggle('done',all);c.querySelector('.exh .chk').setAttribute('aria-pressed',all);refreshLive();break}
-    case 'addset':{const i=+d.i;mutDay(wk,ui.di,x=>{const q=x.rows[i].s,l=q[q.length-1]||blankSet(),n=blankSet();n.kg=l.kg;n.reps=l.reps;n.dist=l.dist;n.time=l.time;q.push(n)});render();break}
-    case 'setmenu':openSheet({t:'setmenu',wk:wk,di:ui.di,i:+d.i,j:+d.j});break;
+    case 'addset':{const i=+d.i;mutDay(wk,ui.di,x=>{const q=x.rows[i].s,l=q[q.length-1]||blankSet(),n=blankSet();n.kg=l.kg;n.reps=l.reps;n.dist=l.dist;n.time=l.time;q.push(n)},sid());render();break}
+    case 'setmenu':openSheet({t:'setmenu',wk:wk,di:ui.di,sid:sid(),i:+d.i,j:+d.j});break;
     case 'mode':state.cfg.mode=d.m;markDirty('cfg');render();break;
     case 'mprev':case 'mnext':{const m=ui.month||ui.wk.slice(0,7),x=parse(m+'-01');x.setMonth(x.getMonth()+(d.act==='mnext'?1:-1));ui.month=iso(x).slice(0,7);render();break}
     case 'pmode':ui.plan.mode=d.v;ui.plan.src=null;render();break;
@@ -31,7 +43,7 @@ function act(a){
     case 'cday':planTap(d.k,+d.i);break;
     case 'wmenu':openSheet({t:'wmenu',k:d.k});break;
     case 'newblock':{const m=ui.month||ui.wk.slice(0,7);const k=ui.wk.slice(0,7)===m?ui.wk:(monthWeeks(m)[0]||ui.wk);openSheet({t:'block',k:k,n:4,pct:2.5,ser:'w2',deload:1});break}
-    case 'openwk':ui.wk=d.k;ui.di=Math.min(ui.di,6);ui.tab='semana';try{location.hash='semana'}catch(x){}render();window.scrollTo(0,0);break;
+    case 'openwk':ui.wk=d.k;ui.sid=null;ui.di=Math.min(ui.di,6);ui.tab='semana';try{location.hash='semana'}catch(x){}render();window.scrollTo(0,0);break;
     case 'copy':openSheet({t:'copy',k:d.k,p:d.p,pct:0});break;
     case 'pgtoggle':ui.prg.open[d.v]=!ui.prg.open[d.v];render();break;
     case 'pgrm':ui.prg.rm=d.v;render();break;
@@ -54,37 +66,42 @@ function act(a){
     case 'exportjson':exportJson();break;
     case 'logout':fbLogout();break;
     case 'lmerge':{const li=localInfo();if(li)mergeLocal(li.L);break}
-    case 'lexport':{const li=localInfo();if(li)saveFile('mesociclo-navegador-'+iso(new Date())+'.json',JSON.stringify({app:'mesociclo',v:1,cfg:li.L.cfg,weeks:li.L.weeks}),'application/json').then(r=>{if(r===true)toast('Copia descargada')});break}
+    case 'lexport':{const li=localInfo();if(li)saveFile('mesociclo-navegador-'+iso(new Date())+'.json',copyJson(li.L.cfg,li.L.weeks),'application/json').then(r=>{if(r===true)toast('Copia descargada')});break}
     case 'ldel':openSheet({t:'confirm',title:'Borrar del navegador',text:'Se borran los datos antiguos guardados solo en este navegador. Lo que está en tu cuenta no se toca. No se puede deshacer.',actions:[{l:'Borrar',danger:1,fn:()=>{clearLocal();closeSheet();toast('Borrado del navegador');render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break;
     case 'importjson':{const f=$('#imp');if(f)f.click();break}
   }
 }
 function sheetAct(el,ev){
   const s=ui.sheet,d=el.dataset;
-  if(d.sa==='close'){if(el.classList.contains('back')&&ev.target!==el)return;closeSheet();return}
+  if(d.sa==='close'){
+    if(el.classList.contains('back')&&ev.target!==el)return;
+    if(s.t==='confirm'&&s.back){openSheet(s.back);return}
+    if(s.t==='runedit'&&runSig(s.draft)!==s.orig){openSheet({t:'confirm',back:s,title:'Descartar cambios',text:'Hay cambios sin guardar en esta carrera.',actions:[{l:'Seguir editando',fn:()=>openSheet(s)},{l:'Descartar los cambios',danger:1,fn:closeSheet}]});return}
+    closeSheet();return}
+  if(SACT[d.sa]){SACT[d.sa](s,d);return}
   switch(d.sa){
-    case 'settype':closeSheet();setType(s.wk,s.di,d.v);break;
+    case 'settype':closeSheet();setType(s.wk,s.di,d.v,s.sid);break;
     case 'dwtype':state.cfg.defaultWeek[s.i]=d.v;markDirty('cfg');closeSheet();render();break;
     case 'act':s.actions[+d.i].fn();break;
-    case 'sync':closeSheet();syncDay(s.wk,s.di);break;
-    case 'resetday':{const w=ensureWeek(s.wk);w.days[s.di].rows=null;markDirty(s.wk);closeSheet();render();break}
-    case 'doneall':mutDay(s.wk,s.di,x=>x.rows.forEach(r=>r.s.forEach(t=>t.done=true)));closeSheet();render();break;
-    case 'hist':{const r=dayRows(getWeek(s.wk).days[s.di])[s.i];openSheet({t:'hist',id:r.ex});break}
-    case 'rup':case 'rdn':{const k=d.sa==='rup'?-1:1;mutDay(s.wk,s.di,x=>{const j=s.i+k;if(j<0||j>=x.rows.length)return;const t=x.rows[s.i];x.rows[s.i]=x.rows[j];x.rows[j]=t});closeSheet();render();break}
-    case 'wopen':ui.wk=s.k;ui.tab='semana';try{location.hash='semana'}catch(x){}closeSheet();render();window.scrollTo(0,0);break;
+    case 'sync':closeSheet();syncDay(s.wk,s.di,s.sid);break;
+    case 'resetday':{const g=gymBox(ensureWeek(s.wk).days[s.di],s.sid);if(g){g.rows=null;markDirty(s.wk)}closeSheet();render();break}
+    case 'doneall':mutDay(s.wk,s.di,x=>x.rows.forEach(r=>r.s.forEach(t=>t.done=true)),s.sid);closeSheet();render();break;
+    case 'hist':{const r=dayRows(gymBox(getWeek(s.wk).days[s.di],s.sid))[s.i];openSheet({t:'hist',id:r.ex});break}
+    case 'rup':case 'rdn':{const k=d.sa==='rup'?-1:1;mutDay(s.wk,s.di,x=>{const j=s.i+k;if(j<0||j>=x.rows.length)return;const t=x.rows[s.i];x.rows[s.i]=x.rows[j];x.rows[j]=t},s.sid);closeSheet();render();break}
+    case 'wopen':ui.wk=s.k;ui.sid=null;ui.tab='semana';try{location.hash='semana'}catch(x){}closeSheet();render();window.scrollTo(0,0);break;
     case 'wcopy':openSheet({t:'copy',k:s.k,p:addDays(s.k,-7),pct:0});break;
     case 'wblock':openSheet({t:'block',k:s.k,n:4,pct:2.5,ser:'w2',deload:1});break;
-    case 'wreset':{const k=s.k;openSheet({t:'confirm',title:'Restablecer semana',text:'Se borran los datos de esta semana y vuelve a la semana tipo.',actions:[{l:'Restablecer',danger:1,fn:()=>{state.weeks[k]=virtualWeek();markDirty(k);closeSheet();render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break}
+    case 'wreset':{const k=s.k;openSheet({t:'confirm',title:'Restablecer semana',text:'Se borran los datos de esta semana'+(getWeek(k).days.some(x=>runsOf(x).length)?', también las carreras,':'')+' y vuelve a la semana tipo.',actions:[{l:'Restablecer',danger:1,fn:()=>{state.weeks[k]=virtualWeek();markDirty(k);closeSheet();render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break}
     case 'bn':s.n=+d.v;renderSheet();break;
     case 'bp':s.pct=+d.v;renderSheet();break;
     case 'bs':s.ser=d.v;renderSheet();break;
     case 'bd':s.deload=+d.v;renderSheet();break;
     case 'bk':s.k=addDays(s.k,7*(+d.v));renderSheet();break;
     case 'bgo':createBlock(s);closeSheet();toast('Bloque creado');render();break;
-    case 'sdup':mutDay(s.wk,s.di,x=>{const c=clone(x.rows[s.i].s[s.j]);c.done=false;x.rows[s.i].s.splice(s.j+1,0,c)});closeSheet();render();break;
-    case 'sdel':mutDay(s.wk,s.di,x=>{const q=x.rows[s.i].s;q.splice(s.j,1);if(!q.length)q.push(blankSet())});closeSheet();render();break;
-    case 'dup':mutDay(s.wk,s.di,x=>{const c=clone(x.rows[s.i]);c.s.forEach(t=>t.done=false);x.rows.splice(s.i+1,0,c)});closeSheet();render();break;
-    case 'rrm':mutDay(s.wk,s.di,x=>x.rows.splice(s.i,1));closeSheet();render();break;
+    case 'sdup':mutDay(s.wk,s.di,x=>{const c=clone(x.rows[s.i].s[s.j]);c.done=false;x.rows[s.i].s.splice(s.j+1,0,c)},s.sid);closeSheet();render();break;
+    case 'sdel':mutDay(s.wk,s.di,x=>{const q=x.rows[s.i].s;q.splice(s.j,1);if(!q.length)q.push(blankSet())},s.sid);closeSheet();render();break;
+    case 'dup':mutDay(s.wk,s.di,x=>{const c=clone(x.rows[s.i]);c.s.forEach(t=>t.done=false);x.rows.splice(s.i+1,0,c)},s.sid);closeSheet();render();break;
+    case 'rrm':mutDay(s.wk,s.di,x=>x.rows.splice(s.i,1),s.sid);closeSheet();render();break;
     case 'cpp':s.pct=+d.v;renderSheet();break;
     case 'docopy':copyWeek(s.p,s.k,s.pct||0);closeSheet();toast('Semana copiada');render();break;
     case 'pall':s.all=!!d.v;renderSheet();break;
@@ -113,7 +130,7 @@ function saveEx(s){
     if(s.back){const b=s.back;addToCtx(b,id);toast('Creado y añadido');markDirty('cfg');openSheet(b);render();return}}
   markDirty('cfg');closeSheet();render();toast('Guardado');
 }
-function usageOf(id){let n=0;Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach(d=>{if(d.rows)d.rows.forEach(r=>{if(r.ex===id&&!isBlank(r))n++})}));return n}
+function usageOf(id){let n=0;Object.keys(state.weeks).forEach(k=>state.weeks[k].days.forEach(d=>gymsOf(d).forEach(b=>{if(b.rows)b.rows.forEach(r=>{if(r.ex===id&&!isBlank(r))n++})})));return n}
 function delEx(s){
   const id=s.id;state.cfg.exercises=state.cfg.exercises.filter(e=>e.id!==id);
   Object.keys(state.cfg.routines).forEach(t=>state.cfg.routines[t]=state.cfg.routines[t].filter(x=>x!==id));
@@ -123,27 +140,29 @@ function delEx(s){
 /* campos numéricos */
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(runInput(t,false))return;
   if(t.matches('.sr input')){
     const f=t.dataset.f,i=+t.dataset.i,j=+t.dataset.j;if(f==='time')return;
     const raw=t.value.trim().replace(',','.');const v=raw===''?'':Number(raw);
     if(raw!==''&&!isFinite(v))return;
-    mutDay(ui.wk,ui.di,d=>{d.rows[i].s[j][f]=v});refreshLive();
+    mutDay(ui.wk,ui.di,d=>{d.rows[i].s[j][f]=v},sid());refreshLive();
   }else if(t.id==='q'){ui.q=t.value;$('#exlist').innerHTML=exListHtml(state.cfg.exercises.filter(x=>(!ui.q||x.name.toLowerCase().indexOf(ui.q.toLowerCase())>-1)&&(ui.fType==='Todos'||ui.fType==='Full Body'||(x.types||[]).indexOf(ui.fType)>-1)))}
   else if(t.id==='pq'&&ui.sheet){ui.sheet.q=t.value;$('#plist').innerHTML=pickerList(ui.sheet)}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(runInput(t,true))return;
   if(t.id==='imp'){const f=t.files&&t.files[0];if(f&&f.size>8e6){toast('El archivo es demasiado grande');t.value='';return}if(f){const r=new FileReader();r.onload=()=>importJsonText(String(r.result));r.readAsText(f)}t.value='';return}
   if(t.matches('.sr input')){
     const f=t.dataset.f,i=+t.dataset.i,j=+t.dataset.j;
     mutDay(ui.wk,ui.di,d=>{
       const q=d.rows[i].s[j];let v=q[f];
       if(f==='time'){v=pTime(t.value);q[f]=v;t.value=fTime(v)}
-      else if(f==='rpe'&&has(v)){v=Math.min(10,Math.max(1,+v));q[f]=v;t.value=v}
-      else if(f==='rir'&&has(v)){v=Math.min(10,Math.max(0,+v));q[f]=v;t.value=v}
-    });refreshLive();
+      else if(f==='rpe'&&has(v)){v=Math.min(10,Math.max(1,+v));q[f]=v;t.value=fIn(v)}
+      else if(f==='rir'&&has(v)){v=Math.min(10,Math.max(0,+v));q[f]=v;t.value=fIn(v)}
+    },sid());refreshLive();
   }else if(t.dataset.lm){
-    const v=state.cfg.landmarks[t.dataset.lm]||[8,14,20];v[+t.dataset.i]=Math.max(0,Math.round(+t.value||0));state.cfg.landmarks[t.dataset.lm]=v;markDirty('cfg');
+    const v=state.cfg.landmarks[t.dataset.lm]||[8,14,20];const i=+t.dataset.i,n=pNum(t.value);if(n!==null)v[i]=Math.min(999,Math.max(0,Math.round(+n)));t.value=v[i];state.cfg.landmarks[t.dataset.lm]=v;markDirty('cfg');
   }else if(t.dataset.rts!==undefined){
     const r=state.cfg.rts[+t.dataset.rts];r[+t.dataset.j]=+t.value.replace(',','.')||0;markDirty('cfg');
   }

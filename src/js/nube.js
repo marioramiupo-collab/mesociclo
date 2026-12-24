@@ -7,26 +7,45 @@ function markDirty(kind){
   if(store.mode==='cloud'&&store.sv!=='err')setSv('saving');
   store.timers[kind]=setTimeout(()=>flush(kind),350);
 }
-function flushAll(){Object.keys(store.dirty).forEach(k=>{if(store.timers[k]){clearTimeout(store.timers[k]);flush(k)}})}
-window.addEventListener('pagehide',flushAll);
+function flushAll(){Object.keys(store.dirty).forEach(k=>{if(store.timers[k]||!store.safe){clearTimeout(store.timers[k]);flush(k,true)}})}
+window.addEventListener('pagehide',()=>{flushAll();keepDraft()});
 let lastDay=iso(new Date());
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){flushAll();return}
+  if(document.hidden){flushAll();keepDraft();return}
+  dropDraft();
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
   if(t!==lastDay){const od=parse(lastDay),oldWk=mondayKey(od),oldDi=(od.getDay()+6)%7;lastDay=t;
-    if(ui.wk===oldWk&&ui.di===oldDi){ui.wk=mondayKey(new Date());ui.di=todayIdx()}
+    if(ui.wk===oldWk&&ui.di===oldDi){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
     if(state.cfg)softRender()}
 });
-function flush(kind){
+/* hora de la última edición de cada día (day.u): se anota al guardar y solo en los días que han cambiado */
+const dayTxt=d=>{const c=Object.assign({},d);delete c.u;return JSON.stringify(c)};
+const setBase=(k,w)=>{store.base[k]=w.days.map(dayTxt)};
+function stampDays(k){
+  const w=state.weeks[k],b=store.base[k]||virtualWeek().days.map(dayTxt),now=Date.now();
+  w.days.forEach((d,i)=>{if(dayTxt(d)!==b[i])d.u=now});
+  setBase(k,w);
+}
+/* texto que se guarda: la configuración, o la semana con la versión del modelo */
+function docText(kind){
+  if(kind==='cfg')return JSON.stringify(state.cfg);
+  stampDays(kind);return JSON.stringify(Object.assign({v:WEEK_V},state.weeks[kind]));
+}
+const allWeeks=ws=>{const o={};Object.keys(ws).forEach(k=>{o[k]=Object.assign({v:WEEK_V},ws[k])});return o};
+/* force: la app se está cerrando y no puede esperar a la copia previa, que ya se ha pedido */
+function flush(kind,force){
   store.timers[kind]=null;
-  if(store.mode==='local'){saveLocal();delete store.dirty[kind];return}
+  if(store.newer){setSv('err');return}
+  if(store.bad[kind]){setSv('err');toast('La semana guardada no se puede leer y no la sobrescribo. Descarga una copia en Ajustes.');return}
+  if(!store.safe){prepare();if(!store.safe&&!force)return}
+  if(store.mode==='local'){if(kind!=='cfg')stampDays(kind);saveLocal();delete store.dirty[kind];return}
   if(store.mode!=='cloud')return;
   if(store.fb){fbWrite(kind);return}
   store.queue=store.queue.then(async()=>{
     try{
       if(kind==='cfg')await store.appRef.set({cfg:clone(state.cfg),updated:Date.now()});
-      else await store.weeksRef.doc(kind).set(clone(state.weeks[kind]));
+      else await store.weeksRef.doc(kind).set(JSON.parse(docText(kind)));
     }catch(e){setSv('err');toast('No se pudo guardar. Reintentando…');store.timers[kind]=setTimeout(()=>flush(kind),4000);return}
     if(!store.timers[kind])delete store.dirty[kind];
     if(!Object.keys(store.dirty).length)setSv('saved');
@@ -38,9 +57,12 @@ function flush(kind){
 function fbWrite(kind){
   if(store.denied)return;
   delete store.dirty[kind];
-  const data=kind==='cfg'?state.cfg:state.weeks[kind];if(!data)return;
-  const ref=kind==='cfg'?store.appRef:store.weeksRef.doc(kind);
-  let p;try{p=ref.set({j:JSON.stringify(data),updated:Date.now()})}catch(e){p=Promise.reject(e)}
+  if(kind==='cfg'?!state.cfg:!state.weeks[kind])return;
+  const ref=kind==='cfg'?store.appRef:store.weeksRef.doc(kind),j=docText(kind);
+  store.raw[kind]=j;store.old[kind]=false;
+  store.sent[kind]=(store.sent[kind]||[]).slice(-4).concat(j);
+  saveShadow(kind,kind==='cfg'?shRun(state.cfg.run):shWeek(state.weeks[kind]));
+  let p;try{p=ref.set({j:j,updated:Date.now()})}catch(e){p=Promise.reject(e)}
   p.catch(e=>{
     if(e&&e.code==='permission-denied'){fbDenied();return}
     store.dirty[kind]=true;setSv('err');
@@ -67,18 +89,23 @@ function syncText(){
     +(store.noPersist?' Ojo: este navegador no permite guardar sin conexión (¿modo privado?).':'');
 }
 function refreshAcct(){const e=document.getElementById('acctsync');if(e)e.textContent=syncText()}
-function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify({cfg:state.cfg,weeks:state.weeks}))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify({cfg:state.cfg,weeks:allWeeks(state.weeks)}))}catch(e){toast('No se pudo guardar en este navegador')}}
+const rawLocal=()=>{try{const d=JSON.parse(localStorage.getItem(LS_KEY)||'null');return d&&typeof d==='object'?d:null}catch(e){return null}};
 function readLocalData(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(LS_KEY)||'null')}catch(e){}
-  if(!d||typeof d!=='object')return null;
+  const d=rawLocal();if(!d)return null;
   const c=sanitizeCfg(d.cfg);return c?{cfg:c,weeks:sanitizeWeeks(d.weeks)}:null;
 }
 function clearLocal(){try{localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_KEY+'.skip')}catch(e){}}
 function loadLocal(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  const L=readLocalData();
-  if(L){state.cfg=L.cfg;state.weeks=L.weeks}
-  else{state.cfg=defaultCfg();saveLocal()}
+  store.uid='local';
+  const d=rawLocal(),L=readLocalData();
+  if(d&&L){
+    if(verOf(d.cfg)>CFG_V||Object.keys(d.weeks||{}).some(k=>verOf(d.weeks[k])>WEEK_V)){tooNew();return}
+    store.raw.cfg=JSON.stringify(d.cfg);store.old.cfg=verOf(d.cfg)<CFG_V;
+    Object.keys(L.weeks).forEach(k=>{store.raw[k]=JSON.stringify(d.weeks[k]);store.old[k]=verOf(d.weeks[k])<WEEK_V;setBase(k,L.weeks[k])});
+    state.cfg=L.cfg;state.weeks=L.weeks;
+  }else state.cfg=defaultCfg();
   boot();
 }
 let slowT=null;
@@ -162,6 +189,7 @@ async function fbLogout(force){
   try{await firebase.auth().signOut()}catch(e){}
   /* borra la copia local de la cuenta en este dispositivo */
   try{await store.fs.terminate();await store.fs.clearPersistence()}catch(e){}
+  await clearDevice();
   location.reload();
 }
 async function initStore(){
@@ -176,48 +204,86 @@ async function initStore(){
   if(db&&uid)startCloud(db,uid);
   else{store.mode='local';loadLocal()}
 }
-function readDoc(raw,san){try{return san(raw&&typeof raw.j==='string'?JSON.parse(raw.j):raw)}catch(e){return null}}
+/* texto de un documento tal como está guardado, y su lectura */
+const rawText=d=>d&&typeof d.j==='string'?d.j:JSON.stringify(d||null);
+const parseDoc=j=>{try{return JSON.parse(j)}catch(e){return null}};
+const cfgOf=o=>o&&Array.isArray(o.exercises)?o:o&&o.cfg;
+/* un texto ya leído, o el eco de algo que acaba de guardar esta misma página */
+const known=(k,j)=>j===store.raw[k]||(store.sent[k]||[]).indexOf(j)>-1;
+/* Los datos ya los ha guardado una versión más nueva que esta página: no se escribe nada, para no perder lo que no conoce */
+function tooNew(){
+  if(store.newer)return;store.newer=true;clearTimeout(slowT);
+  Object.keys(store.timers).forEach(k=>clearTimeout(store.timers[k]));
+  const text='Tus datos ya se han guardado con una versión más nueva de la app. Recarga la página para seguir. Mientras tanto no guardo nada, para no estropearlos.';
+  if(store.booted){openSheet({t:'confirm',back:ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null,title:'Hay una versión más nueva',text:text,actions:[{l:'Recargar',fn:()=>location.reload()}]});return}
+  bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>'+esc(text)+'<div style="margin-top:22px"><button class="btn block" id="rl">Recargar</button></div></div>');
+  $('#rl').onclick=()=>location.reload();
+}
+/* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua */
+function readCfg(j){
+  if(known('cfg',j))return;
+  const o=cfgOf(parseDoc(j));
+  if(verOf(o)>CFG_V){tooNew();return}
+  const c=sanitizeCfg(o);
+  if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
+  store.raw.cfg=j;store.old.cfg=verOf(o)<CFG_V;
+  if(store.dirty.cfg)return;
+  const lost=o.run?null:readShadow('cfg');
+  if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
+  if(JSON.stringify(c)!==JSON.stringify(state.cfg)){state.cfg=c;state.ver++;softRender()}
+  if(lost){markDirty('cfg');backToast()}
+}
+/* devuelve si hay que volver a pintar */
+function readWeek(k,j){
+  if(known(k,j))return false;
+  const o=parseDoc(j);
+  if(verOf(o)>WEEK_V){tooNew();return false}
+  store.raw[k]=j;store.old[k]=verOf(o)<WEEK_V;
+  if(store.dirty[k])return false;
+  const w=sanitizeWeek(o);store.bad[k]=!w;if(!w)return false;
+  setBase(k,w);
+  const back=store.old[k]?reattach(k,w):0;
+  if(!store.old[k])saveShadow(k,shWeek(w));
+  const ch=JSON.stringify(w)!==JSON.stringify(state.weeks[k]);
+  if(ch){state.weeks[k]=w;state.ver++}
+  if(back){markDirty(k);backToast()}
+  return ch;
+}
 function startCloud(db,uid){
   store.mode='cloud';store.db=db;store.uid=uid;
   store.appRef=db.doc('data/users/'+uid+'/app');
   store.weeksRef=store.appRef.collection('weeks');
-  slowT=setTimeout(()=>{if(state.cfg)return;
+  slowT=setTimeout(()=>{if(store.booted)return;
     bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>No consigo descargar tus datos. Si es la primera vez que entras en este dispositivo, hace falta conexión a internet.<div style="margin-top:22px"><button class="btn alt block" id="rl">Reintentar</button></div></div>');
     $('#rl').onclick=()=>location.reload()},12000);
   const fb=!!store.fb;
   const onErr=e=>{if(fb&&e&&e.code==='permission-denied'){fbDenied();return}toast('Sin conexión con el almacenamiento')};
   const listen=(ref,fn)=>fb?ref.onSnapshot({includeMetadataChanges:true},fn,onErr):ref.onSnapshot(fn,onErr);
+  /* se empieza cuando ya han llegado la configuración y las semanas: editar una semana que aún no se ha leído la sobrescribiría */
+  const ready=()=>{if(!store.booted&&!store.newer&&state.cfg&&store.seen){clearTimeout(slowT);boot()}};
+  const synced=()=>{if(store.srv.cfg&&store.srv.weeks){prepare();maybeOfferMerge()}};
   store.unsub.push(listen(store.appRef,snap=>{
     const server=fb&&!snap.metadata.fromCache;
     if(server&&!snap.metadata.hasPendingWrites){store.lastSync=store.lastSync||Date.now();refreshAcct()}
-    if(snap.exists){
-      clearTimeout(slowT);
-      const c=readDoc(snap.data(),d=>sanitizeCfg(d&&Array.isArray(d.exercises)?d:d&&d.cfg));
-      if(!c){if(!state.cfg)bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>');return}
-      if(!store.dirty.cfg&&JSON.stringify(c)!==JSON.stringify(state.cfg)){
-        const first=!state.cfg;state.cfg=c;state.ver++;
-        if(first)boot();else{if(migrate(state.cfg))markDirty('cfg');softRender()}
-      }
-    }else if(!snap.metadata.fromCache&&!state.cfg){
-      clearTimeout(slowT);
+    if(snap.exists)readCfg(rawText(snap.data()));
+    else if(!snap.metadata.fromCache&&!state.cfg){
       /* cuenta nueva: si este navegador tenía datos de antes, se suben a la cuenta */
       const L=fb?readLocalData():null;store.mergeAsked=true;
-      if(L){state.cfg=L.cfg;state.weeks=Object.assign({},L.weeks,state.weeks);markDirty('cfg');Object.keys(L.weeks).forEach(k=>markDirty(k));boot();
+      if(L){state.cfg=L.cfg;state.weeks=Object.assign({},L.weeks,state.weeks);markDirty('cfg');Object.keys(L.weeks).forEach(k=>markDirty(k));
         toast('Subiendo a tu cuenta los datos de este navegador…');flushAll();
         store.fs.waitForPendingWrites().then(()=>{clearLocal();toast('Datos subidos a tu cuenta y borrados del navegador')},()=>{})}
-      else{state.cfg=defaultCfg();markDirty('cfg');boot()}
+      else{state.cfg=defaultCfg();markDirty('cfg')}
     }
-    if(server){store.srv.cfg=true;maybeOfferMerge()}
+    ready();
+    if(server){store.srv.cfg=true;synced()}
   }));
   store.unsub.push(listen(store.weeksRef,snap=>{
     let ch=false;
-    snap.docs.forEach(d=>{
-      if(!WK_RE.test(d.id)||store.dirty[d.id])return;
-      const v=readDoc(d.data(),sanitizeWeek);if(!v)return;
-      if(JSON.stringify(v)!==JSON.stringify(state.weeks[d.id])){state.weeks[d.id]=v;ch=true}
-    });
-    if(ch){state.ver++;if(state.cfg)softRender()}
-    if(fb&&!snap.metadata.fromCache){store.srv.weeks=true;maybeOfferMerge()}
+    snap.docs.forEach(d=>{if(WK_RE.test(d.id)&&readWeek(d.id,rawText(d.data())))ch=true});
+    store.seen=true;
+    if(ch)softRender();
+    ready();
+    if(fb&&!snap.metadata.fromCache){store.srv.weeks=true;synced()}
   }));
 }
 /* datos de antes de iniciar sesión, guardados solo en este navegador */
@@ -241,7 +307,8 @@ function mergeLocal(L){
   if(same(c.landmarks,def.landmarks))c.landmarks=L.cfg.landmarks;
   if(same(c.rts,def.rts))c.rts=L.cfg.rts;
   if(same(c.defaultWeek,def.defaultWeek))c.defaultWeek=L.cfg.defaultWeek;
-  migrate(c);markDirty('cfg');
+  if(same(c.run,def.run))c.run=L.cfg.run;
+  markDirty('cfg');
   let add=0,kept=0;
   Object.keys(L.weeks).forEach(k=>{const lw=L.weeks[k];if(!weekHasData(lw))return;
     if(weekHasData(state.weeks[k])){kept++;return}

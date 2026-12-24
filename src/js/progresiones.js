@@ -1,5 +1,4 @@
 /* ============================ vista: progresiones ============================ */
-const fPace=v=>{const t=Math.round(v);return Math.floor(t/60)+':'+pad(t%60)};
 function lineChart2(labels,series,o){
   const W=340,H=190,L=46,R=14,T=12,B=26,n=labels.length,lo=o.lo,hi=o.hi;
   const X=i=>n===1?L+(W-L-R)/2:L+i*(W-L-R)/(n-1),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
@@ -24,7 +23,7 @@ function scaleOf(arrs,pace){
   return {lo:0,hi:niceMax(Math.max.apply(null,v)*1.05/4)*4};
 }
 function progWeeks(){
-  const ks=Object.keys(state.weeks).filter(k=>aggW(k,false).sets>0).sort();
+  const any=a=>a.sets>0||a.runN>0,ks=Object.keys(state.weeks).filter(k=>any(aggW(k,false))||any(aggW(k,true))).sort();
   if(!ks.length)return [];
   const out=[];for(let k=ks[0];k<=ks[ks.length-1];k=addDays(k,7))out.push(k);
   return out.slice(-ui.prg.range);
@@ -42,7 +41,7 @@ function cumplRow(label,p,c,fmt,nochip){
 }
 function viewProgresiones(){
   const G=ui.prg,wks=progWeeks();
-  if(!wks.length)return '<div class="card empty"><b>Aún no hay datos</b>Programa series en la pestaña Semana (eso es lo programado) y márcalas con ✓ al hacerlas (eso es lo completado). Aquí verás las dos cosas semana a semana.</div>';
+  if(!wks.length)return '<div class="card empty"><b>Aún no hay datos</b>Programa series o carreras en la pestaña Semana (eso es lo programado). Marca las series con ✓ y registra las carreras al hacerlas (eso es lo completado). Aquí verás las dos cosas semana a semana.</div>';
   const labels=wks.map(k=>fShort(k));
   const rangeChips='<div class="chips" style="margin-bottom:12px"><span class="muted" style="font-size:12px;align-self:center">Mostrar</span>'+[6,12,26,99].map(r=>'<button class="chip" data-act="pgrange" data-v="'+r+'" aria-pressed="'+(G.range===r)+'">'+(r===99?'Todo':r+' sem.')+'</button>').join('')+'</div>';
   /* carrera */
@@ -54,7 +53,7 @@ function viewProgresiones(){
     +'<div class="ctitle"><i style="--c:var(--z-high)"></i>Programado</div>'+rc(runP,'var(--z-high)','Carrera programada')
     +'<div class="ctitle"><i style="--c:var(--hl)"></i>Completado</div>'+rc(runC,'var(--hl)','Carrera completada')
     +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>cumplRow('Sem '+isoWeek(x.k)+' · '+labels[x.i],runP[x.i]||0,runC[x.i]||0,v=>rmet[2](G.rm==='pace'?(v||null):v),G.rm==='pace')).join('')+'</div>'
-    +'<div class="note">Cuentan los ejercicios marcados como «carrera» (por defecto, Carrera 1 km). Se marcan en Biblioteca → editar ejercicio. El ritmo usa solo series con distancia y tiempo.</div>';
+    +'<div class="note">Cuentan las sesiones de carrera y los ejercicios marcados como «carrera» (por defecto, Carrera 1 km). Se marcan en Biblioteca → editar ejercicio. El ritmo usa solo las sesiones y series con distancia y tiempo.</div>';
   /* volumen */
   const vm={ton:['Tonelaje',f0,'kg'],reps:['Reps',f0,''],sets:['Series',f0,'']};const vk=G.vm,vf=vm[vk][1];
   const vis=GROUPS.filter(g=>!G.hidden[g]);
