@@ -1,0 +1,142 @@
+// Guardado en la cuenta, con Firebase simulado en este equipo (proyecto «demo-», que no existe en internet).
+// Las cuentas y los datos son inventados. Cada prueba usa una cuenta distinta.
+import {test as base, expect} from '@playwright/test';
+import {cargarReferencia} from '../cargar.mjs';
+import {datosAntiguos, LUNES} from '../datos.mjs';
+
+const FS = 'http://127.0.0.1:8080/v1/projects/demo-mesociclo/databases/(default)/documents/', AUTH = 'http://127.0.0.1:9099';
+const DUENO = {Authorization: 'Bearer owner', 'Content-Type': 'application/json'}; // acceso de administrador del emulador: no existe fuera de él
+const copia = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- la base de datos, vista desde fuera de la app ---------- */
+const ruta = (uid, k) => `data/users/${uid}/app` + (k === 'cfg' ? '' : '/weeks/' + k);
+async function escribe(uid, k, o) {
+  const r = await fetch(FS + ruta(uid, k), {method: 'PATCH', headers: DUENO, body: JSON.stringify({fields: {j: {stringValue: typeof o === 'string' ? o : JSON.stringify(o)}, updated: {integerValue: String(Date.now())}}})});
+  if (!r.ok) throw new Error('Emulador: ' + r.status + ' ' + await r.text());
+}
+async function lee(uid, k) {
+  const r = await fetch(FS + ruta(uid, k), {headers: DUENO}); if (r.status === 404) return null;
+  const d = await r.json(); return {j: d.fields.j.stringValue, o: JSON.parse(d.fields.j.stringValue), campos: Object.keys(d.fields).sort(), hora: d.updateTime};
+}
+const semanas = async uid => ((await (await fetch(FS + ruta(uid, 'cfg') + '/weeks?pageSize=300', {headers: DUENO})).json()).documents || []).map(d => d.name.split('/').pop()).sort();
+/* cuenta de Google inventada: el emulador acepta un identificador sin firmar */
+async function cuenta(nombre) {
+  const id = JSON.stringify({sub: nombre, email: nombre + '@example.com', email_verified: true});
+  const r = await fetch(AUTH + '/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({postBody: 'id_token=' + encodeURIComponent(id) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true})});
+  const d = await r.json(); if (!d.localId) throw new Error('Emulador: ' + JSON.stringify(d)); return {uid: d.localId, id};
+}
+
+/* ---------- páginas ---------- */
+const test = base.extend({
+  yo: async ({}, use, info) => { await use(await cuenta('prueba' + info.workerIndex + '-' + info.testId.slice(-8) + '-' + info.retry)); },
+  /* abre un «dispositivo» nuevo con la sesión iniciada */
+  abre: async ({browser, yo}, use) => {
+    const fallos = [], todos = [], SDK = u => /^http:\/\/127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel/.test(u) || u.startsWith('https://www.google.com/images/cleardot.gif')
+      || u.startsWith('https://apis.google.com/js/api.js'); /* en Safari, Firebase prepara la ventana de Google nada más abrir; la versión en uso también */
+    await use(async (camino = '/nube', {ctx, espera = '.days', antesDe, dato} = {}) => {
+      if (!ctx) { ctx = await browser.newContext(); todos.push(ctx); await ctx.route(u => u.hostname !== '127.0.0.1' && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname), r => { if (!SDK(r.request().url())) fallos.push('salida a internet: ' + r.request().url()); return r.abort(); }); }
+      const p = await ctx.newPage(); if (antesDe) await p.addInitScript(antesDe, dato);
+      p.on('pageerror', e => fallos.push('error: ' + e.message));
+      /* al cerrar la página sin red, el SDK intenta despedirse del servidor (Beacon) y Safari lo anota como error;
+         con el emulador, el canal del SDK se reinicia a veces: contesta 400 y el SDK comprueba si hay red pidiendo una imagen a google.com, que aquí se bloquea */
+      p.on('response', async r => { if (r.status() >= 400 && process.env.VER) console.log(r.status(), r.url().slice(0, 200), await r.text().catch(() => '')); });
+      p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SDK(m.location().url) && !/enableMultiTabIndexedDbPersistence|enableIndexedDbPersistence|ERR_INTERNET_DISCONNECTED|Could not reach Cloud Firestore backend|WebChannelConnection|^Beacon API cannot load http:\/\/127\.0\.0\.1:8080\/google\.firestore/.test(m.text())) fallos.push(m.type() + ': ' + m.text()); });
+      await p.goto(camino); await p.waitForSelector('#fbgo,.days');
+      if (await p.locator('#fbgo').count()) await p.evaluate(id => firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(id)).then(() => 1), yo.id);
+      if (espera) await p.waitForSelector(espera); return p;
+    });
+    for (const c of todos) await c.close().catch(() => {});
+    expect(fallos, 'errores de consola').toEqual([]);
+  },
+});
+const toca = (p, s, n = 0) => p.locator(s).nth(n).tap();
+const dia = (p, i) => toca(p, `.dp[data-i="${i}"]`);
+const guardado = p => expect(p.locator('#sv')).toHaveText('Guardado ✓', {timeout: 8000});
+async function carrera(p, i, nombre, km = '10') { // programa una carrera sencilla en el día i
+  await dia(p, i); await toca(p, '[data-act="addses"]'); await toca(p, '[data-sa="newrun"][data-v="rodaje"]'); await p.locator('[data-rs="val"]').fill(km); await p.locator('[data-rs="a"][data-q="m"]').fill('5'); await p.locator('[data-rs="a"][data-q="s"]').fill('30'); await p.locator('#rn').fill(nombre); await toca(p, '[data-sa="runsave"]');
+}
+const carreras = w => w.days.flatMap((d, i) => (d.ses || []).filter(s => s.k === 'run').map(s => i + ' ' + s.nom));
+const copias = p => p.evaluate(() => new Promise((ok, ko) => { const o = indexedDB.open('mesociclo-copias', 1); o.onupgradeneeded = () => o.result.createObjectStore('copias', {keyPath: 'id'}); o.onerror = () => ko(o.error); o.onsuccess = () => { const q = o.result.transaction('copias').objectStore('copias').getAll(); q.onsuccess = () => { o.result.close(); ok(q.result); }; }; }));
+/* semana actual de verdad: el emulador comprueba la hora de las sesiones, así que aquí no se cambia el reloj */
+const HOY_LUNES = (() => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })();
+const mas = (k, n) => { const p = k.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
+/* datos con el formato antiguo, movidos para que la última semana sea la actual */
+function antiguos() {
+  const d = datosAntiguos(cargarReferencia()), dif = Math.round((new Date(HOY_LUNES + 'T12:00') - new Date(LUNES + 'T12:00')) / 864e5), weeks = {};
+  Object.keys(d.weeks).forEach(k => { weeks[mas(k, dif)] = d.weeks[k]; }); return {cfg: d.cfg, weeks};
+}
+async function siembra(uid, d = antiguos()) { await escribe(uid, 'cfg', d.cfg); for (const k of Object.keys(d.weeks)) await escribe(uid, k, d.weeks[k]); return d; }
+const foto = async (uid, d) => { const o = {cfg: await lee(uid, 'cfg')}; for (const k of Object.keys(d.weeks)) o[k] = await lee(uid, k); return JSON.stringify(o); };
+
+test('abrir la app con datos antiguos no escribe nada en la cuenta, y hace la copia previa', async ({abre, yo}) => {
+  const d = await siembra(yo.uid), antes = await foto(yo.uid, d), p = await abre();
+  await expect.poll(async () => (await copias(p)).length, {timeout: 8000}).toBe(1); await p.waitForTimeout(2500); for (const t of ['plan', 'progreso', 'progresiones', 'biblioteca', 'semana']) await toca(p, `[data-tab="${t}"]`); await p.waitForTimeout(800);
+  expect(await foto(yo.uid, d)).toBe(antes);
+  const [c] = await copias(p); expect(Object.keys(c.docs).sort()).toEqual(['cfg', ...Object.keys(d.weeks)].sort()); expect(c.docs.cfg).toBe(JSON.stringify(d.cfg)); for (const k of Object.keys(d.weeks)) expect(c.docs[k]).toBe(JSON.stringify(d.weeks[k]));
+});
+test('al editar solo cambia esa semana, y los datos siguen ahí al recargar', async ({abre, yo}) => {
+  const d = await siembra(yo.uid), p = await abre(); const otras = {weeks: copia(d.weeks)}; delete otras.weeks[HOY_LUNES]; const antes = await foto(yo.uid, otras);
+  await carrera(p, 2, 'Rodaje de prueba'); await guardado(p); const w = await lee(yo.uid, HOY_LUNES);
+  expect(w.campos).toEqual(['j', 'updated']); expect(w.o.v).toBe(2); expect(carreras(w.o)).toEqual(['2 Rodaje de prueba']); expect(w.o.days.map(x => !!x.u)).toEqual([false, false, true, false, false, false, false]);
+  w.o.days.forEach((x, i) => { if (i !== 2) expect(JSON.stringify({type: x.type, rows: x.rows})).toBe(JSON.stringify(d.weeks[HOY_LUNES].days[i])); });
+  expect(await foto(yo.uid, otras)).toBe(antes); expect(await semanas(yo.uid)).toEqual(Object.keys(d.weeks).sort());
+  await p.reload(); await p.waitForSelector('.days'); await dia(p, 2); await expect(p.locator('.card.run .nm').first()).toContainText('Rodaje de prueba'); await p.waitForTimeout(1500); expect((await copias(p)).length, 'recargar no repite la copia').toBe(1);
+  /* se puede descargar en Ajustes y es una copia normal */
+  await toca(p, '[data-tab="biblioteca"]'); await toca(p, '[data-act="extab"][data-v="aju"]'); const [b] = await Promise.all([p.waitForEvent('download'), toca(p, '[data-act="bkget"]')]); expect(b.suggestedFilename()).toMatch(/^mesociclo-copia-previa-\d{4}-\d\d-\d\d\.json$/);
+  const {readFileSync} = await import('node:fs'), a = JSON.parse(readFileSync(await b.path(), 'utf8')); expect(a.app).toBe('mesociclo'); expect(a.cfg).toEqual(d.cfg); expect(a.weeks).toEqual(d.weeks);
+});
+test('editar sin conexión: se ve, sobrevive a cerrar la página y se sube al volver la red', async ({abre, yo}) => {
+  await siembra(yo.uid); const p = await abre(), ctx = p.context(); await expect.poll(async () => (await copias(p)).length, {timeout: 8000}).toBe(1);
+  await ctx.setOffline(true); await carrera(p, 4, 'Sin red'); await expect(p.locator('#sv')).toHaveText('Sin conexión', {timeout: 8000}); await p.locator('[data-real="dist"]').fill('9,8'); await p.waitForTimeout(700);
+  expect(carreras((await lee(yo.uid, HOY_LUNES)).o)).toEqual([]);
+  await p.close(); await ctx.setOffline(false); const q = await abre('/nube', {ctx}); await dia(q, 4); await toca(q, '.sesb:not(.add)', 1); await expect(q.locator('[data-real="dist"]')).toHaveValue('9,8');
+  await expect.poll(async () => carreras((await lee(yo.uid, HOY_LUNES)).o), {timeout: 15000}).toEqual(['4 Sin red']); expect((await lee(yo.uid, HOY_LUNES)).o.days[4].ses.find(s => s.k === 'run').real.dist).toBe(9800); await guardado(q);
+});
+test('dos dispositivos: lo que cambia uno aparece en el otro', async ({abre, yo}) => {
+  await siembra(yo.uid); const movil = await abre(), pc = await abre(); await carrera(movil, 2, 'Desde el móvil'); await dia(pc, 2); await expect(pc.locator('.card.run .nm').first()).toContainText('Desde el móvil', {timeout: 8000});
+  await pc.locator('[data-real="time"][data-q="m"]').fill('55'); await pc.locator('#rnota').fill('Apuntado en el ordenador'); await guardado(pc); await toca(movil, '.dp[data-i="2"]'); await expect(movil.locator('#rnota')).toHaveValue('Apuntado en el ordenador', {timeout: 8000}); await expect(movil.locator('[data-real="time"][data-q="m"]')).toHaveValue('55');
+});
+test('una página con la versión anterior guarda la semana sin las carreras: se recuperan', async ({abre, yo}) => {
+  await siembra(yo.uid); const vieja = await abre('/nube-antes'), nueva = await abre(); await carrera(nueva, 0, 'No me borres'); await toca(nueva, '[data-tab="biblioteca"]'); await toca(nueva, '[data-act="extab"][data-v="aju"]'); await toca(nueva, '[data-act="zadd"][data-v="pace"]'); await nueva.locator('[data-zn="pace"][data-f="n"]').fill('Z2'); await guardado(nueva); await toca(nueva, '[data-tab="semana"]');
+  await dia(vieja, 0); await vieja.waitForTimeout(1500); await vieja.locator('.sr input[data-f="kg"]').first().fill('111'); await vieja.locator('.sr input[data-f="kg"]').first().blur(); await toca(vieja, '[data-act="mode"][data-m="done"]');
+  await expect(nueva.locator('#toast')).toContainText('He recuperado', {timeout: 10000}); await expect.poll(async () => { const w = (await lee(yo.uid, HOY_LUNES)).o; return [w.v, w.days[0].rows[0].s[0].kg, ...carreras(w)]; }, {timeout: 15000}).toEqual([2, 111, '0 No me borres']);
+  await expect.poll(async () => { const c = (await lee(yo.uid, 'cfg')).o; return [c.mode, c.run?.zones.pace[0]?.n]; }, {timeout: 15000}).toEqual(['done', 'Z2']);
+});
+test('volver a la versión anterior: el gimnasio se ve entero y al regresar siguen las carreras', async ({abre, yo}) => {
+  await siembra(yo.uid); const p = await abre(), ctx = p.context(); await dia(p, 0); const n0 = await p.locator('.ex').count(); expect(n0).toBeGreaterThan(3); await carrera(p, 0, 'Sigue aquí'); await guardado(p); await p.close();
+  const v = await abre('/nube-antes', {ctx}); await dia(v, 0); expect(await v.locator('.ex').count()).toBe(n0); await v.locator('.sr input[data-f="kg"]').first().fill('77'); await expect(v.locator('#sv')).toHaveText('Guardado ✓', {timeout: 8000}); await v.waitForTimeout(500); expect((await lee(yo.uid, HOY_LUNES)).o.days[0].ses).toBe(undefined); await v.close();
+  const n = await abre('/nube', {ctx}); await dia(n, 0); await expect(n.locator('.sesb:not(.add)')).toHaveCount(2); await expect.poll(async () => { const w = (await lee(yo.uid, HOY_LUNES)).o; return [w.days[0].rows[0].s[0].kg, ...carreras(w)]; }, {timeout: 15000}).toEqual([77, '0 Sigue aquí']);
+});
+test('restaurar una copia antigua conservando las carreras', async ({abre, yo}) => {
+  const d = await siembra(yo.uid), p = await abre(); await carrera(p, 1, 'Se queda'); await guardado(p); await toca(p, '[data-tab="biblioteca"]'); await toca(p, '[data-act="extab"][data-v="aju"]');
+  await p.locator('#imp').setInputFiles({name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({app: 'mesociclo', v: 1, cfg: d.cfg, weeks: d.weeks}))}); await expect(p.locator('.sheet')).toContainText('tienes 1 carrera que la copia no incluye'); await toca(p, '.sheet .opt', 0); await guardado(p);
+  const w = (await lee(yo.uid, HOY_LUNES)).o; expect(carreras(w)).toEqual(['1 Se queda']); expect(JSON.stringify(w.days[1].rows)).toBe(JSON.stringify(d.weeks[HOY_LUNES].days[1].rows));
+});
+test('cerrar sesión no deja nada de la cuenta en el dispositivo', async ({abre, yo}) => {
+  await siembra(yo.uid); const p = await abre(); await carrera(p, 2, 'Privado'); await guardado(p); await toca(p, '[data-tab="biblioteca"]'); await toca(p, '[data-act="extab"][data-v="aju"]'); await toca(p, '[data-act="logout"]'); await p.waitForSelector('#fbgo', {timeout: 15000});
+  expect(await copias(p)).toEqual([]); expect(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mesociclo')))).toEqual([]); expect(carreras((await lee(yo.uid, HOY_LUNES)).o)).toEqual(['2 Privado']);
+});
+test('si los datos son de una versión más nueva, avisa y no escribe', async ({abre, yo}) => {
+  const d = await siembra(yo.uid), p = await abre(); await escribe(yo.uid, 'cfg', {...d.cfg, v: 9, futuro: true}); await expect(p.locator('.sheet h2')).toContainText('Hay una versión más nueva', {timeout: 8000}); const antes = await foto(yo.uid, d);
+  await toca(p, '.sheet h2 [data-sa="close"]'); await dia(p, 0); await p.locator('.sr input[data-f="kg"]').first().fill('123'); await p.waitForTimeout(1500); expect(await foto(yo.uid, d)).toBe(antes); await expect(p.locator('#sv')).toHaveText('Sin guardar');
+  await p.reload(); await expect(p.locator('#main')).toContainText('versión más nueva de la app', {timeout: 10000}); expect(await foto(yo.uid, d)).toBe(antes);
+});
+test('si el navegador no deja hacer la copia previa, pide descargarla y hasta entonces no escribe', async ({abre, yo}) => {
+  const d = await siembra(yo.uid), antes = await foto(yo.uid, d), p = await abre('/nube', {antesDe: () => { const f = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n, v) { if (n === 'mesociclo-copias') throw new Error('bloqueado'); return v === undefined ? f.call(this, n) : f.call(this, n, v); }; }});
+  await p.waitForTimeout(1500); await expect(p.locator('.sheet'), 'sin nada que guardar no molesta').toHaveCount(0); await carrera(p, 2, 'Espera'); await expect(p.locator('.sheet h2')).toContainText('Copia antes de guardar', {timeout: 8000}); await expect(p.locator('#sv')).toHaveText('Sin guardar'); expect(await foto(yo.uid, d)).toBe(antes);
+  const [b] = await Promise.all([p.waitForEvent('download'), toca(p, '.sheet .opt', 0)]); const {readFileSync} = await import('node:fs'); expect(JSON.parse(readFileSync(await b.path(), 'utf8')).weeks).toEqual(d.weeks);
+  await expect.poll(async () => carreras((await lee(yo.uid, HOY_LUNES)).o), {timeout: 8000}).toEqual(['2 Espera']); await guardado(p); await expect(p.locator('.sheet')).toHaveCount(0);
+});
+test('datos de antes de iniciar sesión: se suben a una cuenta nueva y se ofrecen en una que ya tiene', async ({abre, yo}) => {
+  const d = antiguos(), local = JSON.stringify(d), poner = t => { if (!localStorage.getItem('ya')) { localStorage.setItem('ya', '1'); localStorage.setItem('mesociclo.v1', t); } }, p = await abre('/nube', {antesDe: poner, dato: local}); await guardado(p); expect(await semanas(yo.uid)).toEqual(Object.keys(d.weeks).sort());
+  const w = (await lee(yo.uid, HOY_LUNES)).o; expect(JSON.stringify(w.days.map(x => ({type: x.type, rows: x.rows})))).toBe(JSON.stringify(d.weeks[HOY_LUNES].days)); await expect.poll(() => p.evaluate(() => localStorage.getItem('mesociclo.v1'))).toBe(null);
+  /* segundo navegador con una semana más y otra repetida */
+  const e = copia(d), nueva = mas(HOY_LUNES, 7); e.weeks = {[HOY_LUNES]: d.weeks[HOY_LUNES], [nueva]: d.weeks[HOY_LUNES]}; const q = await abre('/nube', {antesDe: poner, dato: JSON.stringify(e)}); await expect(q.locator('.sheet')).toContainText('guarda 2 semanas con datos de antes de iniciar sesión', {timeout: 8000}); await toca(q, '.sheet .opt', 0); await expect.poll(async () => (await semanas(yo.uid)).includes(nueva), {timeout: 8000}).toBe(true);
+});
+test('cuenta nueva: empieza con los valores por defecto y sin zonas', async ({abre, yo}) => {
+  const p = await abre(); await guardado(p); const c = (await lee(yo.uid, 'cfg')).o; expect(c.v).toBe(4); expect(c.run).toEqual({zones: {pace: [], hr: []}, tpl: []}); expect(await semanas(yo.uid)).toEqual([]); expect(await copias(p)).toEqual([]);
+});
+test('otra cuenta no ve estos datos', async ({abre, yo, browser}) => {
+  await siembra(yo.uid); const otra = await cuenta('intruso-' + yo.uid); const ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto('/nube'); await p.waitForSelector('#fbgo'); await p.evaluate(id => firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(id)).then(() => 1), otra.id); await p.waitForSelector('.days');
+  expect(await p.evaluate(uid => firebase.firestore().doc('data/users/' + uid + '/app').get().then(() => 'leído', e => e.code), yo.uid)).toBe('permission-denied'); await ctx.close();
+});

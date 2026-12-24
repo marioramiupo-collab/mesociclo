@@ -8,10 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "comprobar": "node tools/build.mjs --comprobar",
+    "test": "node --test tests/unidad/",
+    "test:pantalla": "playwright test -c tests/pantalla/playwright.config.mjs",
+    "test:nube": "firebase emulators:exec --project demo-mesociclo --config tests/emulador/firebase.json \"playwright test -c tests/emulador/playwright.config.mjs\"",
+    "servidor": "node tests/servidor.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "firebase-tools": "^16.0.1"
+    "firebase-tools": "^15.40.0"
   }
 }

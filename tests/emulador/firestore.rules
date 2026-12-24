@@ -1,0 +1,9 @@
+// Reglas SOLO para las pruebas con Firebase simulado. No son las de la web y no se publican:
+// el firebase.json de la raíz no incluye reglas a propósito.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /data/users/{uid}/app { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    match /data/users/{uid}/app/weeks/{semana} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+  }
+}
