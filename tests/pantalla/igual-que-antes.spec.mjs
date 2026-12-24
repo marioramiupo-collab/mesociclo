@@ -2,7 +2,8 @@
 // cada una con sus datos, de dos formas:
 //  - elemento a elemento: mismo texto, misma posición y mismo estilo, sin ningún margen;
 //  - por imagen: el navegador no dibuja dos veces exactamente igual. La versión antigua comparada consigo misma da
-//    diferencias de hasta 20 niveles sobre 255 en los bordes, así que se admiten hasta 24.
+//    diferencias de hasta 20 niveles sobre 255 en los bordes y, con el equipo cargado, algún píxel suelto de hasta 48
+//    (5 de 24 veces). Se admiten 24 niveles y, por encima, dos píxeles sueltos.
 import {writeFileSync} from 'node:fs';
 import {test, expect, abrir, antiguos} from './ayuda.mjs';
 import {difiere} from '../png.mjs';
@@ -47,7 +48,7 @@ async function compara(antes, ahora, nombre, info, imagen = true) {
   const i = retratos[0].findIndex((x, j) => x !== retratos[1][j]);
   expect.soft(i < 0 ? '' : retratos[1][i], nombre + ', elemento ' + i).toBe(i < 0 ? '' : retratos[0][i]); expect.soft(retratos[1].length, nombre + ', número de elementos').toBe(retratos[0].length); expect(retratos[0].length).toBeGreaterThan(20);
   if (!imagen) return;
-  let d = difiere(...fotos); if (d && d.max <= RUIDO) d = null;
+  let d = difiere(...fotos, RUIDO); if (d && d.fuera <= 2) d = null;
   if (d) ['antes', 'ahora'].forEach((x, i) => writeFileSync(info.outputPath(nombre.replace(/[^\wáéíóúñ]+/g, '-') + '-' + x + '.png'), fotos[i]));
   expect.soft(d, nombre).toBe(null);
 }

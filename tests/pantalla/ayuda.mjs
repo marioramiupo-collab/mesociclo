@@ -48,7 +48,7 @@ export async function encaja(page, donde) {
     document.querySelectorAll('textarea').forEach(e => { const s = getComputedStyle(e), n = 2 * parseFloat(s.lineHeight) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom); if (e.clientHeight < n - 1) r.push('las notas miden ' + e.clientHeight + ' y dos líneas ocupan ' + n); });
     return [...new Set(r)].slice(0, 6);
   });
-  expect(malos, donde).toEqual([]);
+  expect.soft(malos, donde).toEqual([]); // sigue con las demás pantallas y las señala todas
 }
 
 /* editor de carrera */

@@ -18,15 +18,15 @@ export function leePng(b) {
   }
   return {w, h, canales, px};
 }
-/* diferencias entre dos capturas: cuántos píxeles cambian, cuánto como mucho (0–255) y dónde */
-export function difiere(a, b) {
+/* diferencias entre dos capturas: cuántos píxeles cambian, cuánto como mucho (0–255), cuántos más de «ruido» y dónde */
+export function difiere(a, b, ruido = 0) {
   if (a.equals(b)) return null;
   const A = leePng(a), B = leePng(b);
-  if (A.w !== B.w || A.h !== B.h) return {tamano: `${A.w}×${A.h} frente a ${B.w}×${B.h}`, n: Infinity, max: 255};
-  let n = 0, max = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  if (A.w !== B.w || A.h !== B.h) return {tamano: `${A.w}×${A.h} frente a ${B.w}×${B.h}`, n: Infinity, max: 255, fuera: Infinity};
+  let n = 0, max = 0, fuera = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
   for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) {
     let d = 0; for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(A.px[(y * A.w + x) * A.canales + c] - B.px[(y * B.w + x) * B.canales + c]));
-    if (d) { n++; if (d > max) max = d; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (d) { n++; if (d > ruido) fuera++; if (d > max) max = d; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
-  return n ? {n, max, zona: `x ${x0}–${x1}, y ${y0}–${y1} de ${A.w}×${A.h}`} : null;
+  return n ? {n, max, fuera, zona: `x ${x0}–${x1}, y ${y0}–${y1} de ${A.w}×${A.h}`} : null;
 }
