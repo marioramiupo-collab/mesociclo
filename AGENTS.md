@@ -120,7 +120,7 @@ De la fase 3, tomadas al programarla y pendientes de que las apruebe:
 
 - «Hoy» es la primera pestaña y la pantalla inicial. Si la dirección lleva otra pestaña, se respeta.
 - La duración y el RPE previstos del gimnasio son opcionales. Sin ellos no hay carga prevista, y se dice.
-- Lo que falta no se estima ni cuenta como cero: el total sale con «≥» o «sin dato», y sin barra ni porcentaje.
+- Lo que falta no se estima ni cuenta como cero: el total sale con «≥» o «sin dato», y sin barra ni porcentaje. En «Carga semanal», las semanas que aún no han llegado tampoco cuentan como 0 hecho.
 - Zona programada de un tramo: la de su FC (con un rango, la de su valor medio) y, si no tiene, la de su ritmo, objetivo o estimado. Una zona de FC y otra de ritmo con el mismo nombre son la misma. Lo que no cae en ninguna sale como «Sin zona».
 - Bloques: incrementos lineales sobre la semana base, con las semanas de descarga de carrera y de gimnasio por separado. Los del gimnasio nacen con los valores que ya usaba la app; los de carrera, vacíos, y van por tipo de carrera.
 - Descarga: parte del nivel de la semana anterior y después se sigue subiendo desde ahí.

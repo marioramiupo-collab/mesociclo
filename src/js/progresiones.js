@@ -69,15 +69,16 @@ function viewProgresiones(){
     +'<div class="note">Programado = todas las series con datos. Ejecutado = solo las series marcadas con ✓.</div>';
   return rangeChips+accordion('run','Progresión carrera',runInner)+accordion('vol','Volumen por grupo muscular',volInner)+accordion('load','Carga semanal',G.open.load?loadInner(wks,labels):'');
 }
-/* carga de cada semana: total, carrera o gimnasio. Donde no se sabe nada, la línea se corta en vez de bajar a 0 */
+/* carga de cada semana: total, carrera o gimnasio. Donde no se sabe nada y, en lo completado, en las semanas que aún no han
+   llegado (next), la línea se corta en vez de bajar a 0 */
 function loadInner(wks,labels){
-  const m=ui.prg.lm,K=m==='tot'?['run','gym']:[m],val=(k,o)=>{const x=weekSum(k)[o],sum=q=>K.reduce((a,i)=>a+x[i+q],0);return {v:sum(''),miss:sum('Miss')}};
-  const P=wks.map(k=>val(k,'P')),D=wks.map(k=>val(k,'D')),line=l=>[{v:l.map(x=>x.v||(x.miss?null:0))}],sc=scaleOf([line(P),line(D)],false),tx=x=>sumVal(x.v,x.miss,f0);
+  const now=mondayKey(new Date()),m=ui.prg.lm,K=m==='tot'?['run','gym']:[m],val=(k,o)=>{const x=weekSum(k)[o],sum=q=>K.reduce((a,i)=>a+x[i+q],0),v=sum(''),n=sum('Miss');return {v:v,miss:n,next:o==='D'&&k>now&&!v&&!n}};
+  const P=wks.map(k=>val(k,'P')),D=wks.map(k=>val(k,'D')),line=l=>[{v:l.map(x=>x.v||(x.miss||x.next?null:0))}],sc=scaleOf([line(P),line(D)],false),tx=x=>sumVal(x.v,x.miss,f0);
   const ch=(l,c,lab)=>'<div class="card chart">'+lineChart2(labels,[{c:c,v:line(l)[0].v}],{lo:sc.lo,hi:sc.hi,fmt:kfmt,label:lab})+'</div>';
   return '<div class="seg" role="group">'+[['tot','Total'],['run','Carrera'],['gym','Gimnasio']].map(x=>'<button data-act="pglm" data-v="'+x[0]+'" aria-pressed="'+(m===x[0])+'">'+x[1]+'</button>').join('')+'</div>'
     +'<div class="ctitle"><i style="--c:var(--z-high)"></i>Programada</div>'+ch(P,'var(--z-high)','Carga programada')
     +'<div class="ctitle"><i style="--c:var(--hl)"></i>Completada</div>'+ch(D,'var(--hl)','Carga completada')
-    +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>'<div class="row2"><div class="l"><b>Sem '+isoWeek(x.k)+' · '+esc(labels[x.i])+'</b><span>Programada '+tx(P[x.i])+' · Completada '+tx(D[x.i])+'</span></div>'+(P[x.i].miss||D[x.i].miss?'':pctChip(D[x.i].v,P[x.i].v))+'</div>').join('')+'</div>'
+    +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>'<div class="row2"><div class="l"><b>Sem '+isoWeek(x.k)+' · '+esc(labels[x.i])+'</b><span>Programada '+tx(P[x.i])+(D[x.i].next?'':' · Completada '+tx(D[x.i]))+'</span></div>'+(P[x.i].miss||D[x.i].miss||D[x.i].next?'':pctChip(D[x.i].v,P[x.i].v))+'</div>').join('')+'</div>'
     +'<div class="note">Carga = RPE de la sesión × minutos. Con «≥», a alguna sesión le falta el RPE o la duración y solo se suma lo que se sabe.</div>';
 }
 ACT.pglm=d=>{ui.prg.lm=d.v;render()};

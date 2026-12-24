@@ -101,8 +101,13 @@ test('una semana sin sesiones no enseña resumen, y sin zonas escritas se dice d
 test('carga semanal en Progresiones: total, carrera y gimnasio, sin porcentaje si falta algo', () => {
   const A = semana(), sig = A.addDays(LUNES, 7); A.addRun(sig, 0, {...CASO(), real: hecho({time: 2352, rpe: 7})}); const wks = A.progWeeks(); assert.deepEqual(wks, [LUNES, sig]);
   const filas = m => { A.ui.prg.lm = m; return A.loadInner(wks, ['a', 'b']).replace(/<div class="note">.*/, '').split('<div class="row2">').slice(1).map(texto); };
-  assert.deepEqual(filas('tot'), ['|Sem 53 · b|Programada 274 · Completada 274|100 %|', '|Sem 52 · a|Programada ≥ 694 · Completada ≥ 700|']); assert.deepEqual(filas('gym'), ['|Sem 53 · b|Programada – · Completada –|—|', '|Sem 52 · a|Programada ≥ 420 · Completada 400|']); assert.match(filas('run')[1], /Programada ≥ 274 · Completada ≥ 300/);
+  assert.deepEqual(filas('tot'), ['|Sem 53 · b|Programada 274 · Completada 274|100 %|', '|Sem 52 · a|Programada ≥ 694 · Completada ≥ 700|']); assert.deepEqual(filas('gym'), ['|Sem 53 · b|Programada –|', '|Sem 52 · a|Programada ≥ 420 · Completada 400|']); assert.match(filas('run')[1], /Programada ≥ 274 · Completada ≥ 300/);
   A.ui.prg.open = {load: true}; assert.match(texto(A.viewProgresiones()), /Carga semanal\|Total\|Carrera\|Gimnasio\|/);
+});
+test('carga semanal: una semana pasada sin hacer nada es 0, y las que aún no han llegado no cuentan', () => {
+  const A = semana(); for (const n of [-7, 7, 14]) A.addRun(A.addDays(LUNES, n), 0, CASO()); A.ui.prg.lm = 'tot'; const h = A.loadInner(A.progWeeks(), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(h.replace(/<div class="note">.*/, '').split('<div class="row2">').slice(1).map(texto), ['|Sem 1 · d|Programada 274|', '|Sem 53 · c|Programada 274|', '|Sem 52 · b|Programada ≥ 694 · Completada ≥ 700|', '|Sem 51 · a|Programada 274 · Completada –|0 %|']);
+  assert.deepEqual(h.split('<svg').slice(1).map(x => x.match(/<circle/g).length), [4, 2], 'puntos de cada gráfica');
 });
 test('CSV de carreras: tiempo por zona programado y hecho, con el nombre de cada zona', async () => {
   const A = semana(); let csv = ''; A.entorno.window.claude = {use: async () => ({save: async x => { csv = x.data; }})}; await A.exportRuns();

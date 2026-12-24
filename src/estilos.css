@@ -384,6 +384,7 @@ body.training #toast{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto}
 
 /* crear un bloque */
 .blks{margin-top:14px}
+.kl span{display:inline-block;max-width:100%}
 .bk.gym{border-left-color:var(--hl)}
 .bn{min-width:26px;font:700 22px var(--font-d);text-align:center}
 .bl .nb{width:54px}

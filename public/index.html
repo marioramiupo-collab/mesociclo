@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-6l/fQVIufduaOCP9R0dTSJz6SAbjws+j+4dLI9ZwRWI=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-dH1QeVCPQj04egReuiJjHDXq/8dtiiWllwre9qnU+Hg=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -405,6 +405,7 @@ body.training #toast{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto}
 
 /* crear un bloque */
 .blks{margin-top:14px}
+.kl span{display:inline-block;max-width:100%}
 .bk.gym{border-left-color:var(--hl)}
 .bn{min-width:26px;font:700 22px var(--font-d);text-align:center}
 .bl .nb{width:54px}
@@ -3226,8 +3227,8 @@ function kindLines(s,k){
   const x=s.run.t[k.t];if(!kindBlk(x,k)&&!(s.run.des.length&&nz(s.run.dv)&&(k.con||k.rep)))return '';
   return k.l.map(q=>{const l=[];
     for(let w=0;w<s.n;w++){const c=clone(q.s);growRun(c,s.run,blockLevel(w,s.run.des),isRest(s.run,w));
-      l.push('<b>'+(w+1)+'</b> '+esc(c.plan.filter(b=>b.t==='con'||b.t==='rep').map(workText).join(' + ')))}
-    return (k.l.length>1?DOWN[q.i]+': ':'')+l.join(' · ')}).join('<br>');
+      l.push('<span><b>'+(w+1)+'.ª</b> '+esc(c.plan.filter(b=>b.t==='con'||b.t==='rep').map(workText).join(' + '))+(w<s.n-1?' ·':'')+'</span>')}
+    return (k.l.length>1?DOWN[q.i]+': ':'')+l.join(' ')}).join('<br>');
 }
 function blPreview(s){
   const base=getWeek(s.k),l=[];for(let w=0;w<s.n;w++)l.push(sumWeek(blockWeek(base,w,s)).P);
@@ -3452,15 +3453,16 @@ function viewProgresiones(){
     +'<div class="note">Programado = todas las series con datos. Ejecutado = solo las series marcadas con ✓.</div>';
   return rangeChips+accordion('run','Progresión carrera',runInner)+accordion('vol','Volumen por grupo muscular',volInner)+accordion('load','Carga semanal',G.open.load?loadInner(wks,labels):'');
 }
-/* carga de cada semana: total, carrera o gimnasio. Donde no se sabe nada, la línea se corta en vez de bajar a 0 */
+/* carga de cada semana: total, carrera o gimnasio. Donde no se sabe nada y, en lo completado, en las semanas que aún no han
+   llegado (next), la línea se corta en vez de bajar a 0 */
 function loadInner(wks,labels){
-  const m=ui.prg.lm,K=m==='tot'?['run','gym']:[m],val=(k,o)=>{const x=weekSum(k)[o],sum=q=>K.reduce((a,i)=>a+x[i+q],0);return {v:sum(''),miss:sum('Miss')}};
-  const P=wks.map(k=>val(k,'P')),D=wks.map(k=>val(k,'D')),line=l=>[{v:l.map(x=>x.v||(x.miss?null:0))}],sc=scaleOf([line(P),line(D)],false),tx=x=>sumVal(x.v,x.miss,f0);
+  const now=mondayKey(new Date()),m=ui.prg.lm,K=m==='tot'?['run','gym']:[m],val=(k,o)=>{const x=weekSum(k)[o],sum=q=>K.reduce((a,i)=>a+x[i+q],0),v=sum(''),n=sum('Miss');return {v:v,miss:n,next:o==='D'&&k>now&&!v&&!n}};
+  const P=wks.map(k=>val(k,'P')),D=wks.map(k=>val(k,'D')),line=l=>[{v:l.map(x=>x.v||(x.miss||x.next?null:0))}],sc=scaleOf([line(P),line(D)],false),tx=x=>sumVal(x.v,x.miss,f0);
   const ch=(l,c,lab)=>'<div class="card chart">'+lineChart2(labels,[{c:c,v:line(l)[0].v}],{lo:sc.lo,hi:sc.hi,fmt:kfmt,label:lab})+'</div>';
   return '<div class="seg" role="group">'+[['tot','Total'],['run','Carrera'],['gym','Gimnasio']].map(x=>'<button data-act="pglm" data-v="'+x[0]+'" aria-pressed="'+(m===x[0])+'">'+x[1]+'</button>').join('')+'</div>'
     +'<div class="ctitle"><i style="--c:var(--z-high)"></i>Programada</div>'+ch(P,'var(--z-high)','Carga programada')
     +'<div class="ctitle"><i style="--c:var(--hl)"></i>Completada</div>'+ch(D,'var(--hl)','Carga completada')
-    +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>'<div class="row2"><div class="l"><b>Sem '+isoWeek(x.k)+' · '+esc(labels[x.i])+'</b><span>Programada '+tx(P[x.i])+' · Completada '+tx(D[x.i])+'</span></div>'+(P[x.i].miss||D[x.i].miss?'':pctChip(D[x.i].v,P[x.i].v))+'</div>').join('')+'</div>'
+    +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>'<div class="row2"><div class="l"><b>Sem '+isoWeek(x.k)+' · '+esc(labels[x.i])+'</b><span>Programada '+tx(P[x.i])+(D[x.i].next?'':' · Completada '+tx(D[x.i]))+'</span></div>'+(P[x.i].miss||D[x.i].miss||D[x.i].next?'':pctChip(D[x.i].v,P[x.i].v))+'</div>').join('')+'</div>'
     +'<div class="note">Carga = RPE de la sesión × minutos. Con «≥», a alguna sesión le falta el RPE o la duración y solo se suma lo que se sabe.</div>';
 }
 ACT.pglm=d=>{ui.prg.lm=d.v;render()};

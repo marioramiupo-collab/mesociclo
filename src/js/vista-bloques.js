@@ -32,8 +32,8 @@ function kindLines(s,k){
   const x=s.run.t[k.t];if(!kindBlk(x,k)&&!(s.run.des.length&&nz(s.run.dv)&&(k.con||k.rep)))return '';
   return k.l.map(q=>{const l=[];
     for(let w=0;w<s.n;w++){const c=clone(q.s);growRun(c,s.run,blockLevel(w,s.run.des),isRest(s.run,w));
-      l.push('<b>'+(w+1)+'</b> '+esc(c.plan.filter(b=>b.t==='con'||b.t==='rep').map(workText).join(' + ')))}
-    return (k.l.length>1?DOWN[q.i]+': ':'')+l.join(' · ')}).join('<br>');
+      l.push('<span><b>'+(w+1)+'.ª</b> '+esc(c.plan.filter(b=>b.t==='con'||b.t==='rep').map(workText).join(' + '))+(w<s.n-1?' ·':'')+'</span>')}
+    return (k.l.length>1?DOWN[q.i]+': ':'')+l.join(' ')}).join('<br>');
 }
 function blPreview(s){
   const base=getWeek(s.k),l=[];for(let w=0;w<s.n;w++)l.push(sumWeek(blockWeek(base,w,s)).P);
