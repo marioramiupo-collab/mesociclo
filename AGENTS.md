@@ -114,4 +114,6 @@ Las pruebas de pantalla necesitan Google Chrome y `npx playwright install webkit
 
 Las pruebas nunca deben tocar la cuenta ni el proyecto reales: usan datos inventados y el proyecto `demo-mesociclo`, que no existe en internet. Cualquier error o aviso de consola las hace fallar.
 
+En PowerShell, si `npm` o `npx` dan un error de permisos de scripts, usar `npm.cmd` y `npx.cmd`.
+
 Publicar es cosa del propietario: `npx firebase deploy --only hosting --project mesociclo-app-92804`. No hay `.firebaserc` a propósito, para que nadie publique sin querer.

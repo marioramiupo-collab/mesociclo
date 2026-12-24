@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-iDhVjA80/a6kpzNDeRUvXGTGFUhqWLUmIogXSjRpaKQ=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-no2lSXJrTiVh+esFKmEPbQUjXDFFzhH6KTp8RfF/9Yg=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -168,13 +168,14 @@ input,select,textarea{font:inherit;color:inherit}
 .mix em{flex:1;min-width:0;overflow:hidden;font-style:normal;letter-spacing:.02em;background:var(--tc,var(--t-rest))}
 .mix em+em{border-left:1px solid var(--surface)}
 .cc .cs.km{margin:0 -2px;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
+.cc i+.cs.km{margin-top:auto}
 .sesr{display:flex;gap:6px;margin-bottom:12px;padding:2px;overflow-x:auto}
 .sesb{flex:1 0 88px;min-height:46px;border:1px solid var(--line);border-left:5px solid var(--tc,var(--t-rest));border-radius:10px;background:var(--surface);padding:5px 8px;text-align:left;
   font:700 15px/1.15 var(--font-d);letter-spacing:.04em;text-transform:uppercase}
 .sesb small{display:block;font:500 11px var(--font-b);letter-spacing:0;text-transform:none;color:var(--muted)}
 .sesb svg{width:14px;height:14px;color:var(--hl);vertical-align:-2px;margin-left:4px}
 .sesb[aria-pressed=true]{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.sesb.add{flex:0 0 46px;border-left-width:1px;display:grid;place-items:center;padding:0}
+.sesb.add{flex:0 0 46px;border-left:1px solid var(--line);display:grid;place-items:center;padding:0}
 .sesb.add svg{width:20px;height:20px;color:inherit;margin:0}
 .card.run{padding:12px;margin-bottom:10px}
 .run .nm{font:600 17px/1.2 var(--font-b);overflow-wrap:anywhere}
@@ -197,7 +198,7 @@ input,select,textarea{font:inherit;color:inherit}
 .rg .nb{width:100%}
 .rg .ms{display:flex}
 .rg .ms .nb{flex:1;min-width:0}
-.ta{height:auto;padding:9px 12px;resize:vertical;line-height:1.35}
+.fld.ta{display:block;height:auto;min-height:64px;max-height:240px;padding:9px 12px;resize:vertical;line-height:1.35;field-sizing:content} /* crece con el texto donde se puede */
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 18px;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .cmp span{font:600 11px var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cmp span:nth-child(-n+3),.cmp b{text-align:right}
@@ -1823,12 +1824,16 @@ function dayAgg(d){
   gymsOf(d).forEach(b=>dayRows(b).forEach(r=>{const x=rowStats(r,done);if(x)n+=x.sets}));
   return n;
 }
-/* números bajo cada día: series de gimnasio y km (o minutos) de carrera */
-function dayNums(d){
-  const n=dayAgg(d),done=state.cfg.mode==='done';let m=0,t=0;
-  runsOf(d).forEach(s=>{const x=runStats(s,done);if(x){m+=x.d;t+=x.t}});
-  const run=m>0?f1(m/1000)+' km':t>0?f0(t/60)+' min':'';
-  return (n||!run?'<span class="cs">'+(n?f0(n):'&nbsp;')+'</span>':'')+(run?'<span class="cs km">'+run+'</span>':'');
+/* km (o minutos, si no se saben) de carrera de un día */
+function dayRun(d){
+  let m=0,t=0;runsOf(d).forEach(s=>{const x=runStats(s,state.cfg.mode==='done');if(x){m+=x.d;t+=x.t}});
+  return m>0?f1(m/1000)+' km':t>0?f0(t/60)+' min':'';
+}
+/* números bajo cada día: series de gimnasio y carrera. two = algún día de la semana tiene las dos cosas: entonces todos
+   llevan las dos líneas, para que las series queden a la misma altura y la carrera también */
+function dayNums(d,two){
+  const n=dayAgg(d),run=dayRun(d);
+  return (n||!run||two?'<span class="cs">'+(n?f0(n):'&nbsp;')+'</span>':'')+(run||two?'<span class="cs km">'+(run||'&nbsp;')+'</span>':'');
 }
 function viewPlan(){
   const m=ui.month||ui.wk.slice(0,7);ui.month=m;
@@ -1836,10 +1841,10 @@ function viewPlan(){
   const first=parse(m+'-01'),lastD=new Date(first.getFullYear(),first.getMonth()+1,0);
   const cal=[];for(let k=mondayKey(first);k<=iso(lastD);k=addDays(k,7))cal.push(k);
   const head='<div class="cw"><span></span>'+DOW.map(x=>'<b class="ch">'+x+'</b>').join('')+'</div>';
-  const grid=cal.map(k=>{const w=getWeek(k);
+  const grid=cal.map(k=>{const w=getWeek(k),two=w.days.some(x=>dayAgg(x)&&dayRun(x));
     return '<div class="cw"><button class="wl" data-act="wmenu" data-k="'+k+'" aria-label="Opciones de la semana '+isoWeek(k)+'">S'+isoWeek(k)+(w.blk?'<small>'+esc(w.blk)+'</small>':'')+'</button>'
       +w.days.map((x,i)=>{const dt=addDays(k,i),out=dt.slice(0,7)!==m,sel=P.src&&P.src.k===k&&P.src.i===i;
-        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><span class="cd">'+parse(dt).getDate()+'</span>'+dayStrip(x)+dayNums(x)+'</button>'}).join('')+'</div>'}).join('');
+        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><span class="cd">'+parse(dt).getDate()+'</span>'+dayStrip(x)+dayNums(x,two)+'</button>'}).join('')+'</div>'}).join('');
   const mode='<div class="seg" role="group" aria-label="Modo del calendario">'+[['open','Abrir día'],['paint','Pintar tipo'],['copy','Copiar día']].map(x=>'<button data-act="pmode" data-v="'+x[0]+'" aria-pressed="'+(P.mode===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
   const sub=P.mode==='paint'
     ?'<div class="chips" style="margin:10px 0 4px">'+TYPES.map(t=>'<button class="chip" data-act="pbrush" data-v="'+t+'" aria-pressed="'+(P.brush===t)+'"><i class="dot" style="--c:'+tcol(t)+'"></i>'+t+'</button>').join('')+'</div><div class="note">Toca los días del calendario para asignarles ese tipo de gimnasio. Las carreras del día no cambian.</div>'

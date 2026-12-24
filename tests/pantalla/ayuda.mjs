@@ -42,6 +42,7 @@ export async function encaja(page, donde) {
     document.querySelectorAll('.btn,.sm,.chip,.typebtn,.seg button,.mix em,.dp i,.cc i,.cc span,.wsum b,.wsum span,.cmp b,.sesb,.tab,.bkh b,label.l8').forEach(e => {
       if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) r.push('texto recortado en ' + n(e) + ': «' + e.textContent.trim().slice(0, 30) + '» ' + e.scrollWidth + ' de ' + e.clientWidth);
     });
+    document.querySelectorAll('textarea').forEach(e => { const s = getComputedStyle(e), n = 2 * parseFloat(s.lineHeight) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom); if (e.clientHeight < n - 1) r.push('las notas miden ' + e.clientHeight + ' y dos líneas ocupan ' + n); });
     return [...new Set(r)].slice(0, 6);
   });
   expect(malos, donde).toEqual([]);

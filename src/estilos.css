@@ -147,13 +147,14 @@ input,select,textarea{font:inherit;color:inherit}
 .mix em{flex:1;min-width:0;overflow:hidden;font-style:normal;letter-spacing:.02em;background:var(--tc,var(--t-rest))}
 .mix em+em{border-left:1px solid var(--surface)}
 .cc .cs.km{margin:0 -2px;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
+.cc i+.cs.km{margin-top:auto}
 .sesr{display:flex;gap:6px;margin-bottom:12px;padding:2px;overflow-x:auto}
 .sesb{flex:1 0 88px;min-height:46px;border:1px solid var(--line);border-left:5px solid var(--tc,var(--t-rest));border-radius:10px;background:var(--surface);padding:5px 8px;text-align:left;
   font:700 15px/1.15 var(--font-d);letter-spacing:.04em;text-transform:uppercase}
 .sesb small{display:block;font:500 11px var(--font-b);letter-spacing:0;text-transform:none;color:var(--muted)}
 .sesb svg{width:14px;height:14px;color:var(--hl);vertical-align:-2px;margin-left:4px}
 .sesb[aria-pressed=true]{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.sesb.add{flex:0 0 46px;border-left-width:1px;display:grid;place-items:center;padding:0}
+.sesb.add{flex:0 0 46px;border-left:1px solid var(--line);display:grid;place-items:center;padding:0}
 .sesb.add svg{width:20px;height:20px;color:inherit;margin:0}
 .card.run{padding:12px;margin-bottom:10px}
 .run .nm{font:600 17px/1.2 var(--font-b);overflow-wrap:anywhere}
@@ -176,7 +177,7 @@ input,select,textarea{font:inherit;color:inherit}
 .rg .nb{width:100%}
 .rg .ms{display:flex}
 .rg .ms .nb{flex:1;min-width:0}
-.ta{height:auto;padding:9px 12px;resize:vertical;line-height:1.35}
+.fld.ta{display:block;height:auto;min-height:64px;max-height:240px;padding:9px 12px;resize:vertical;line-height:1.35;field-sizing:content} /* crece con el texto donde se puede */
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px 18px;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .cmp span{font:600 11px var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cmp span:nth-child(-n+3),.cmp b{text-align:right}

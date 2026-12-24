@@ -4,12 +4,16 @@ function dayAgg(d){
   gymsOf(d).forEach(b=>dayRows(b).forEach(r=>{const x=rowStats(r,done);if(x)n+=x.sets}));
   return n;
 }
-/* números bajo cada día: series de gimnasio y km (o minutos) de carrera */
-function dayNums(d){
-  const n=dayAgg(d),done=state.cfg.mode==='done';let m=0,t=0;
-  runsOf(d).forEach(s=>{const x=runStats(s,done);if(x){m+=x.d;t+=x.t}});
-  const run=m>0?f1(m/1000)+' km':t>0?f0(t/60)+' min':'';
-  return (n||!run?'<span class="cs">'+(n?f0(n):'&nbsp;')+'</span>':'')+(run?'<span class="cs km">'+run+'</span>':'');
+/* km (o minutos, si no se saben) de carrera de un día */
+function dayRun(d){
+  let m=0,t=0;runsOf(d).forEach(s=>{const x=runStats(s,state.cfg.mode==='done');if(x){m+=x.d;t+=x.t}});
+  return m>0?f1(m/1000)+' km':t>0?f0(t/60)+' min':'';
+}
+/* números bajo cada día: series de gimnasio y carrera. two = algún día de la semana tiene las dos cosas: entonces todos
+   llevan las dos líneas, para que las series queden a la misma altura y la carrera también */
+function dayNums(d,two){
+  const n=dayAgg(d),run=dayRun(d);
+  return (n||!run||two?'<span class="cs">'+(n?f0(n):'&nbsp;')+'</span>':'')+(run||two?'<span class="cs km">'+(run||'&nbsp;')+'</span>':'');
 }
 function viewPlan(){
   const m=ui.month||ui.wk.slice(0,7);ui.month=m;
@@ -17,10 +21,10 @@ function viewPlan(){
   const first=parse(m+'-01'),lastD=new Date(first.getFullYear(),first.getMonth()+1,0);
   const cal=[];for(let k=mondayKey(first);k<=iso(lastD);k=addDays(k,7))cal.push(k);
   const head='<div class="cw"><span></span>'+DOW.map(x=>'<b class="ch">'+x+'</b>').join('')+'</div>';
-  const grid=cal.map(k=>{const w=getWeek(k);
+  const grid=cal.map(k=>{const w=getWeek(k),two=w.days.some(x=>dayAgg(x)&&dayRun(x));
     return '<div class="cw"><button class="wl" data-act="wmenu" data-k="'+k+'" aria-label="Opciones de la semana '+isoWeek(k)+'">S'+isoWeek(k)+(w.blk?'<small>'+esc(w.blk)+'</small>':'')+'</button>'
       +w.days.map((x,i)=>{const dt=addDays(k,i),out=dt.slice(0,7)!==m,sel=P.src&&P.src.k===k&&P.src.i===i;
-        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><span class="cd">'+parse(dt).getDate()+'</span>'+dayStrip(x)+dayNums(x)+'</button>'}).join('')+'</div>'}).join('');
+        return '<button class="cc'+(out?' out':'')+(dt===today?' today':'')+(sel?' sel':'')+'" data-act="cday" data-k="'+k+'" data-i="'+i+'" aria-label="'+DOWN[i]+' '+parse(dt).getDate()+', '+esc(dayLabel(x))+'"><span class="cd">'+parse(dt).getDate()+'</span>'+dayStrip(x)+dayNums(x,two)+'</button>'}).join('')+'</div>'}).join('');
   const mode='<div class="seg" role="group" aria-label="Modo del calendario">'+[['open','Abrir día'],['paint','Pintar tipo'],['copy','Copiar día']].map(x=>'<button data-act="pmode" data-v="'+x[0]+'" aria-pressed="'+(P.mode===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
   const sub=P.mode==='paint'
     ?'<div class="chips" style="margin:10px 0 4px">'+TYPES.map(t=>'<button class="chip" data-act="pbrush" data-v="'+t+'" aria-pressed="'+(P.brush===t)+'"><i class="dot" style="--c:'+tcol(t)+'"></i>'+t+'</button>').join('')+'</div><div class="note">Toca los días del calendario para asignarles ese tipo de gimnasio. Las carreras del día no cambian.</div>'
