@@ -9,7 +9,7 @@ document.addEventListener('click',e=>{
 /* sesión que se está viendo en Semana */
 const sid=()=>{const s=curSes(getWeek(ui.wk).days[ui.di]);return s?s.id:null};
 function act(a){
-  const d=a.dataset,wk=ui.wk;
+  const d=a.dataset,wk=ui.wk,b=a.closest('[data-ses]');if(b)ui.sid=b.dataset.ses; /* en Hoy, cada tarjeta es una sesión */
   if(ACT[d.act]){ACT[d.act](d,a);return}
   switch(d.act){
     case 'wprev':ui.wk=addDays(ui.wk,-7);ui.sid=null;render();break;
@@ -19,10 +19,11 @@ function act(a){
     case 'ses':ui.sid=d.v;render();break;
     case 'addses':openSheet({t:'addses',wk:wk,di:ui.di,only:d.v||''});break;
     case 'runedit':{const s=curSes(getWeek(wk).days[ui.di]);if(s&&s.k==='run')openRun({wk:wk,di:ui.di,id:s.id,draft:clone(s)});break}
-    case 'realplan':mutReal((r,s)=>{const c=planCalc(s.plan);r.dist=Math.round(c.d);r.time=Math.round(c.t)});render();break;
+    case 'realplan':mutReal((r,s)=>{const c=planCalc(s.plan);r.dist=Math.round(c.d);r.time=Math.round(c.t)});render();if(ui.sheet)renderSheet();break;
     case 'newtpl':openRun({tpl:null,draft:blankRun('rodaje')});break;
     case 'edittpl':{const t=state.cfg.run.tpl.find(x=>x.id===d.id);if(t)openRun({tpl:t.id,draft:Object.assign({mom:''},clone(t))});break}
-    case 'zadd':state.cfg.run.zones[d.v].push({n:'',a:'',b:''});markDirty('cfg');render();break;
+    case 'ztopen':ui.zt=a.getAttribute('aria-expanded')!=='true';if(ui.sheet)renderSheet();else render();break;
+    case 'zadd':state.cfg.run.zones[d.v].push({id:(d.v==='hr'?'h':'p')+newId(),n:'',a:'',b:''});markDirty('cfg');render();break;
     case 'zdel':state.cfg.run.zones[d.v].splice(+d.i,1);markDirty('cfg');render();break;
     case 'exportruns':exportRuns();break;
     case 'bkget':getCopy(+d.i);break;
@@ -46,7 +47,7 @@ function act(a){
     case 'pbrush':ui.plan.brush=d.v;render();break;
     case 'cday':planTap(d.k,+d.i);break;
     case 'wmenu':openSheet({t:'wmenu',k:d.k});break;
-    case 'newblock':{const m=ui.month||ui.wk.slice(0,7);const k=ui.wk.slice(0,7)===m?ui.wk:(monthWeeks(m)[0]||ui.wk);openSheet({t:'block',k:k,n:4,pct:2.5,ser:'w2',deload:1});break}
+    case 'newblock':{const m=ui.month||ui.wk.slice(0,7);openBlock(ui.wk.slice(0,7)===m?ui.wk:(monthWeeks(m)[0]||ui.wk));break}
     case 'openwk':ui.wk=d.k;ui.sid=null;ui.di=Math.min(ui.di,6);ui.tab='semana';try{location.hash='semana'}catch(x){}render();window.scrollTo(0,0);break;
     case 'copy':openSheet({t:'copy',k:d.k,p:d.p,pct:0});break;
     case 'pgtoggle':ui.prg.open[d.v]=!ui.prg.open[d.v];render();break;
@@ -81,7 +82,7 @@ function sheetAct(el,ev){
     if(el.classList.contains('back')&&ev.target!==el)return;
     if(s.t==='confirm'&&s.back){openSheet(s.back);return}
     if(s.t==='runedit'&&runSig(s.draft)!==s.orig){openSheet({t:'confirm',back:s,title:'Descartar cambios',text:'Hay cambios sin guardar en esta carrera.',actions:[{l:'Seguir editando',fn:()=>openSheet(s)},{l:'Descartar los cambios',danger:1,fn:closeSheet}]});return}
-    closeSheet();if(s.t==='exgym'){if(restOf(s.ex)!==s.r0)reRest(s.ex);render()}return}
+    closeSheet();if(s.t==='exgym'){if(restOf(s.ex)!==s.r0)reRest(s.ex);render()}else if(s.t==='reg')render();return}
   if(SACT[d.sa]){SACT[d.sa](s,d);return}
   switch(d.sa){
     case 'settype':closeSheet();setType(s.wk,s.di,d.v,s.sid);break;
@@ -94,14 +95,8 @@ function sheetAct(el,ev){
     case 'rup':case 'rdn':mutRows(s.wk,s.di,s.sid,l=>moveRow(l,s.i,d.sa==='rup'?-1:1));closeSheet();render();break;
     case 'wopen':ui.wk=s.k;ui.sid=null;ui.tab='semana';try{location.hash='semana'}catch(x){}closeSheet();render();window.scrollTo(0,0);break;
     case 'wcopy':openSheet({t:'copy',k:s.k,p:addDays(s.k,-7),pct:0});break;
-    case 'wblock':openSheet({t:'block',k:s.k,n:4,pct:2.5,ser:'w2',deload:1});break;
+    case 'wblock':openBlock(s.k);break;
     case 'wreset':{const k=s.k;openSheet({t:'confirm',title:'Restablecer semana',text:'Se borran los datos de esta semana'+(getWeek(k).days.some(x=>runsOf(x).length)?', también las carreras,':'')+' y vuelve a la semana tipo.',actions:[{l:'Restablecer',danger:1,fn:()=>{state.weeks[k]=virtualWeek();dropLive(k);markDirty(k);closeSheet();render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break}
-    case 'bn':s.n=+d.v;renderSheet();break;
-    case 'bp':s.pct=+d.v;renderSheet();break;
-    case 'bs':s.ser=d.v;renderSheet();break;
-    case 'bd':s.deload=+d.v;renderSheet();break;
-    case 'bk':s.k=addDays(s.k,7*(+d.v));renderSheet();break;
-    case 'bgo':createBlock(s);closeSheet();toast('Bloque creado');render();break;
     case 'sdup':mutDay(s.wk,s.di,x=>{const q=x.rows[s.i].s,l=q[s.j],n=moreSet(s.wk,s.di,s.sid,q,s.j+1,l);n.rpe=l.rpe;n.rir=l.rir},s.sid);closeSheet();render();break;
     case 'splan':mutDay(s.wk,s.di,x=>{const t=x.rows[s.i].s[s.j];if(t.p){Object.assign(t,{kg:'',reps:'',rpe:'',rir:'',dist:'',time:''},t.p);settle(t)}},s.sid);closeSheet();render();break;
     case 'sasplan':mutDay(s.wk,s.di,x=>{const t=x.rows[s.i].s[s.j];delete t.p;seen.delete(t)},s.sid);closeSheet();render();break;
@@ -112,7 +107,7 @@ function sheetAct(el,ev){
     case 'cpp':s.pct=+d.v;renderSheet();break;
     case 'docopy':copyWeek(s.p,s.k,s.pct||0,s.plan);closeSheet();toast('Semana copiada');render();break;
     case 'pall':s.all=!!d.v;renderSheet();break;
-    case 'pick':addToCtx(s,d.id);toast('Añadido');$('#plist').innerHTML=pickerList(s);if(ui.tab==='semana'||ui.tab==='biblioteca')refreshUnderSheet();break;
+    case 'pick':addToCtx(s,d.id);toast('Añadido');$('#plist').innerHTML=pickerList(s);refreshUnderSheet();break;
     case 'newfrompick':openSheet({t:'exedit',id:null,back:s,draft:{name:'',group:'Pectoral',kind:'fuerza',types:s.type&&TRAIN.indexOf(s.type)>-1&&s.type!=='Full Body'?[s.type]:[]}});break;
     case 'ekind':s.draft.kind=d.v;if(d.v==='dist')s.draft.load=false;keepName(s);renderSheet();break;
     case 'erun':keepName(s);s.draft.run=d.v==='1';renderSheet();break;
@@ -126,7 +121,7 @@ function sheetAct(el,ev){
 function keepName(s){const n=$('#en'),g=$('#eg');if(n)s.draft.name=n.value;if(g)s.draft.group=g.value}
 function refreshUnderSheet(){ // actualiza lo que hay detrás de la hoja sin cerrarla
   const m=$('#main');const keep=window.scrollY;
-  if(ui.tab==='semana'||ui.tab==='biblioteca'){render();window.scrollTo(0,keep)}
+  if(ui.tab==='hoy'||ui.tab==='semana'||ui.tab==='biblioteca'){render();window.scrollTo(0,keep)}
 }
 function saveEx(s){
   keepName(s);const dr=s.draft,name=(dr.name||'').trim();

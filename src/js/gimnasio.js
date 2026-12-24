@@ -24,7 +24,7 @@ function setsTxt(l,e){
 }
 /* totales de una sesión de gimnasio, con lo programado en sentido estricto */
 function gymTotals(g,done){
-  const o={sets:0,reps:0,ton:0,dist:0,time:0,rpeW:0,rpeN:0};
+  const o={sets:0,reps:0,ton:0,dist:0,time:0,rpeW:0,rpeN:0,runD:0,runT:0,runDT:0,runTT:0};
   dayRows(g).forEach(r=>{const x=rowStats(done?r:planRow(r),done,1);if(x)Object.keys(o).forEach(k=>{o[k]+=x[k]})});
   return o;
 }

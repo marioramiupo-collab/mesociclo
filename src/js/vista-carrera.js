@@ -14,11 +14,12 @@ function stepZone(p){
 }
 
 /* ---------- sesión: programado ---------- */
+const planBlock=b=>'<div class="blk"><b>'+BLK[b.t]+'</b><div>'+esc(workText(b))+stepZone(b.p)+(recText(b)?'<span>Recuperación: '+esc(recText(b))+stepZone(b.r)+'</span>':'')+'</div></div>';
 function runCard(s){
   const c=planCalc(s.plan);
   return '<div class="card run"><div class="nm">'+esc(runName(s))+'<div class="gt"><i class="dot" style="--c:'+RCOL+'"></i>'+RUNS[s.tipo][0]+(s.mom?' · '+MOM[s.mom]:'')+(has(s.rpe)?' · RPE '+fIn(s.rpe):'')+'</div></div>'
     +(s.plan.length?'<div class="wsum in">'+runTotals(s.plan,s.rpe)+'</div>'+(c.miss?'<div class="note">'+missText(c)+'</div>':'')
-      +s.plan.map(b=>'<div class="blk"><b>'+BLK[b.t]+'</b><div>'+esc(workText(b))+stepZone(b.p)+(recText(b)?'<span>Recuperación: '+esc(recText(b))+stepZone(b.r)+'</span>':'')+'</div></div>').join('')
+      +s.plan.map(planBlock).join('')
       :'<div class="note">Sin bloques. Añádelos con «Editar sesión» o registra directamente lo que hagas.</div>')
     +'<button class="btn alt block" style="margin-top:10px" data-act="runedit">'+ic('edit')+'Editar sesión</button></div>';
 }
@@ -33,26 +34,57 @@ function realUse(s){
   const c=planCalc(s.plan),r=s.real||blankReal();
   return c.ok&&!has(r.dist)&&!has(r.time)?'<button class="sm" data-act="realplan">Usar lo programado · '+fDist(c.d)+' en '+fDur(c.t)+'</button>':'';
 }
-/* programado frente a hecho */
+/* tabla programado / hecho: [texto, programado, hecho], vacío si no se sabe */
+const cmpTable=l=>'<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+l.map(x=>'<span>'+x[0]+'</span><b class="p">'+(x[1]||'–')+'</b><b>'+(x[2]||'–')+'</b>').join('')+'</div>';
 function realCmp(s){
   const r=s.real;if(!r)return '';
   const c=planCalc(s.plan),d=nz(r.dist),t=nz(r.time),pl=c.tOk?loadOf(s.rpe,c.t):0,dl=loadOf(r.rpe,t);
   const rows=[['Distancia',c.d>0?totD(c)+' km':'',d?f2(d/1000)+' km':''],['Tiempo',c.t>0?totT(c):'',t?fDur(t):''],
     ['Ritmo',c.pace?fPace(c.pace)+' /km':'',d&&t?fPace(t/d*1000)+' /km':''],['RPE',fIn(s.rpe),fIn(r.rpe)],['Carga',pl?f0(pl):'',dl?f0(dl):'']];
-  return '<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+rows.map(x=>'<span>'+x[0]+'</span><b class="p">'+(x[1]||'–')+'</b><b>'+(x[2]||'–')+'</b>').join('')+'</div>';
+  return cmpTable(rows);
 }
-function realCard(s){
+const realCard=s=>'<div class="sec">Realizado</div><div class="card run">'+realBody(s)+'</div>';
+function realBody(s){
   const r=s.real||blankReal(),at=f=>' data-real="'+f+'"';
-  return '<div class="sec">Realizado</div><div class="card run"><div id="ruse">'+realUse(s)+'</div>'
+  return '<div id="ruse">'+realUse(s)+'</div>'
     +'<div class="rg"><div><label class="l8">Distancia (km)</label>'+numBox(has(r.dist)?+r.dist/1000:'',at('dist'),'Distancia en kilómetros')+'</div><div><label class="l8">Tiempo (h : min : s)</label>'+msBox(r.time,at('time'),'Tiempo',1)+'</div>'
     +'<div><label class="l8">FC media (ppm)</label>'+numBox(r.hr,at('hr'),'Frecuencia cardiaca media','numeric')+'</div><div><label class="l8">RPE (1 a 10)</label>'+numBox(r.rpe,at('rpe'),'RPE de la sesión')+'</div></div>'
+    +zonesBody(s)
     +'<label class="l8" for="rnota">Notas</label><textarea class="fld ta" id="rnota" data-real="nota" rows="2" maxlength="2000">'+esc(r.nota)+'</textarea>'
-    +'<div id="rcmp">'+realCmp(s)+'</div></div>';
+    +'<div id="rcmp">'+realCmp(s)+'</div>';
+}
+/* Tiempo en cada zona, copiado del reloj. Al lado, lo programado. Sin zonas definidas no sale. */
+function zoneRows(s){ /* tus zonas y las que ya no existen pero tienen tiempo apuntado */
+  const Z=zoneList(),l=doneZones(s.real,Z),o=Z.map(z=>({q:z.q,n:z.n,id:z.ids[0]}));
+  l.forEach(x=>{if(!o.some(z=>z.q===x.q))o.push({q:x.q,n:x.n,id:x.id})});
+  return o.map(z=>{const x=l.find(y=>y.q===z.q);return Object.assign(z,{t:x?x.t:''})});
+}
+function zoneSum(s){
+  const r=s.real,t=(r&&r.zt||[]).reduce((a,x)=>a+ +x.t,0);if(!t)return 'Opcional: cópialo de tu reloj';
+  return 'Suma '+fDur(t)+(has(r.time)?' de '+fDur(r.time):'');
+}
+function zonesBody(s){
+  const l=zoneRows(s);if(!l.length)return '';
+  const on=ui.zt===undefined?l.some(z=>z.t):ui.zt,p=planZones(s.plan,zoneList()).t;
+  return '<div class="bk tz"><button class="bkh" data-act="ztopen" aria-expanded="'+on+'"><div class="l"><b>Tiempo por zona</b><span id="zsum">'+zoneSum(s)+'</span></div>'+ic('dn')+'</button>'
+    +(on?'<div class="bkb">'+l.map(z=>'<div class="ln"><span class="g">'+esc(z.n)+(p[z.q]?'<small>Programado '+fDur(p[z.q])+'</small>':'')+'</span>'+msBox(z.t,' data-zt="'+esc(z.id)+'"',esc(z.n),1)+'</div>').join('')+'</div>':'')+'</div>';
+}
+function ztInput(t,fin){
+  const v=readMs(t),id=t.dataset.zt,w=realAt();if(v===null||!w.S)return;
+  const z=zoneRows(w.S).find(x=>x.id===id);if(!z)return;
+  const l=zoneRows(w.S).map(x=>({id:x.id,n:x.n,t:x.id===id?v:x.t})).filter(x=>has(x.t));
+  const r=mutReal(x=>{x.zt=l}),e=$('#zsum');if(e)e.textContent=zoneSum({real:r});
+  if(fin){const x=(r.zt||[]).find(q=>q.id===id);showMs(t,x?x.t:'')}
+}
+/* carrera que se está registrando: la de la hoja «Registrar» o la que se ve en la semana */
+function realAt(){
+  const u=ui.sheet&&ui.sheet.t==='reg'?ui.sheet:null,wk=u?u.wk:ui.wk,di=u?u.di:ui.di,d=getWeek(wk).days[di],S=u?sesById(d,u.sid):curSes(d);
+  return {wk:wk,di:di,S:S&&S.k==='run'?S:null};
 }
 function mutReal(fn){
-  const S=curSes(getWeek(ui.wk).days[ui.di]);if(!S||S.k!=='run')return;
+  const w=realAt();if(!w.S)return blankReal();
   let out=null;
-  mutSes(ui.wk,ui.di,l=>{const s=l.find(x=>x.id===S.id),r=s.real||blankReal();fn(r,s);s.real=sReal(r);out=s});
+  mutSes(w.wk,w.di,l=>{const s=l.find(x=>x.id===w.S.id),r=s.real||blankReal();fn(r,s);s.real=sReal(r);out=s});
   refreshLive();const c=$('#rcmp'),u=$('#ruse');if(c)c.innerHTML=realCmp(out);if(u)u.innerHTML=realUse(out);
   return out.real||blankReal();
 }
@@ -70,10 +102,10 @@ function showMs(t,v){
   l.forEach(x=>{const q=x.dataset.q;x.value=!has(v)?'':q==='h'?Math.floor(v/3600):q==='s'?pad(v%60):H?pad(Math.floor(v%3600/60)):Math.floor(v/60)});
 }
 const clampRpe=v=>has(v)&&+v>0?Math.min(10,Math.max(1,+v)):'';
-/* casillas con su propia forma de guardar: carrera (registro, editor y zonas) y entrenamiento de gimnasio. fin = al salir de la casilla, cuando se ordena lo escrito */
+/* casillas con su propia forma de guardar: carrera (registro, editor y zonas), bloques y gimnasio. fin = al salir de la casilla, cuando se ordena lo escrito */
 function runInput(t,fin){
   const d=t.dataset;
-  if(d.real)realInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);
+  if(d.real)realInput(t,fin);else if(d.zt)ztInput(t,fin);else if(d.bl)blockInput(t,fin);else if(d.gp)gymPlanInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);
   else if(d.tr)trInput(t,fin);else if(d.gr)gymInput(t,fin);else if(d.ge||d.gn)exInput(t,fin);else if(d.gd)restInput(t,fin);else return false;
   return true;
 }
@@ -83,7 +115,7 @@ function realInput(t,fin){
   let v=t.dataset.q?readMs(t):pNum(t.value);
   if(v!==null&&v!==''&&f==='dist')v=Math.round(v*1000);
   if(fin&&f==='rpe'&&v!==null)v=clampRpe(v);
-  const r=v===null?((curSes(getWeek(ui.wk).days[ui.di])||{}).real||blankReal()):mutReal(x=>{x[f]=v!==''&&v>0?v:''});
+  const r=v===null?((realAt().S||{}).real||blankReal()):mutReal(x=>{x[f]=v!==''&&v>0?v:''});
   if(fin&&r){if(t.dataset.q)showMs(t,r.time);else t.value=f==='dist'?(has(r.dist)?fIn(r.dist/1000):''):fIn(r[f])}
 }
 
@@ -204,8 +236,11 @@ SACT.runsave=s=>{
 };
 
 /* ---------- sesiones: añadir, opciones y copia ---------- */
-/* enseña desde arriba una sesión recién añadida */
-function goSes(id,msg){ui.sid=id;closeSheet();render();window.scrollTo(0,0);if(msg)toast(msg)}
+/* enseña una sesión recién añadida: en Hoy, su tarjeta; en Semana, el día desde arriba */
+function goSes(id,msg){
+  ui.sid=id;closeSheet();render();const e=ui.tab==='hoy'&&$('.hc[data-ses="'+id+'"]');
+  if(e)e.scrollIntoView();else window.scrollTo(0,0);if(msg)toast(msg);
+}
 const tplSum=t=>{const c=planCalc(t.plan);return RUNS[t.tipo][0]+(c.d>0?' · '+totD(c)+' km':'')+(c.t>0?' · '+totT(c):'')};
 SHEETS.addses=(s,head)=>{
   const T=state.cfg.run.tpl;
@@ -275,7 +310,7 @@ function zonesCard(){
       +l.map((z,i)=>'<div class="ln"><input class="nb nm" maxlength="20" autocomplete="off" placeholder="Nombre" value="'+esc(z.n)+'" aria-label="Nombre de la zona '+(i+1)+'"'+at(i,'n')+'>'+box(z,i,'a','Zona '+(i+1)+', desde')+'<span>–</span>'+box(z,i,'b','Zona '+(i+1)+', hasta')+'<button class="ib" data-act="zdel" data-v="'+k+'" data-i="'+i+'" aria-label="Quitar zona '+(i+1)+'">'+ic('x')+'</button></div>').join('')
       +(l.length?'':'<div class="note" style="margin:0 0 8px">Sin zonas.</div>')
       +(l.length<12?'<button class="btn alt block" data-act="zadd" data-v="'+k+'">'+ic('plus')+'Añadir zona</button>':'')+'</div>'}).join('')
-    +'<div class="note">Escribe tus propios valores. Son opcionales: sin zonas, las carreras funcionan con ritmo y RPE. Al programar un bloque podrás elegirlas como objetivo; si luego cambias una zona, lo ya programado no se toca.</div>';
+    +'<div class="note">Escribe tus propios valores. Son opcionales: sin zonas, las carreras funcionan con ritmo y RPE. Al programar un bloque podrás elegirlas como objetivo; si luego cambias una zona, lo ya programado no se toca. En el resumen de la semana, una zona de ritmo y otra de FC con el mismo nombre cuentan como la misma.</div>';
 }
 function zoneInput(t,fin){
   const d=t.dataset,k=d.zn,z=state.cfg.run.zones[k][+d.i];if(!z)return;
@@ -289,12 +324,13 @@ function zoneInput(t,fin){
 
 /* ---------- exportar ---------- */
 async function exportRuns(){
-  const rows=[['fecha','semana','dia','momento','tipo','nombre','programado','prog_metros','prog_tiempo_s','prog_ritmo_s_km','prog_completo','prog_rpe','prog_carga','hecho','metros','tiempo_s','ritmo_s_km','fc_media','rpe','carga','notas']];
-  const r0=v=>v>0?Math.round(v):'';
+  const rows=[['fecha','semana','dia','momento','tipo','nombre','programado','prog_metros','prog_tiempo_s','prog_ritmo_s_km','prog_completo','prog_rpe','prog_carga','hecho','metros','tiempo_s','ritmo_s_km','fc_media','rpe','carga','notas','prog_zonas_s','zonas_s']];
+  const r0=v=>v>0?Math.round(v):'',Z=zoneList(),zs=l=>l.filter(x=>x.t>0).map(x=>x.n+': '+Math.round(x.t)).join(' | ');
   Object.keys(state.weeks).sort().forEach(k=>state.weeks[k].days.forEach((d,i)=>runsOf(d).forEach(s=>{
     const c=planCalc(s.plan),r=s.real||blankReal(),D=nz(r.dist),T=nz(r.time);
     rows.push([addDays(k,i),isoWeek(k),DOWN[i],s.mom?MOM[s.mom]:'',RUNS[s.tipo][0],runName(s),s.plan.map(blockText).join(' + '),r0(c.d),r0(c.t),r0(c.pace),s.plan.length?(c.ok?1:0):'',s.rpe,c.tOk?r0(loadOf(s.rpe,c.t)):'',
-      s.real?1:0,D||'',T||'',D&&T?r0(T/D*1000):'',r.hr,r.rpe,r0(loadOf(r.rpe,T)),r.nota]);
+      s.real?1:0,D||'',T||'',D&&T?r0(T/D*1000):'',r.hr,r.rpe,r0(loadOf(r.rpe,T)),r.nota,
+      (z=>zs(Z.map(x=>({n:x.n,t:z[x.q]}))))(planZones(s.plan,Z).t),zs(doneZones(r,Z))]);
   })));
   if(rows.length===1){toast('Aún no hay carreras que exportar');return}
   saveCsv('mesociclo-carreras.csv',rows);

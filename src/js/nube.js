@@ -16,7 +16,8 @@ document.addEventListener('visibilitychange',()=>{
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
   if(t!==lastDay){const od=parse(lastDay),oldWk=mondayKey(od),oldDi=(od.getDay()+6)%7;lastDay=t;
-    if(ui.wk===oldWk&&ui.di===oldDi&&!T.open){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
+    /* si se está escribiendo no se cambia de día: lo que se teclea sigue yendo al que se ve */
+    if(ui.wk===oldWk&&ui.di===oldDi&&!T.open&&!typing()){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
     if(state.cfg)softRender()}
 });
 /* hora de la última edición de cada día (day.u): se anota al guardar y solo en los días que han cambiado */
@@ -237,11 +238,12 @@ function readCfg(j){
   if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
   gotDoc('cfg',j,verOf(o)<CFG_V);
   if(store.dirty.cfg)return;
-  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym');
+  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym'),lostB=o.blk?null:readShadow('blk');
   if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
   if(o.gym)saveShadow('gym',shGym(c.gym));else if(lostG)c.gym=sGymCfg(lostG,new Set(c.exercises.map(e=>e.id)));
+  if(o.blk)saveShadow('blk',shBlk(c.blk));else if(lostB)c.blk=sBlk(lostB);
   if(JSON.stringify(c)!==JSON.stringify(state.cfg)){state.cfg=c;state.ver++;softRender()}
-  if(lost||lostG){markDirty('cfg');backToast()}
+  if(lost||lostG||lostB){markDirty('cfg');backToast()}
 }
 /* devuelve si hay que volver a pintar */
 function readWeek(k,j){
@@ -319,6 +321,7 @@ function mergeLocal(L){
   if(same(c.defaultWeek,def.defaultWeek))c.defaultWeek=L.cfg.defaultWeek;
   if(same(c.run,def.run))c.run=L.cfg.run;
   if(same(c.gym,def.gym))c.gym=L.cfg.gym;
+  if(same(c.blk,def.blk))c.blk=L.cfg.blk;
   markDirty('cfg');
   let add=0,kept=0;
   Object.keys(L.weeks).forEach(k=>{const lw=L.weeks[k];if(!weekHasData(lw))return;

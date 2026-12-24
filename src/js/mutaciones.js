@@ -1,13 +1,13 @@
 /* ============================ mutaciones ============================ */
 /* sid = sesión de gimnasio del día; sin sid, la principal. fn recibe el objeto que lleva type y rows. */
 function mutDay(wk,di,fn,sid){const w=ensureWeek(wk),g=gymBox(w.days[di],sid);if(!g)return;if(!g.rows)g.rows=routineRows(g.type);fn(g,w);markDirty(wk)}
-/* deja una sesión de gimnasio como recién puesta: con los ejercicios de la rutina y sin registro */
-function clearGym(d,sid){const g=gymBox(d,sid),s=(d.ses||[]).find(x=>x.id===(sid||'g'));if(g)g.rows=null;if(s){delete s.real;setSes(d,d.ses)}}
+/* deja una sesión de gimnasio como recién puesta: con los ejercicios de la rutina, sin previsión y sin registro */
+function clearGym(d,sid){const g=gymBox(d,sid),s=(d.ses||[]).find(x=>x.id===(sid||'g'));if(g)g.rows=null;if(s){delete s.real;delete s.rpe;delete s.time;setSes(d,d.ses)}}
 function setType(wk,di,type,sid){
   const w=ensureWeek(wk),d=w.days[di],g=gymBox(d,sid);if(!g)return;
   if(type==='Descanso'&&(g!==d||(d.ses||[]).some(s=>s.id!=='g'))){askFree(wk,di,sid);return}
   const put=keep=>{g.type=type;if(!keep)clearGym(d,sid);setSes(d,sesOf(d));if(type==='Descanso')dropLive(wk,di);markDirty(wk);closeSheet();render()};
-  if(!rowsData(g.rows)){put(false);return}
+  const S=sesById(d,sid||'g');if(!rowsData(g.rows)&&!(S&&gymSet(S))){put(false);return}
   openSheet({t:'confirm',title:'Cambiar a '+type,text:'Este día ya tiene datos. ¿Qué hago con ellos?',actions:[
     {l:'Cambiar y borrar datos',danger:1,fn:()=>put(false)},
     {l:'Cambiar tipo y conservar mis filas',fn:()=>put(true)},
@@ -44,11 +44,11 @@ function removeSes(wk,di,id){
     /* si queda otro gimnasio, pasa al sitio de siempre */
     const o=(d.ses||[]).find(s=>s.k==='gym'&&s.id!=='g');
     if(o){d.type=o.type;d.rows=o.rows;if(isLive(wk,di,o.id)){T.ses.sid='g';saveTr()}}
-    setSes(d,(d.ses||[]).filter(s=>s.id!=='g').map(s=>s===o?Object.assign({id:'g',k:'gym',mom:o.mom},o.real?{real:o.real}:{}):s));
+    setSes(d,(d.ses||[]).filter(s=>s.id!=='g').map(s=>s===o?Object.assign({id:'g',k:'gym',mom:o.mom},o.real?{real:o.real}:{},gymPrev(o)):s));
   }else setSes(d,sesOf(d).filter(s=>s.id!==id));
   ui.sid=null;markDirty(wk);
 }
-const sesHasData=(d,s)=>s.k==='run'?s.plan.length>0||!!s.real:!!s.real||rowsData(gymBox(d,s.id).rows);
+const sesHasData=(d,s)=>s.k==='run'?s.plan.length>0||!!s.real:gymSet(s)||rowsData(gymBox(d,s.id).rows);
 function askRemove(wk,di,id){
   const d=getWeek(wk).days[di],s=sesById(d,id);if(!s)return;
   const go=()=>{removeSes(wk,di,id);closeSheet();toast('Sesión quitada');render()};
@@ -66,10 +66,12 @@ function askFree(wk,di,sid){
 }
 
 /* ---------- copias para volver a programar: nada sale marcado como hecho ni registrado ---------- */
+/* duración y RPE previstos de una sesión de gimnasio, si los tiene */
+const gymPrev=s=>{const o={};['rpe','time'].forEach(k=>{if(has(s[k]))o[k]=s[k]});return o};
 /* rowsOf(objeto con type y rows) devuelve los ejercicios copiados, o null para usar la rutina */
 function dupSes(s,rowsOf){
-  if(s.id==='g')return {id:'g',k:'gym',mom:s.mom};
-  if(s.k==='gym')return {id:newId(),k:'gym',mom:s.mom,type:s.type,rows:rowsOf(s)};
+  if(s.id==='g')return Object.assign({id:'g',k:'gym',mom:s.mom},gymPrev(s));
+  if(s.k==='gym')return Object.assign({id:newId(),k:'gym',mom:s.mom,type:s.type,rows:rowsOf(s)},gymPrev(s));
   return Object.assign(clone(s),{id:newId(),real:null});
 }
 function dupDay(d,rowsOf){
@@ -102,8 +104,8 @@ function copySes(src,id,dst){
   if(s.k==='run')mutSes(dst.k,dst.i,l=>{l.push(dupSes(s))});
   else{
     const g=gymBox(sd,id),rows=g.rows?undone(g.rows):null;
-    if(d.type==='Descanso'&&!rowsData(d.rows)){d.type=g.type;d.rows=rows;setSes(d,[{id:'g',k:'gym',mom:s.mom}].concat((d.ses||[]).filter(x=>x.id!=='g')));markDirty(dst.k)}
-    else mutSes(dst.k,dst.i,l=>{l.push({id:newId(),k:'gym',mom:s.mom,type:g.type,rows:rows})});
+    if(d.type==='Descanso'&&!rowsData(d.rows)){d.type=g.type;d.rows=rows;setSes(d,[Object.assign({id:'g',k:'gym',mom:s.mom},gymPrev(s))].concat((d.ses||[]).filter(x=>x.id!=='g')));markDirty(dst.k)}
+    else mutSes(dst.k,dst.i,l=>{l.push(Object.assign({id:newId(),k:'gym',mom:s.mom,type:g.type,rows:rows},gymPrev(s)))});
   }
   return true;
 }

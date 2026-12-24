@@ -93,7 +93,7 @@ function viewSemana(){
     +'<div class="days">'+pills+'</div>'
     +(sesOf(d).length>1?'<div id="dses">'+daySes(d)+'</div>':'')
     +'<div class="dayhead">'+head+'</div>'
-    +body
+    +body+'<div id="wks">'+weekSec(wk)+'</div>'
     +'<div class="sec">Volumen de la semana · series por grupo</div><div class="card" id="zbars">'+zoneBars(a)+'</div>'
     +'<div class="seg" style="margin-top:12px" role="group" aria-label="Qué contar"><button data-act="mode" data-m="planned" aria-pressed="'+(state.cfg.mode!=='done')+'">Contar programado</button><button data-act="mode" data-m="done" aria-pressed="'+(state.cfg.mode==='done')+'">Contar solo hecho</button></div>';
 }
@@ -108,6 +108,7 @@ function refreshLive(){
   const s=$('#wsum');if(s)s.innerHTML=sumStrip(a);
   const rs=$('#rsum');if(rs)rs.innerHTML=runStrip(a);
   const z=$('#zbars');if(z)z.innerHTML=zoneBars(a);
+  const k=$('#wks');if(k)k.innerHTML=weekSec(ui.wk);
   const day=w.days[ui.di],S=curSes(day),d=$('#dstats'),ds=$('#dses');if(ds)ds.innerHTML=daySes(day);if(d&&S&&S.k==='gym')d.innerHTML=dayStats(gymBox(day,S.id));
   if(S&&S.k==='gym')paintReal(S,gymBox(day,S.id));
 }

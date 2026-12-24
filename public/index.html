@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-KWfDXrJ7ibZwdRjGDmchW/IpHwAxJZOmlYbJAwUMjCU=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-6l/fQVIufduaOCP9R0dTSJz6SAbjws+j+4dLI9ZwRWI=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -102,11 +102,13 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
   padding:4px max(8px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 .tabs:has(.tabs-in:empty){display:none}
-.tabs-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.tabs-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
 .tab{background:none;border:0;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);
-  font:600 10.5px var(--font-d);letter-spacing:.03em;text-transform:uppercase;border-radius:10px}
+  font:600 10px var(--font-d);letter-spacing:.01em;text-transform:uppercase;border-radius:10px}
 .tab svg{width:24px;height:24px}
+.tab span{max-width:100%;overflow:hidden;white-space:nowrap}
 .tab[aria-current=page]{color:var(--hl)}
+@media (max-width:350px){.tabs-in{grid-template-columns:repeat(6,minmax(42px,auto))}} /* en un móvil estrecho, cada nombre ocupa lo suyo */
 
 /* bloques */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
@@ -352,6 +354,71 @@ body.hasbar #main{padding-bottom:172px}
 body.hasbar #toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 body.training #toast{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto}
 
+/* hoy */
+.hc{border-left:5px solid var(--tc,var(--t-rest));scroll-margin-top:calc(84px + env(safe-area-inset-top,0px))}
+.hch{display:flex;align-items:flex-start;gap:8px;margin-bottom:2px}
+.hch h2{margin:2px 0 0;font:700 25px/1.1 var(--font-d);letter-spacing:.01em;overflow-wrap:anywhere}
+.hch .gt{margin:0}
+.hch .ib{margin:-2px -2px 0 0}
+.hok{display:inline-flex;align-items:center;gap:4px;height:24px;margin-top:6px;padding:0 9px 0 6px;border-radius:999px;background:var(--hl-soft);color:var(--hl);font:700 12px var(--font-d);letter-spacing:.06em;text-transform:uppercase}
+.hok svg{width:15px;height:15px}
+.hr{display:flex;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}
+.hr .g{overflow-wrap:anywhere}
+.hr em{display:inline-block;margin-right:6px;padding:0 5px;border-radius:5px;background:var(--hl-soft);color:var(--hl);font:700 12px/17px var(--font-d);font-style:normal}
+.hr b{flex:0 1 auto;max-width:58%;font:600 15px/1.25 var(--font-d);font-variant-numeric:tabular-nums;text-align:right;color:var(--muted);overflow-wrap:anywhere}
+.hr b svg{width:14px;height:14px;margin-left:3px;color:var(--hl);vertical-align:-2px}
+.hm{width:100%;border:0;border-top:1px solid var(--line);background:none;align-items:center;justify-content:center;gap:4px;min-height:40px;font-size:14px;color:var(--hl)}
+.hm svg{width:16px;height:16px}
+.hgo{display:flex;gap:8px;margin-top:12px}
+.hgo .btn{margin:0;flex:1 1 auto;padding:0 12px}
+.hgo .btn+.btn{flex:0 0 auto;font-size:15px}
+.hoy>.btn.block,.hoy>.empty{margin-bottom:10px}
+.card.hn{border:1px solid var(--line);background:var(--surface);border-radius:12px}
+
+/* resumen de la semana: programado, hecho y una barra con la parte que llevas */
+.wsm{padding:4px 12px 6px}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) 92px 78px;gap:0 6px;align-items:baseline;padding:8px 0 7px;border-top:1px solid var(--line)}
+.wr>span{font-size:15px;overflow-wrap:anywhere}
+.wr b{font:700 18px/1.15 var(--font-d);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.wr .p{font-weight:600;color:var(--muted)}
+.wr b small,.pv b small{font:500 12px var(--font-b);color:var(--muted)}
+.wr i{grid-column:1/-1;height:4px;margin-top:5px;border-radius:2px;background:var(--surface2);overflow:hidden}
+.wr u{display:block;height:100%;border-radius:2px;background:var(--hl)}
+.wr.wh{border-top:0;padding-bottom:0}
+.wr.wh+.wr{border-top:0;padding-top:2px}
+.wh span{font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right}
+.wr.sub{border-top:0;padding:0 0 7px 14px}
+.wr.sub>span{font-size:13px;color:var(--muted)}
+.wr.sub b{font-size:15px}
+.wr.sub i{height:3px;margin-top:3px}
+
+/* duración y RPE del gimnasio, y tiempo por zona */
+.ge{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center}
+.ge>span{font-size:14px;color:var(--muted)}
+.ge>span:nth-child(-n+3){font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.ge .nb{width:100%}
+.ge b{font:700 19px var(--font-d);font-variant-numeric:tabular-nums;text-align:center}
+.ge .p{font-weight:600;color:var(--muted)}
+.bk.tz{margin:14px 0 0;border-left-width:1px}
+.tz .ln small{display:block;font-size:12px}
+.tz .nb{width:44px}
+
+/* crear un bloque */
+.blks{margin-top:14px}
+.bk.gym{border-left-color:var(--hl)}
+.bn{min-width:26px;font:700 22px var(--font-d);text-align:center}
+.bl .nb{width:54px}
+.bl .u{min-width:30px}
+.kl b{color:var(--ink)}
+.kl:empty{display:none}
+.pv{display:grid;gap:5px 8px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.pv span{font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
+.pv span:first-child,.pv .w{text-align:left}
+.pv .w{font:500 13px var(--font-b);letter-spacing:0;text-transform:none}
+.pv .w b{display:inline-block;min-width:18px;color:var(--ink);text-align:left}
+.pv b{font:600 16px var(--font-d);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pv .d{color:var(--z-high)}
+
 /* barras de volumen */
 .zb{padding:6px 12px 10px}
 .zr{display:grid;grid-template-columns:94px 1fr 96px;align-items:center;gap:8px;padding:5px 0}
@@ -529,6 +596,7 @@ const IC={
   l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',
   chk:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',dots:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
   dn:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
   cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   chart:'<path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/>',
@@ -593,17 +661,18 @@ function defaultCfg(){
     /* carrera: las zonas empiezan vacías a propósito, solo valen las que escribas tú */
     run:{zones:{pace:[],hr:[]},tpl:[]},
     /* al entrenar: los descansos también empiezan vacíos */
-    gym:{rest:'',son:true,vib:true,luz:false,esc:'rpe',ex:{}}
+    gym:{rest:'',son:true,vib:true,luz:false,esc:'rpe',ex:{}},
+    blk:clone(BLK0)
   };
 }
 
 /* ============================ estado ============================ */
 const state={cfg:null,weeks:{},ver:0,
-  ui:{tab:'semana',wk:mondayKey(new Date()),di:todayIdx(),sid:null,month:null,exTab:'cat',q:'',fType:'Todos',
+  ui:{tab:'hoy',wk:mondayKey(new Date()),di:todayIdx(),sid:null,month:null,exTab:'cat',q:'',fType:'Todos',
       prog:{view:'sem',metric:'ton',range:12,hidden:{}},sheet:null}};
 const ui=state.ui;
 ui.plan={mode:'open',brush:'Pierna',src:null};
-ui.prg={open:{run:true,vol:false},rm:'dist',vm:'ton',range:12,hidden:{}};
+ui.prg={open:{run:true,vol:false,load:false},rm:'dist',vm:'ton',lm:'tot',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
    sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
    kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
@@ -641,10 +710,10 @@ const runsOf=d=>(d.ses||[]).filter(s=>s.k==='run');
 /* objetos con type y rows: el propio día para «g» y la sesión para un segundo gimnasio */
 const gymBox=(d,id)=>!id||id==='g'?d:(d.ses||[]).find(s=>s.id===id&&s.k==='gym');
 const gymsOf=d=>(d.type==='Descanso'?[]:[d]).concat((d.ses||[]).filter(s=>s.k==='gym'&&s.id!=='g'));
-/* deja la lista ordenada por momento; si solo queda el gimnasio, sin hora ni registro, el día no necesita ses */
+/* deja la lista ordenada por momento; si solo queda el gimnasio, sin hora, previsión ni registro, el día no necesita ses */
 function setSes(d,l){
   l=l.map((s,i)=>[s,i]).sort((a,b)=>MOMR[a[0].mom]-MOMR[b[0].mom]||a[1]-b[1]).map(x=>x[0]);
-  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom&&!l[0].real))d.ses=l;else delete d.ses;
+  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom&&!gymSet(l[0])))d.ses=l;else delete d.ses;
 }
 const sesName=(d,s)=>s.k==='run'?RUNS[s.tipo][0]:s.id==='g'?d.type:s.type;
 const sesCol=(d,s)=>s.k==='run'?RCOL:tcol(s.id==='g'?d.type:s.type);
@@ -661,7 +730,7 @@ const showEx=(e,type)=>type==='Full Body'||!e.types||!e.types.length||e.types.in
    Ojo: solo se conserva lo que se nombra aquí. Un campo nuevo que no se añada se pierde al guardar. */
 const ID_RE=/^[A-Za-z0-9_-]{1,40}$/,WK_RE=/^\d{4}-\d{2}-\d{2}$/;
 /* Versiones del modelo. Un documento sin «v» es de la versión 1. */
-const CFG_V=5,WEEK_V=3,COPY_V=3;
+const CFG_V=6,WEEK_V=4,COPY_V=4;
 const verOf=o=>o&&typeof o==='object'&&typeof o.v==='number'&&isFinite(o.v)?o.v:1;
 const sNum=v=>{if(v===''||v==null||typeof v==='boolean'||typeof v==='object')return '';const n=+v;return isFinite(n)?n:''};
 const cNum=(v,lo,hi,d)=>{const n=+v;return isFinite(n)&&v!==''&&v!=null?Math.min(hi,Math.max(lo,n)):d};
@@ -688,14 +757,33 @@ function sBlock(b){
   return {t:b.t==='cal'||b.t==='vc'?b.t:'con',p:sStep(b.p)};
 }
 const sPlan=l=>(Array.isArray(l)?l:[]).filter(b=>b&&typeof b==='object').slice(0,60).map(sBlock);
+/* tiempo por zona copiado del reloj: [{id, n, t}]. El id lo une a tu zona aunque le cambies el nombre; el nombre queda
+   apuntado por si la quitas */
+const ZID=/^[hp][A-Za-z0-9_-]{1,30}$/;
+function sZt(l){
+  const seen=new Set(),o=[];
+  (Array.isArray(l)?l:[]).slice(0,40).forEach(z=>{
+    if(!z||typeof z!=='object')return;
+    const id=String(z.id==null?'':z.id),t=sPos(z.t,MAX.time);if(!ZID.test(id)||seen.has(id)||t==='')return;
+    seen.add(id);o.push({id:id,n:sName(z.n,20),t:t})});
+  return o;
+}
 function sReal(r){
   if(!r||typeof r!=='object')return null;
-  const o={dist:sPos(r.dist,MAX.dist),time:sPos(r.time,MAX.time),hr:sPos(r.hr,MAX.hr),rpe:sPos(r.rpe,MAX.rpe),nota:sText(r.nota,2000)};
-  return o.dist===''&&o.time===''&&o.hr===''&&o.rpe===''&&!o.nota.trim()?null:o;
+  const o={dist:sPos(r.dist,MAX.dist),time:sPos(r.time,MAX.time),hr:sPos(r.hr,MAX.hr),rpe:sPos(r.rpe,MAX.rpe),nota:sText(r.nota,2000)},z=sZt(r.zt);
+  if(z.length)o.zt=z;
+  return o.dist===''&&o.time===''&&o.hr===''&&o.rpe===''&&!o.nota.trim()&&!z.length?null:o;
 }
 const sTipo=t=>RUNK.indexOf(t)>-1?t:'libre';
-/* zonas: se guardan tal como se escriben; al usarlas se ordenan los límites */
-const sZones=(l,mx)=>(Array.isArray(l)?l:[]).filter(z=>z&&typeof z==='object').slice(0,12).map(z=>({n:sName(z.n,20),a:sPos(z.a,mx),b:sPos(z.b,mx)}));
+/* zonas: se guardan tal como se escriben; al usarlas se ordenan los límites. Cada una tiene su id: h… las de FC y p… las
+   de ritmo. A las que se crearon sin él les toca siempre el mismo, según su orden */
+function sZones(l,mx,pre){
+  const used=new Set(),o=(Array.isArray(l)?l:[]).filter(z=>z&&typeof z==='object').slice(0,12).map(z=>{
+    const id=typeof z.id==='string'&&ZID.test(z.id)&&z.id[0]===pre&&!used.has(z.id)?z.id:'';if(id)used.add(id);
+    return {id:id,n:sName(z.n,20),a:sPos(z.a,mx),b:sPos(z.b,mx)}});
+  o.forEach((z,i)=>{if(z.id)return;let k=i+1;while(used.has(pre+k))k++;z.id=pre+k;used.add(z.id)});
+  return o;
+}
 function sRunCfg(r){
   r=r&&typeof r==='object'?r:{};
   const z=r.zones&&typeof r.zones==='object'?r.zones:{},seen=new Set(),tpl=[];
@@ -704,7 +792,31 @@ function sRunCfg(r){
     const id=String(t.id==null?'':t.id);if(!ID_RE.test(id)||seen.has(id))return;seen.add(id);
     tpl.push({id:id,nom:sName(t.nom,60)||'Plantilla',tipo:sTipo(t.tipo),rpe:sPos(t.rpe,MAX.rpe),plan:sPlan(t.plan)});
   });
-  return {zones:{pace:sZones(z.pace,MAX.pace),hr:sZones(z.hr,MAX.hr)},tpl:tpl};
+  return {zones:{pace:sZones(z.pace,MAX.pace,'p'),hr:sZones(z.hr,MAX.hr,'h')},tpl:tpl};
+}
+
+/* ---------- bloques ---------- */
+/* Los últimos valores con los que se creó un bloque, para no volver a escribirlos. n: semanas · des: semanas de descarga.
+   Gimnasio: kg (% más por semana), ser (series más) cada (semanas), dur (la duración prevista sigue a las series) y, en
+   descarga, ds y dk (% menos de series y de kg).
+   Carrera: t, por tipo: vol (% más de lo continuo), rep (repeticiones más) cada (semanas), tam (% más en cada repetición) y
+   rit (s/km más rápido); en descarga, dv (% menos). Los del gimnasio son los que ya usaba la app. Los de carrera nacen
+   vacíos a propósito: no se propone ninguna progresión. */
+const BLK_MIN=2,BLK_MAX=16,BLK0={n:4,gym:{kg:2.5,ser:1,cada:2,dur:true,des:[4],ds:40,dk:10},run:{t:{},des:[],dv:''}};
+const RINC={vol:100,rep:50,tam:100,rit:120};
+const sWks=l=>[...new Set((Array.isArray(l)?l:[]).slice(0,99).map(x=>Math.round(cNum(x,0,99,0))))].filter(x=>x>1&&x<=BLK_MAX).sort((a,b)=>a-b);
+const sInt=(v,hi)=>{const n=sPos(v,hi);return n===''?'':Math.max(1,Math.round(n))}; /* entero positivo o vacío */
+function sRunInc(x){ /* lo que sube un tipo de carrera; null si nada */
+  if(!x||typeof x!=='object')return null;
+  const o={};Object.keys(RINC).forEach(k=>{const v=(k==='rep'?sInt:sPos)(x[k],RINC[k]);if(v!==''){o[k]=v;if(k==='rep')o.cada=sInt(x.cada,12)||1}});
+  return Object.keys(o).length?o:null;
+}
+function sBlk(b){
+  b=b&&typeof b==='object'?b:{};const d=clone(BLK0),g=b.gym,r=b.run,t={};
+  if(r&&typeof r==='object'&&r.t&&typeof r.t==='object')RUNK.forEach(k=>{const x=sRunInc(r.t[k]);if(x)t[k]=x});
+  return {n:Math.round(cNum(b.n,BLK_MIN,BLK_MAX,d.n)),
+    gym:g&&typeof g==='object'?{kg:sPos(g.kg,100),ser:sInt(g.ser,20),cada:sInt(g.cada,12)||1,dur:g.dur!==false,des:sWks(g.des),ds:sPos(g.ds,100),dk:sPos(g.dk,100)}:d.gym,
+    run:r&&typeof r==='object'?{t:t,des:sWks(r.des),dv:sPos(r.dv,100)}:d.run};
 }
 
 /* ---------- gimnasio ---------- */
@@ -748,15 +860,18 @@ function sanitizeCfg(c){
   GROUPS.forEach(g=>{const v=c.landmarks&&c.landmarks[g];landmarks[g]=Array.isArray(v)&&v.length===3?v.map(x=>Math.round(cNum(x,0,999,0))):def.landmarks[g].slice()});
   const rts=Array.isArray(c.rts)&&c.rts.some(Array.isArray)?c.rts.filter(Array.isArray).slice(0,20).map(x=>[cNum(x[0],0,10,0),cNum(x[1],0,100,0)]):def.rts;
   const dw=Array.isArray(c.defaultWeek)&&c.defaultWeek.length===7?c.defaultWeek.map(t=>TYPES.indexOf(t)>-1?t:'Descanso'):def.defaultWeek;
-  return migrateCfg({v:verOf(c),exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned',run:sRunCfg(c.run),gym:sGymCfg(c.gym,seen)});
+  return migrateCfg({v:verOf(c),exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned',run:sRunCfg(c.run),gym:sGymCfg(c.gym,seen),blk:sBlk(c.blk)});
 }
 /* Migraciones. Se hacen al leer y en memoria: abrir la app no escribe nada, y un documento pasa a la
    versión nueva cuando lo editas. Cada paso se puede repetir y da siempre el mismo resultado.
    Semana 1 → 2: no hay nada que convertir; day.ses y day.u solo aparecen al usarlos.
    Semana 2 → 3: tampoco; lo programado aparte (p), la nota, la superserie (ss) y el registro del gimnasio (real)
    solo aparecen al usarlos.
+   Semana 3 → 4: tampoco; la duración y el RPE previstos del gimnasio (time y rpe) y el tiempo por zona de una carrera
+   (real.zt) solo aparecen al usarlos.
    Configuración 3 → 4: run (zonas y plantillas de carrera) nace vacío en sRunCfg.
-   Configuración 4 → 5: gym (descansos y ajustes para entrenar) nace sin descansos en sGymCfg. */
+   Configuración 4 → 5: gym (descansos y ajustes para entrenar) nace sin descansos en sGymCfg.
+   Configuración 5 → 6: cada zona gana un id (sZones) y nace blk, los valores para crear bloques (sBlk). */
 function migrateCfg(c){
   c.exercises.forEach(e=>{
     if(e.load===undefined)e.load=e.kind==='dist'?/sled|farmers|sandbag/i.test(e.name):true;
@@ -768,6 +883,7 @@ function migrateCfg(c){
 }
 
 /* ---------- semanas ---------- */
+const MAXSETS=60; /* series por ejercicio */
 function sSet(t){
   t=t&&typeof t==='object'?t:{};
   const o={kg:sNum(t.kg),reps:sNum(t.reps),rpe:sNum(t.rpe),rir:sNum(t.rir),dist:sNum(t.dist),time:sNum(t.time),done:!!t.done};
@@ -777,7 +893,7 @@ function sSet(t){
 }
 const sRows=l=>!Array.isArray(l)?null:fixSS(l.filter(r=>r&&typeof r==='object'&&typeof r.ex==='string'&&ID_RE.test(r.ex)).slice(0,80).map(r=>{
   const x={ex:r.ex};
-  if(Array.isArray(r.s))x.s=r.s.slice(0,60).map(sSet);
+  if(Array.isArray(r.s))x.s=r.s.slice(0,MAXSETS).map(sSet);
   else{['sets','kg','reps','rpe','rir','dist','time'].forEach(k=>{if(r[k]!==undefined)x[k]=sNum(r[k])});if(r.done!==undefined)x.done=!!r.done}
   const n=sText(r.nota,1000),g=Math.round(cNum(r.ss,0,99,0));
   if(n.trim())x.nota=n;if(g)x.ss=g;
@@ -792,7 +908,10 @@ function sSes(l,main){
     if(s.k==='run'&&id!=='g')o={id:id,k:'run',mom:mom,tipo:sTipo(s.tipo),nom:sName(s.nom,60),rpe:sPos(s.rpe,MAX.rpe),plan:sPlan(s.plan),real:sReal(s.real)};
     else if(s.k==='gym'&&id==='g')o=main?{id:'g',k:'gym',mom:mom}:null;
     else if(s.k==='gym'&&TRAIN.indexOf(s.type)>-1)o={id:id,k:'gym',mom:mom,type:s.type,rows:sRows(s.rows)};
-    if(o&&o.k==='gym'){const q=sGymReal(s.real);if(q)o.real=q}
+    if(o&&o.k==='gym'){
+      const q=sGymReal(s.real),r=sPos(s.rpe,MAX.rpe),t=sPos(s.time,MAX.time);
+      if(q)o.real=q;if(r!=='')o.rpe=r;if(t!=='')o.time=t; /* RPE y duración (s) previstos */
+    }
     if(o){seen.add(id);out.push(o)}
   });
   if(main&&out.length&&!seen.has('g'))out.unshift({id:'g',k:'gym',mom:''});
@@ -812,7 +931,8 @@ function sanitizeWeek(w){
 }
 function sanitizeWeeks(ws){const o={};if(ws&&typeof ws==='object')Object.keys(ws).forEach(k=>{if(!WK_RE.test(k))return;const w=sanitizeWeek(ws[k]);if(w)o[k]=w});return o}
 const rowsData=l=>Array.isArray(l)&&l.some(r=>Array.isArray(r.s)&&!isBlank(r));
-const dayHasData=d=>rowsData(d.rows)||(d.ses||[]).some(s=>s.k==='run'||!!s.real||rowsData(s.rows));
+const gymSet=s=>!!s.real||has(s.rpe)||has(s.time); /* sesión de gimnasio con algo previsto o registrado, aparte de sus ejercicios */
+const dayHasData=d=>rowsData(d.rows)||(d.ses||[]).some(s=>s.k==='run'||gymSet(s)||rowsData(s.rows));
 const weekHasData=w=>!!w&&Array.isArray(w.days)&&w.days.some(dayHasData);
 
 /* ============================ carrera: cálculo y textos ============================ */
@@ -835,10 +955,14 @@ function stepCalc(p){
   return p.by==='time'?{d:q?v/q*1000:0,t:v,dOk:!!q,tOk:true}:{d:v,t:v/1000*q,dOk:true,tOk:!!q};
 }
 /* Un bloque: n veces el trabajo y n-1 la recuperación (n si se cuenta también la última) */
+function blockSteps(b){ /* [[tramo, veces]] */
+  const n=b.t==='rep'?Math.max(1,nz(b.n)):1,l=[[b.p,n]],k=b.rf?n:n-1;
+  if(b.t==='rep'&&b.r&&k)l.push([b.r,k]);
+  return l;
+}
 function blockCalc(b){
-  const n=b.t==='rep'?Math.max(1,nz(b.n)):1,l=[[b.p,n]],o={d:0,t:0,dOk:true,tOk:true};
-  if(b.t==='rep'&&b.r)l.push([b.r,b.rf?n:n-1]);
-  l.forEach(x=>{if(!x[1])return;const c=stepCalc(x[0]);o.d+=c.d*x[1];o.t+=c.t*x[1];o.dOk=o.dOk&&c.dOk;o.tOk=o.tOk&&c.tOk});
+  const o={d:0,t:0,dOk:true,tOk:true};
+  blockSteps(b).forEach(x=>{const c=stepCalc(x[0]);o.d+=c.d*x[1];o.t+=c.t*x[1];o.dOk=o.dOk&&c.dOk;o.tOk=o.tOk&&c.tOk});
   return o;
 }
 /* Una sesión. Si a un bloque le falta un dato, el total queda marcado como incompleto en vez de inventarlo. */
@@ -920,7 +1044,7 @@ function setsTxt(l,e){
 }
 /* totales de una sesión de gimnasio, con lo programado en sentido estricto */
 function gymTotals(g,done){
-  const o={sets:0,reps:0,ton:0,dist:0,time:0,rpeW:0,rpeN:0};
+  const o={sets:0,reps:0,ton:0,dist:0,time:0,rpeW:0,rpeN:0,runD:0,runT:0,runDT:0,runTT:0};
   dayRows(g).forEach(r=>{const x=rowStats(done?r:planRow(r),done,1);if(x)Object.keys(o).forEach(k=>{o[k]+=x[k]})});
   return o;
 }
@@ -1230,7 +1354,8 @@ document.addEventListener('visibilitychange',()=>{
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
   if(t!==lastDay){const od=parse(lastDay),oldWk=mondayKey(od),oldDi=(od.getDay()+6)%7;lastDay=t;
-    if(ui.wk===oldWk&&ui.di===oldDi&&!T.open){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
+    /* si se está escribiendo no se cambia de día: lo que se teclea sigue yendo al que se ve */
+    if(ui.wk===oldWk&&ui.di===oldDi&&!T.open&&!typing()){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
     if(state.cfg)softRender()}
 });
 /* hora de la última edición de cada día (day.u): se anota al guardar y solo en los días que han cambiado */
@@ -1451,11 +1576,12 @@ function readCfg(j){
   if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
   gotDoc('cfg',j,verOf(o)<CFG_V);
   if(store.dirty.cfg)return;
-  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym');
+  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym'),lostB=o.blk?null:readShadow('blk');
   if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
   if(o.gym)saveShadow('gym',shGym(c.gym));else if(lostG)c.gym=sGymCfg(lostG,new Set(c.exercises.map(e=>e.id)));
+  if(o.blk)saveShadow('blk',shBlk(c.blk));else if(lostB)c.blk=sBlk(lostB);
   if(JSON.stringify(c)!==JSON.stringify(state.cfg)){state.cfg=c;state.ver++;softRender()}
-  if(lost||lostG){markDirty('cfg');backToast()}
+  if(lost||lostG||lostB){markDirty('cfg');backToast()}
 }
 /* devuelve si hay que volver a pintar */
 function readWeek(k,j){
@@ -1533,6 +1659,7 @@ function mergeLocal(L){
   if(same(c.defaultWeek,def.defaultWeek))c.defaultWeek=L.cfg.defaultWeek;
   if(same(c.run,def.run))c.run=L.cfg.run;
   if(same(c.gym,def.gym))c.gym=L.cfg.gym;
+  if(same(c.blk,def.blk))c.blk=L.cfg.blk;
   markDirty('cfg');
   let add=0,kept=0;
   Object.keys(L.weeks).forEach(k=>{const lw=L.weeks[k];if(!weekHasData(lw))return;
@@ -1622,9 +1749,9 @@ function getCopy(i){const b=(store.bkl||[])[i];if(b)saveFile('mesociclo-copia-pr
 
 /* ============================ sesiones borradas por una versión antigua ============================ */
 /* Una página antigua que siga abierta en otro dispositivo guarda la semana sin lo que no conoce: las sesiones, lo
-   programado aparte, las notas, las superseries y el registro del gimnasio; y los ajustes, sin zonas, plantillas ni
-   descansos. Lo último visto queda apuntado aquí y, si llega un documento en formato antiguo que lo ha perdido, se
-   vuelve a poner. En cada semana, «k» lleva las sesiones y «k.x», lo de los ejercicios del gimnasio principal. */
+   programado aparte, las notas, las superseries, la duración y el RPE del gimnasio y el tiempo por zona; y los ajustes,
+   sin zonas, plantillas, descansos ni valores de los bloques. Lo último visto queda apuntado aquí y, si llega un documento
+   en formato antiguo que lo ha perdido, se vuelve a poner. En cada semana, «k» lleva las sesiones y «k.x», lo de los ejercicios del gimnasio principal. */
 const shKey=k=>'mesociclo.ses.'+store.uid+'.'+k;
 function saveShadow(k,l){ // l: sesiones por día, o la configuración de carrera; null si no hay nada que apuntar
   try{const t=l&&JSON.stringify(l),K=shKey(k);if(!t)localStorage.removeItem(K);else if(localStorage.getItem(K)!==t)localStorage.setItem(K,t)}catch(e){}
@@ -1633,12 +1760,13 @@ function readShadow(k){try{return JSON.parse(localStorage.getItem(shKey(k))||'nu
 const shWeek=w=>w.days.some(d=>d.ses)?w.days.map(d=>d.ses||0):null;
 const shRun=r=>r.zones.pace.length||r.zones.hr.length||r.tpl.length?r:null;
 const shGym=g=>JSON.stringify(g)!==JSON.stringify(defaultCfg().gym)?g:null;
+const shBlk=b=>JSON.stringify(b)!==JSON.stringify(BLK0)?b:null;
 /* por ejercicio: [id, nota, superserie, lo programado de cada serie (0 = igual que lo hecho, 1 = sin programar)] */
 const rowX=r=>!!(r.nota||r.ss||r.s.some(t=>t.p!==undefined));
 const shRow=r=>rowX(r)?[r.ex,r.nota||'',r.ss||0,r.s.map(t=>t.p===undefined?0:t.p||1)]:[r.ex];
 const shRows=w=>w.days.some(d=>d.rows&&d.rows.some(rowX))?w.days.map(d=>d.rows&&d.rows.some(rowX)?d.rows.map(shRow):0):null;
 function shadow(kind){
-  if(kind==='cfg'){saveShadow('cfg',shRun(state.cfg.run));saveShadow('gym',shGym(state.cfg.gym));return}
+  if(kind==='cfg'){saveShadow('cfg',shRun(state.cfg.run));saveShadow('gym',shGym(state.cfg.gym));saveShadow('blk',shBlk(state.cfg.blk));return}
   const w=state.weeks[kind];saveShadow(kind,shWeek(w));saveShadow(kind+'.x',shRows(w));
 }
 /* vuelve a poner en unos ejercicios lo que les falta; se emparejan por ejercicio y orden de aparición */
@@ -1650,16 +1778,18 @@ function graft(rows,l){
   return sRows(rows);
 }
 /* Completa una semana en formato antiguo con lo que había antes. l: sesiones de cada día; x: lo de sus ejercicios.
-   v: versión en la que está escrita. La 1 pierde las sesiones enteras; en la 2 están, y solo se completa lo del gimnasio.
-   Devuelve en cuántos días se ha recuperado algo. */
+   v: versión en la que está escrita. La 1 pierde las sesiones enteras; en la 2 están, y se completa lo que llegó después;
+   a la 3 solo pueden faltarle la previsión del gimnasio y el tiempo por zona. Devuelve en cuántos días se ha recuperado algo. */
 function regain(w,v,l,x){
   let n=0;
   w.days.forEach((d,i)=>{
     const a=dayTxt(d),old=Array.isArray(l)&&Array.isArray(l[i])?sSes(l[i],d.type!=='Descanso'):[];
     if(old.length)setSes(d,v<2?old:sesOf(d).map(s=>{
-      const o=s.k==='gym'?old.find(q=>q.id===s.id&&q.k==='gym'):null;if(!o)return s;
-      if(o.real&&!s.real)s.real=o.real;if(o.rows&&s.rows)s.rows=graft(s.rows,o.rows.map(shRow));return s}));
-    if(d.rows&&Array.isArray(x)&&Array.isArray(x[i]))d.rows=graft(d.rows,x[i]);
+      const o=old.find(q=>q.id===s.id&&q.k===s.k);if(!o)return s;
+      if(s.k==='run'){if(s.real&&!s.real.zt&&o.real&&o.real.zt)s.real.zt=o.real.zt;return s}
+      if(v<3){if(o.real&&!s.real)s.real=o.real;if(o.rows&&s.rows)s.rows=graft(s.rows,o.rows.map(shRow))}
+      return Object.assign(s,gymPrev(o),gymPrev(s))}));
+    if(v<3&&d.rows&&Array.isArray(x)&&Array.isArray(x[i]))d.rows=graft(d.rows,x[i]);
     if(dayTxt(d)!==a)n++;
   });
   return n;
@@ -1683,10 +1813,10 @@ function restoreDraft(){
   dropDraft();
   if(!b||b.uid!==store.uid||!(Date.now()-b.at<432e5)||!b.draft)return; /* 12 horas */
   const r=sSes([Object.assign({},b.draft,{id:'x',k:'run'})],false)[0];
-  if(b.tpl!==undefined){ui.tab='biblioteca';ui.exTab='car';openRun({tpl:state.cfg.run.tpl.some(t=>t.id===b.tpl)?b.tpl:null,draft:r,changed:1})}
+  if(b.tpl!==undefined){ui.tab='biblioteca';goHash('biblioteca');ui.exTab='car';openRun({tpl:state.cfg.run.tpl.some(t=>t.id===b.tpl)?b.tpl:null,draft:r,changed:1})}
   else{
     if(!WK_RE.test(b.wk)||!(b.di>=0&&b.di<=6))return;
-    ui.wk=b.wk;ui.di=b.di;ui.tab='semana';
+    ui.wk=b.wk;ui.di=b.di;ui.tab='semana';goHash('semana');
     openRun({wk:b.wk,di:b.di,id:sesById(getWeek(b.wk).days[b.di],b.id)?b.id:null,draft:r,changed:1});
   }
   toast('Sigues con lo que estabas editando');
@@ -1784,16 +1914,100 @@ function fmtSet(r,e){
   return out.map(o=>(o.n>1?o.n+' × ':'')+o.x).join(' · ');
 }
 
+/* ============================ carga, tiempo por zona y resumen de la semana ============================ */
+/* Carga = RPE de la sesión × minutos. Nada de esto se guarda: sale siempre de lo programado y de lo registrado. Donde
+   falta un dato no se estima: se cuenta como que falta y se dice. */
+
+/* una sesión está hecha si tiene registro o, en gimnasio, alguna serie con ✓ */
+const sesDone=(d,s)=>!!s.real||s.k!=='run'&&anyDone(gymBox(d,s.id).rows||[]);
+/* duración (s), RPE y carga de una sesión, previstos o hechos. t y load son 0 si no se saben */
+function effort(s,done){
+  const r=done?s.real||{}:s,c=!done&&s.k==='run'?planCalc(s.plan):null,t=c?(c.tOk?c.t:0):nz(r.time);
+  return {t:t,rpe:has(r.rpe)?+r.rpe:'',load:loadOf(r.rpe,t)};
+}
+
+/* ---------- tiempo por zona ---------- */
+/* Tus zonas, en orden. Una de FC y una de ritmo con el mismo nombre son la misma: así se puede programar por ritmo y
+   copiar del reloj el tiempo por zonas de FC. Sin nombre, se llaman por su posición. */
+function zoneList(){
+  const o=[];
+  ['hr','pace'].forEach(k=>state.cfg.run.zones[k].forEach((z,i)=>{
+    if(!z.n&&!has(z.a)&&!has(z.b))return;
+    const n=z.n||'Zona '+(i+1),q=n.toLowerCase();let r=o.find(x=>x.q===q);
+    if(!r)o.push(r={q:q,n:n,ids:[]});r.ids.push(z.id);if(!r[k])r[k]=z}));
+  return o;
+}
+/* zona de un tramo: la de su FC o la de su ritmo, objetivo o estimado (con un rango, la de su valor medio) */
+function zoneOfStep(p,Z){
+  const f=(k,v)=>{const z=zoneFor(k,v);return z?Z.find(r=>r.ids.indexOf(z.id)>-1):null};
+  return p.ob==='hr'&&f('hr',has(p.b)?(+p.a+ +p.b)/2:nz(p.a))||f('pace',stepPace(p))||null;
+}
+/* tiempo programado en cada zona: {t: segundos por zona, none: sin zona} */
+function planZones(plan,Z){
+  const o={t:{},none:0};
+  plan.forEach(b=>blockSteps(b).forEach(x=>{
+    const t=stepCalc(x[0]).t*x[1],z=t>0?zoneOfStep(x[0],Z):null;
+    if(z)o.t[z.q]=(o.t[z.q]||0)+t;else o.none+=t}));
+  return o;
+}
+/* Tiempo registrado en cada zona: [{q, n, id, t}]. Se busca tu zona por su id y, si ya no existe, sale con el nombre que
+   tenía: si hay otra que se llama igual, es la misma (q). */
+function doneZones(r,Z){
+  const o=[];
+  (r&&r.zt||[]).forEach(x=>{
+    const n=x.n||'Otra zona',z=Z.find(q=>q.ids.indexOf(x.id)>-1)||{q:n.toLowerCase(),n:n},y=o.find(q=>q.q===z.q);
+    if(y)y.t+=+x.t;else o.push({q:z.q,n:z.n,id:x.id,t:+x.t})});
+  return o;
+}
+
+/* ---------- resumen de una semana ---------- */
+/* n: sesiones · km: metros · t: segundos corriendo · sets y ton: gimnasio · run y gym: carga · z: segundos por zona y zn sin
+   zona. …Miss: a cuántas sesiones les falta ese dato */
+const sideSum=()=>({n:0,km:0,kmMiss:0,t:0,tMiss:0,sets:0,ton:0,run:0,runMiss:0,gym:0,gymMiss:0,z:{},zn:0});
+function sumWeek(w){
+  const Z=zoneList(),P=sideSum(),D=sideSum(),names=Z.map(z=>({q:z.q,n:z.n}));
+  const add=(o,k,v,ok)=>{o[k]+=v;if(!ok)o[k+'Miss']++};
+  const load=(o,k,e)=>add(o,k,Math.round(e.load),e.load>0); /* redondeada: así el total es la suma de lo que se ve en cada sesión */
+  const zone=(o,q,n,t)=>{if(!names.some(x=>x.q===q))names.push({q:q,n:n});o.z[q]=(o.z[q]||0)+t};
+  w.days.forEach(d=>sesOf(d).forEach(s=>{
+    const done=sesDone(d,s);
+    if(s.k==='run'){
+      if(s.plan.length||!done){ /* una carrera registrada sin plan no estaba programada */
+        const c=planCalc(s.plan),z=planZones(s.plan,Z);
+        P.n++;add(P,'km',c.d,c.dOk);add(P,'t',c.t,c.tOk);load(P,'run',effort(s,false));
+        Object.keys(z.t).forEach(q=>zone(P,q,'',z.t[q]));P.zn+=z.none;
+      }
+      if(done){
+        const r=s.real,t=nz(r.time),l=doneZones(r,Z);let sum=0;
+        D.n++;add(D,'km',nz(r.dist),nz(r.dist)>0);add(D,'t',t,t>0);load(D,'run',effort(s,true));
+        l.forEach(x=>{sum+=x.t;zone(D,x.q,x.n,x.t)});D.zn+=Math.max(0,t-sum);
+      }
+      return;
+    }
+    const g=gymBox(d,s.id),p=gymTotals(g,false),h=gymTotals(g,true);
+    /* los ejercicios marcados como carrera suman sus km y su tiempo, sin zona */
+    const put=(o,x,e)=>{o.n++;o.sets+=x.sets;o.ton+=x.ton;load(o,'gym',e);
+      if(x.runD||x.runT){add(o,'km',x.runD,x.runT<=x.runTT);add(o,'t',x.runT,x.runD<=x.runDT);o.zn+=x.runT}};
+    if(p.sets||has(s.rpe)||has(s.time)||!done)put(P,p,effort(s,false));
+    if(done)put(D,h,effort(s,true));
+  }));
+  return {P:P,D:D,zones:names.filter(z=>P.z[z.q]||D.z[z.q]),any:Z.length>0};
+}
+let memoS={ver:-1,wk:{}};
+function weekSum(k){
+  if(memoS.ver!==state.ver)memoS={ver:state.ver,wk:{}};
+  return memoS.wk[k]||(memoS.wk[k]=sumWeek(getWeek(k)));
+}
 /* ============================ mutaciones ============================ */
 /* sid = sesión de gimnasio del día; sin sid, la principal. fn recibe el objeto que lleva type y rows. */
 function mutDay(wk,di,fn,sid){const w=ensureWeek(wk),g=gymBox(w.days[di],sid);if(!g)return;if(!g.rows)g.rows=routineRows(g.type);fn(g,w);markDirty(wk)}
-/* deja una sesión de gimnasio como recién puesta: con los ejercicios de la rutina y sin registro */
-function clearGym(d,sid){const g=gymBox(d,sid),s=(d.ses||[]).find(x=>x.id===(sid||'g'));if(g)g.rows=null;if(s){delete s.real;setSes(d,d.ses)}}
+/* deja una sesión de gimnasio como recién puesta: con los ejercicios de la rutina, sin previsión y sin registro */
+function clearGym(d,sid){const g=gymBox(d,sid),s=(d.ses||[]).find(x=>x.id===(sid||'g'));if(g)g.rows=null;if(s){delete s.real;delete s.rpe;delete s.time;setSes(d,d.ses)}}
 function setType(wk,di,type,sid){
   const w=ensureWeek(wk),d=w.days[di],g=gymBox(d,sid);if(!g)return;
   if(type==='Descanso'&&(g!==d||(d.ses||[]).some(s=>s.id!=='g'))){askFree(wk,di,sid);return}
   const put=keep=>{g.type=type;if(!keep)clearGym(d,sid);setSes(d,sesOf(d));if(type==='Descanso')dropLive(wk,di);markDirty(wk);closeSheet();render()};
-  if(!rowsData(g.rows)){put(false);return}
+  const S=sesById(d,sid||'g');if(!rowsData(g.rows)&&!(S&&gymSet(S))){put(false);return}
   openSheet({t:'confirm',title:'Cambiar a '+type,text:'Este día ya tiene datos. ¿Qué hago con ellos?',actions:[
     {l:'Cambiar y borrar datos',danger:1,fn:()=>put(false)},
     {l:'Cambiar tipo y conservar mis filas',fn:()=>put(true)},
@@ -1830,11 +2044,11 @@ function removeSes(wk,di,id){
     /* si queda otro gimnasio, pasa al sitio de siempre */
     const o=(d.ses||[]).find(s=>s.k==='gym'&&s.id!=='g');
     if(o){d.type=o.type;d.rows=o.rows;if(isLive(wk,di,o.id)){T.ses.sid='g';saveTr()}}
-    setSes(d,(d.ses||[]).filter(s=>s.id!=='g').map(s=>s===o?Object.assign({id:'g',k:'gym',mom:o.mom},o.real?{real:o.real}:{}):s));
+    setSes(d,(d.ses||[]).filter(s=>s.id!=='g').map(s=>s===o?Object.assign({id:'g',k:'gym',mom:o.mom},o.real?{real:o.real}:{},gymPrev(o)):s));
   }else setSes(d,sesOf(d).filter(s=>s.id!==id));
   ui.sid=null;markDirty(wk);
 }
-const sesHasData=(d,s)=>s.k==='run'?s.plan.length>0||!!s.real:!!s.real||rowsData(gymBox(d,s.id).rows);
+const sesHasData=(d,s)=>s.k==='run'?s.plan.length>0||!!s.real:gymSet(s)||rowsData(gymBox(d,s.id).rows);
 function askRemove(wk,di,id){
   const d=getWeek(wk).days[di],s=sesById(d,id);if(!s)return;
   const go=()=>{removeSes(wk,di,id);closeSheet();toast('Sesión quitada');render()};
@@ -1852,10 +2066,12 @@ function askFree(wk,di,sid){
 }
 
 /* ---------- copias para volver a programar: nada sale marcado como hecho ni registrado ---------- */
+/* duración y RPE previstos de una sesión de gimnasio, si los tiene */
+const gymPrev=s=>{const o={};['rpe','time'].forEach(k=>{if(has(s[k]))o[k]=s[k]});return o};
 /* rowsOf(objeto con type y rows) devuelve los ejercicios copiados, o null para usar la rutina */
 function dupSes(s,rowsOf){
-  if(s.id==='g')return {id:'g',k:'gym',mom:s.mom};
-  if(s.k==='gym')return {id:newId(),k:'gym',mom:s.mom,type:s.type,rows:rowsOf(s)};
+  if(s.id==='g')return Object.assign({id:'g',k:'gym',mom:s.mom},gymPrev(s));
+  if(s.k==='gym')return Object.assign({id:newId(),k:'gym',mom:s.mom,type:s.type,rows:rowsOf(s)},gymPrev(s));
   return Object.assign(clone(s),{id:newId(),real:null});
 }
 function dupDay(d,rowsOf){
@@ -1888,43 +2104,105 @@ function copySes(src,id,dst){
   if(s.k==='run')mutSes(dst.k,dst.i,l=>{l.push(dupSes(s))});
   else{
     const g=gymBox(sd,id),rows=g.rows?undone(g.rows):null;
-    if(d.type==='Descanso'&&!rowsData(d.rows)){d.type=g.type;d.rows=rows;setSes(d,[{id:'g',k:'gym',mom:s.mom}].concat((d.ses||[]).filter(x=>x.id!=='g')));markDirty(dst.k)}
-    else mutSes(dst.k,dst.i,l=>{l.push({id:newId(),k:'gym',mom:s.mom,type:g.type,rows:rows})});
+    if(d.type==='Descanso'&&!rowsData(d.rows)){d.type=g.type;d.rows=rows;setSes(d,[Object.assign({id:'g',k:'gym',mom:s.mom},gymPrev(s))].concat((d.ses||[]).filter(x=>x.id!=='g')));markDirty(dst.k)}
+    else mutSes(dst.k,dst.i,l=>{l.push(Object.assign({id:newId(),k:'gym',mom:s.mom,type:g.type,rows:rows},gymPrev(s)))});
   }
   return true;
 }
 
+/* ============================ bloques: progresión de carrera y gimnasio ============================ */
+/* s = {k: lunes de la semana base, n: semanas, gym y run: como en cfg.blk, plan: partir de lo programado}.
+   Todo se calcula sobre la semana base, que no cambia: así los redondeos no se acumulan. */
+const blockTargets=s=>{const a=[];for(let w=1;w<s.n;w++)a.push(addDays(s.k,7*w));return a};
+const isRest=(x,w)=>x.des.indexOf(w+1)>-1; /* ¿es de descarga la semana w (la base es la 0)? */
+/* Cuántas veces se han aplicado los incrementos al llegar a una semana. La descarga se hace desde el nivel de la semana
+   anterior y, después, se sigue subiendo desde ahí. */
+function blockLevel(w,des){let l=0;for(let i=1;i<=w;i++)if(des.indexOf(i+1)<0)l++;return l}
+const less=(n,pct)=>Math.max(1,Math.ceil(n*(1-nz(pct)/100)-1e-9)); /* n menos un %, hacia arriba y al menos 1 */
+
+/* medidas de carrera con las que se puede entrenar: 100 m o 1 min en lo largo, 10 m, 10 s o 1 s en lo corto */
+function roundRun(v,by){const q=by==='time'?(v>=600?60:v>=60?10:1):v>=1000?100:10;return Math.max(q,Math.round(v/q)*q)}
+/* Sube una carrera al nivel L; des = semana de descarga. Cambian lo continuo y las repeticiones. El calentamiento, la vuelta
+   a la calma, las recuperaciones y los objetivos de FC o RPE se quedan como están. */
+function growRun(s,R,L,des){
+  const x=R.t[s.tipo]||{},cut=des?1-nz(R.dv)/100:1,up=k=>1+nz(x[k])/100*L;
+  const size=(p,f)=>{if(f!==1&&has(p.val))p.val=Math.min(MAX[p.by],roundRun(+p.val*f,p.by))};
+  const pace=p=>{if(p.ob==='pace'&&nz(x.rit)&&L)['a','b'].forEach(k=>{if(has(p[k]))p[k]=Math.max(1,Math.round(+p[k]-x.rit*L))})};
+  s.plan.forEach(b=>{
+    if(b.t==='con'){size(b.p,up('vol')*cut);pace(b.p)}
+    else if(b.t==='rep'){
+      const n=Math.min(500,+b.n+nz(x.rep)*Math.floor(L/(nz(x.cada)||1))),one=n<2; /* con una sola repetición, la descarga la acorta */
+      b.n=des&&!one?less(n,R.dv):n;size(b.p,up('tam')*(one?cut:1));pace(b.p);
+    }
+  });
+}
+function blockWeek(base,w,s){
+  const G=s.gym,R=s.run,L=blockLevel(w,G.des),des=isRest(G,w);
+  const kg=(1+nz(G.kg)/100*L)*(des?1-nz(G.dk)/100:1),more=nz(G.ser)*Math.floor(L/(nz(G.cada)||1));
+  const fresh=g=>dayRows(g).map(r=>freshRow(r,s.plan)),rowsOf=g=>fresh(g).map(c=>{
+    if(kg!==1)c.s.forEach(t=>{if(has(t.kg)&&+t.kg>0)t.kg=Math.round(+t.kg*kg*2)/2});
+    for(let q=0;q<more&&c.s.length<MAXSETS;q++)c.s.push(clone(c.s[c.s.length-1]));
+    if(des)c.s=c.s.slice(0,less(c.s.length,G.ds));
+    return c});
+  return {days:base.days.map(d=>{
+    const o=dupDay(d,rowsOf);
+    runsOf(o).forEach(r=>growRun(r,R,blockLevel(w,R.des),isRest(R,w)));
+    /* la duración prevista del gimnasio cambia en la misma proporción que sus series, si no se pide otra cosa */
+    (o.ses||[]).forEach((q,i)=>{
+      if(!G.dur||q.k!=='gym'||!has(q.time))return;
+      const g=gymBox(d,d.ses[i].id),a=gymTotals({type:g.type,rows:fresh(g)},false).sets,b=gymTotals(gymBox(o,q.id),false).sets;
+      if(a&&b&&a!==b)q.time=Math.max(60,Math.round(q.time*b/a/60)*60)});
+    return o})};
+}
+function createBlock(s){
+  const base=clone(getWeek(s.k)),gym=base.days.some(d=>gymsOf(d).length),run=base.days.some(d=>runsOf(d).length);
+  for(let w=0;w<s.n;w++){
+    const k=addDays(s.k,7*w);
+    if(w===0)ensureWeek(k);else{state.weeks[k]=blockWeek(base,w,s);dropLive(k)}
+    state.weeks[k].blk=(w+1)+'/'+s.n+(gym&&isRest(s.gym,w)||run&&isRest(s.run,w)?' D':'');
+    markDirty(k);
+  }
+}
+/* tipos de carrera de una semana y qué se puede subir en cada uno: lo continuo (con), las repeticiones (rep) y el ritmo */
+function runKinds(w){
+  const o=[];
+  w.days.forEach((d,i)=>runsOf(d).forEach(s=>{
+    let x=o.find(q=>q.t===s.tipo);if(!x)o.push(x={t:s.tipo,l:[]});x.l.push({i:i,s:s});
+    s.plan.forEach(b=>{if(b.t!=='con'&&b.t!=='rep')return;x[b.t]=1;if(b.p.ob==='pace'&&has(b.p.a))x.pace=1})}));
+  return o.sort((a,b)=>RUNK.indexOf(a.t)-RUNK.indexOf(b.t));
+}
 /* ============================ interfaz: base ============================ */
 let toastT=null;
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||2200)}
 let pendingRender=false;
-function softRender(){
-  const a=document.activeElement;
-  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){pendingRender=true;return}
-  render();
-}
-document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}});
-/* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa: en Safari, select() le devolvería el foco */
-document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.sr input,input.nb'))setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)});
+const typing=()=>{const a=document.activeElement;return !!a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)};
+function softRender(){if(typing()){pendingRender=true;return}render()}
+document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{if(!typing())render()},50)}});
+/* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa (en Safari, select() le devolvería el foco) y si
+   no se ha empezado a escribir (la tecla siguiente borraría la primera) */
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.sr input,input.nb'))return;const v=t.value;setTimeout(()=>{try{if(document.activeElement===t&&t.value===v)t.select()}catch(x){}},0)});
 
-const TABS=[['semana','Semana','cal'],['plan','Plan','grid'],['progreso','Progreso','chart'],['progresiones','Progresiones','trend'],['biblioteca','Biblioteca','lib']];
+const TABS=[['hoy','Hoy','sun'],['semana','Semana','cal'],['plan','Plan','grid'],['progreso','Progreso','chart'],['progresiones','Progresiones','trend'],['biblioteca','Biblioteca','lib']];
 function renderTabs(){
   $('#tabs .tabs-in').innerHTML=TABS.map(t=>'<button class="tab" data-tab="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+ic(t[2])+'<span>'+t[1]+'</span></button>').join('');
 }
 function setTab(t){ui.tab=t;try{if(location.hash!=='#'+t)location.hash=t}catch(e){}render();window.scrollTo(0,0)}
-window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(state.cfg&&trHash(h))return;if(TABS.some(t=>t[0]===h)&&h!==ui.tab&&state.cfg){ui.tab=h;render()}});
+/* sin nada detrás, la dirección es la de Hoy */
+window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1)||'hoy';if(state.cfg&&trHash(h))return;if(TABS.some(t=>t[0]===h)&&h!==ui.tab&&state.cfg){ui.tab=h;render()}});
 
 function render(){
   if(!state.cfg||!store.booted)return;
   if(T.open&&renderTrain())return; /* esa pantalla tapa las demás: se pintan al cerrarla */
+  if(ui.tab==='hoy')goToday();
   renderTabs();renderTop();
   const m=$('#main');
-  m.innerHTML=ui.tab==='semana'?viewSemana():ui.tab==='plan'?viewPlan():ui.tab==='progreso'?viewProgreso():ui.tab==='progresiones'?viewProgresiones():viewBiblioteca();
+  m.innerHTML=ui.tab==='hoy'?viewHoy():ui.tab==='semana'?viewSemana():ui.tab==='plan'?viewPlan():ui.tab==='progreso'?viewProgreso():ui.tab==='progresiones'?viewProgresiones():viewBiblioteca();
   renderTrain();
 }
 function renderTop(){
   const t=$('#top');
-  if(ui.tab==='semana'){
+  if(ui.tab==='hoy'){const x=fD(iso(new Date()),{weekday:'long',day:'numeric',month:'long'});t.innerHTML='<h1>Hoy<small>'+x.charAt(0).toUpperCase()+x.slice(1)+'</small></h1>'}
+  else if(ui.tab==='semana'){
     const a=aggWeek(ui.wk);
     t.innerHTML='<h1>Semana '+isoWeek(ui.wk)+'<small>'+fD(ui.wk,{day:'numeric',month:'long'})+' – '+fD(addDays(ui.wk,6),{day:'numeric',month:'long'})+'</small></h1>'
       +(ui.wk!==mondayKey(new Date())?'<button class="pill" data-act="today">Hoy</button>':'')
@@ -2033,7 +2311,7 @@ function viewSemana(){
     +'<div class="days">'+pills+'</div>'
     +(sesOf(d).length>1?'<div id="dses">'+daySes(d)+'</div>':'')
     +'<div class="dayhead">'+head+'</div>'
-    +body
+    +body+'<div id="wks">'+weekSec(wk)+'</div>'
     +'<div class="sec">Volumen de la semana · series por grupo</div><div class="card" id="zbars">'+zoneBars(a)+'</div>'
     +'<div class="seg" style="margin-top:12px" role="group" aria-label="Qué contar"><button data-act="mode" data-m="planned" aria-pressed="'+(state.cfg.mode!=='done')+'">Contar programado</button><button data-act="mode" data-m="done" aria-pressed="'+(state.cfg.mode==='done')+'">Contar solo hecho</button></div>';
 }
@@ -2048,6 +2326,7 @@ function refreshLive(){
   const s=$('#wsum');if(s)s.innerHTML=sumStrip(a);
   const rs=$('#rsum');if(rs)rs.innerHTML=runStrip(a);
   const z=$('#zbars');if(z)z.innerHTML=zoneBars(a);
+  const k=$('#wks');if(k)k.innerHTML=weekSec(ui.wk);
   const day=w.days[ui.di],S=curSes(day),d=$('#dstats'),ds=$('#dses');if(ds)ds.innerHTML=daySes(day);if(d&&S&&S.k==='gym')d.innerHTML=dayStats(gymBox(day,S.id));
   if(S&&S.k==='gym')paintReal(S,gymBox(day,S.id));
 }
@@ -2068,11 +2347,12 @@ function stepZone(p){
 }
 
 /* ---------- sesión: programado ---------- */
+const planBlock=b=>'<div class="blk"><b>'+BLK[b.t]+'</b><div>'+esc(workText(b))+stepZone(b.p)+(recText(b)?'<span>Recuperación: '+esc(recText(b))+stepZone(b.r)+'</span>':'')+'</div></div>';
 function runCard(s){
   const c=planCalc(s.plan);
   return '<div class="card run"><div class="nm">'+esc(runName(s))+'<div class="gt"><i class="dot" style="--c:'+RCOL+'"></i>'+RUNS[s.tipo][0]+(s.mom?' · '+MOM[s.mom]:'')+(has(s.rpe)?' · RPE '+fIn(s.rpe):'')+'</div></div>'
     +(s.plan.length?'<div class="wsum in">'+runTotals(s.plan,s.rpe)+'</div>'+(c.miss?'<div class="note">'+missText(c)+'</div>':'')
-      +s.plan.map(b=>'<div class="blk"><b>'+BLK[b.t]+'</b><div>'+esc(workText(b))+stepZone(b.p)+(recText(b)?'<span>Recuperación: '+esc(recText(b))+stepZone(b.r)+'</span>':'')+'</div></div>').join('')
+      +s.plan.map(planBlock).join('')
       :'<div class="note">Sin bloques. Añádelos con «Editar sesión» o registra directamente lo que hagas.</div>')
     +'<button class="btn alt block" style="margin-top:10px" data-act="runedit">'+ic('edit')+'Editar sesión</button></div>';
 }
@@ -2087,26 +2367,57 @@ function realUse(s){
   const c=planCalc(s.plan),r=s.real||blankReal();
   return c.ok&&!has(r.dist)&&!has(r.time)?'<button class="sm" data-act="realplan">Usar lo programado · '+fDist(c.d)+' en '+fDur(c.t)+'</button>':'';
 }
-/* programado frente a hecho */
+/* tabla programado / hecho: [texto, programado, hecho], vacío si no se sabe */
+const cmpTable=l=>'<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+l.map(x=>'<span>'+x[0]+'</span><b class="p">'+(x[1]||'–')+'</b><b>'+(x[2]||'–')+'</b>').join('')+'</div>';
 function realCmp(s){
   const r=s.real;if(!r)return '';
   const c=planCalc(s.plan),d=nz(r.dist),t=nz(r.time),pl=c.tOk?loadOf(s.rpe,c.t):0,dl=loadOf(r.rpe,t);
   const rows=[['Distancia',c.d>0?totD(c)+' km':'',d?f2(d/1000)+' km':''],['Tiempo',c.t>0?totT(c):'',t?fDur(t):''],
     ['Ritmo',c.pace?fPace(c.pace)+' /km':'',d&&t?fPace(t/d*1000)+' /km':''],['RPE',fIn(s.rpe),fIn(r.rpe)],['Carga',pl?f0(pl):'',dl?f0(dl):'']];
-  return '<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+rows.map(x=>'<span>'+x[0]+'</span><b class="p">'+(x[1]||'–')+'</b><b>'+(x[2]||'–')+'</b>').join('')+'</div>';
+  return cmpTable(rows);
 }
-function realCard(s){
+const realCard=s=>'<div class="sec">Realizado</div><div class="card run">'+realBody(s)+'</div>';
+function realBody(s){
   const r=s.real||blankReal(),at=f=>' data-real="'+f+'"';
-  return '<div class="sec">Realizado</div><div class="card run"><div id="ruse">'+realUse(s)+'</div>'
+  return '<div id="ruse">'+realUse(s)+'</div>'
     +'<div class="rg"><div><label class="l8">Distancia (km)</label>'+numBox(has(r.dist)?+r.dist/1000:'',at('dist'),'Distancia en kilómetros')+'</div><div><label class="l8">Tiempo (h : min : s)</label>'+msBox(r.time,at('time'),'Tiempo',1)+'</div>'
     +'<div><label class="l8">FC media (ppm)</label>'+numBox(r.hr,at('hr'),'Frecuencia cardiaca media','numeric')+'</div><div><label class="l8">RPE (1 a 10)</label>'+numBox(r.rpe,at('rpe'),'RPE de la sesión')+'</div></div>'
+    +zonesBody(s)
     +'<label class="l8" for="rnota">Notas</label><textarea class="fld ta" id="rnota" data-real="nota" rows="2" maxlength="2000">'+esc(r.nota)+'</textarea>'
-    +'<div id="rcmp">'+realCmp(s)+'</div></div>';
+    +'<div id="rcmp">'+realCmp(s)+'</div>';
+}
+/* Tiempo en cada zona, copiado del reloj. Al lado, lo programado. Sin zonas definidas no sale. */
+function zoneRows(s){ /* tus zonas y las que ya no existen pero tienen tiempo apuntado */
+  const Z=zoneList(),l=doneZones(s.real,Z),o=Z.map(z=>({q:z.q,n:z.n,id:z.ids[0]}));
+  l.forEach(x=>{if(!o.some(z=>z.q===x.q))o.push({q:x.q,n:x.n,id:x.id})});
+  return o.map(z=>{const x=l.find(y=>y.q===z.q);return Object.assign(z,{t:x?x.t:''})});
+}
+function zoneSum(s){
+  const r=s.real,t=(r&&r.zt||[]).reduce((a,x)=>a+ +x.t,0);if(!t)return 'Opcional: cópialo de tu reloj';
+  return 'Suma '+fDur(t)+(has(r.time)?' de '+fDur(r.time):'');
+}
+function zonesBody(s){
+  const l=zoneRows(s);if(!l.length)return '';
+  const on=ui.zt===undefined?l.some(z=>z.t):ui.zt,p=planZones(s.plan,zoneList()).t;
+  return '<div class="bk tz"><button class="bkh" data-act="ztopen" aria-expanded="'+on+'"><div class="l"><b>Tiempo por zona</b><span id="zsum">'+zoneSum(s)+'</span></div>'+ic('dn')+'</button>'
+    +(on?'<div class="bkb">'+l.map(z=>'<div class="ln"><span class="g">'+esc(z.n)+(p[z.q]?'<small>Programado '+fDur(p[z.q])+'</small>':'')+'</span>'+msBox(z.t,' data-zt="'+esc(z.id)+'"',esc(z.n),1)+'</div>').join('')+'</div>':'')+'</div>';
+}
+function ztInput(t,fin){
+  const v=readMs(t),id=t.dataset.zt,w=realAt();if(v===null||!w.S)return;
+  const z=zoneRows(w.S).find(x=>x.id===id);if(!z)return;
+  const l=zoneRows(w.S).map(x=>({id:x.id,n:x.n,t:x.id===id?v:x.t})).filter(x=>has(x.t));
+  const r=mutReal(x=>{x.zt=l}),e=$('#zsum');if(e)e.textContent=zoneSum({real:r});
+  if(fin){const x=(r.zt||[]).find(q=>q.id===id);showMs(t,x?x.t:'')}
+}
+/* carrera que se está registrando: la de la hoja «Registrar» o la que se ve en la semana */
+function realAt(){
+  const u=ui.sheet&&ui.sheet.t==='reg'?ui.sheet:null,wk=u?u.wk:ui.wk,di=u?u.di:ui.di,d=getWeek(wk).days[di],S=u?sesById(d,u.sid):curSes(d);
+  return {wk:wk,di:di,S:S&&S.k==='run'?S:null};
 }
 function mutReal(fn){
-  const S=curSes(getWeek(ui.wk).days[ui.di]);if(!S||S.k!=='run')return;
+  const w=realAt();if(!w.S)return blankReal();
   let out=null;
-  mutSes(ui.wk,ui.di,l=>{const s=l.find(x=>x.id===S.id),r=s.real||blankReal();fn(r,s);s.real=sReal(r);out=s});
+  mutSes(w.wk,w.di,l=>{const s=l.find(x=>x.id===w.S.id),r=s.real||blankReal();fn(r,s);s.real=sReal(r);out=s});
   refreshLive();const c=$('#rcmp'),u=$('#ruse');if(c)c.innerHTML=realCmp(out);if(u)u.innerHTML=realUse(out);
   return out.real||blankReal();
 }
@@ -2124,10 +2435,10 @@ function showMs(t,v){
   l.forEach(x=>{const q=x.dataset.q;x.value=!has(v)?'':q==='h'?Math.floor(v/3600):q==='s'?pad(v%60):H?pad(Math.floor(v%3600/60)):Math.floor(v/60)});
 }
 const clampRpe=v=>has(v)&&+v>0?Math.min(10,Math.max(1,+v)):'';
-/* casillas con su propia forma de guardar: carrera (registro, editor y zonas) y entrenamiento de gimnasio. fin = al salir de la casilla, cuando se ordena lo escrito */
+/* casillas con su propia forma de guardar: carrera (registro, editor y zonas), bloques y gimnasio. fin = al salir de la casilla, cuando se ordena lo escrito */
 function runInput(t,fin){
   const d=t.dataset;
-  if(d.real)realInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);
+  if(d.real)realInput(t,fin);else if(d.zt)ztInput(t,fin);else if(d.bl)blockInput(t,fin);else if(d.gp)gymPlanInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);
   else if(d.tr)trInput(t,fin);else if(d.gr)gymInput(t,fin);else if(d.ge||d.gn)exInput(t,fin);else if(d.gd)restInput(t,fin);else return false;
   return true;
 }
@@ -2137,7 +2448,7 @@ function realInput(t,fin){
   let v=t.dataset.q?readMs(t):pNum(t.value);
   if(v!==null&&v!==''&&f==='dist')v=Math.round(v*1000);
   if(fin&&f==='rpe'&&v!==null)v=clampRpe(v);
-  const r=v===null?((curSes(getWeek(ui.wk).days[ui.di])||{}).real||blankReal()):mutReal(x=>{x[f]=v!==''&&v>0?v:''});
+  const r=v===null?((realAt().S||{}).real||blankReal()):mutReal(x=>{x[f]=v!==''&&v>0?v:''});
   if(fin&&r){if(t.dataset.q)showMs(t,r.time);else t.value=f==='dist'?(has(r.dist)?fIn(r.dist/1000):''):fIn(r[f])}
 }
 
@@ -2258,8 +2569,11 @@ SACT.runsave=s=>{
 };
 
 /* ---------- sesiones: añadir, opciones y copia ---------- */
-/* enseña desde arriba una sesión recién añadida */
-function goSes(id,msg){ui.sid=id;closeSheet();render();window.scrollTo(0,0);if(msg)toast(msg)}
+/* enseña una sesión recién añadida: en Hoy, su tarjeta; en Semana, el día desde arriba */
+function goSes(id,msg){
+  ui.sid=id;closeSheet();render();const e=ui.tab==='hoy'&&$('.hc[data-ses="'+id+'"]');
+  if(e)e.scrollIntoView();else window.scrollTo(0,0);if(msg)toast(msg);
+}
 const tplSum=t=>{const c=planCalc(t.plan);return RUNS[t.tipo][0]+(c.d>0?' · '+totD(c)+' km':'')+(c.t>0?' · '+totT(c):'')};
 SHEETS.addses=(s,head)=>{
   const T=state.cfg.run.tpl;
@@ -2329,7 +2643,7 @@ function zonesCard(){
       +l.map((z,i)=>'<div class="ln"><input class="nb nm" maxlength="20" autocomplete="off" placeholder="Nombre" value="'+esc(z.n)+'" aria-label="Nombre de la zona '+(i+1)+'"'+at(i,'n')+'>'+box(z,i,'a','Zona '+(i+1)+', desde')+'<span>–</span>'+box(z,i,'b','Zona '+(i+1)+', hasta')+'<button class="ib" data-act="zdel" data-v="'+k+'" data-i="'+i+'" aria-label="Quitar zona '+(i+1)+'">'+ic('x')+'</button></div>').join('')
       +(l.length?'':'<div class="note" style="margin:0 0 8px">Sin zonas.</div>')
       +(l.length<12?'<button class="btn alt block" data-act="zadd" data-v="'+k+'">'+ic('plus')+'Añadir zona</button>':'')+'</div>'}).join('')
-    +'<div class="note">Escribe tus propios valores. Son opcionales: sin zonas, las carreras funcionan con ritmo y RPE. Al programar un bloque podrás elegirlas como objetivo; si luego cambias una zona, lo ya programado no se toca.</div>';
+    +'<div class="note">Escribe tus propios valores. Son opcionales: sin zonas, las carreras funcionan con ritmo y RPE. Al programar un bloque podrás elegirlas como objetivo; si luego cambias una zona, lo ya programado no se toca. En el resumen de la semana, una zona de ritmo y otra de FC con el mismo nombre cuentan como la misma.</div>';
 }
 function zoneInput(t,fin){
   const d=t.dataset,k=d.zn,z=state.cfg.run.zones[k][+d.i];if(!z)return;
@@ -2343,12 +2657,13 @@ function zoneInput(t,fin){
 
 /* ---------- exportar ---------- */
 async function exportRuns(){
-  const rows=[['fecha','semana','dia','momento','tipo','nombre','programado','prog_metros','prog_tiempo_s','prog_ritmo_s_km','prog_completo','prog_rpe','prog_carga','hecho','metros','tiempo_s','ritmo_s_km','fc_media','rpe','carga','notas']];
-  const r0=v=>v>0?Math.round(v):'';
+  const rows=[['fecha','semana','dia','momento','tipo','nombre','programado','prog_metros','prog_tiempo_s','prog_ritmo_s_km','prog_completo','prog_rpe','prog_carga','hecho','metros','tiempo_s','ritmo_s_km','fc_media','rpe','carga','notas','prog_zonas_s','zonas_s']];
+  const r0=v=>v>0?Math.round(v):'',Z=zoneList(),zs=l=>l.filter(x=>x.t>0).map(x=>x.n+': '+Math.round(x.t)).join(' | ');
   Object.keys(state.weeks).sort().forEach(k=>state.weeks[k].days.forEach((d,i)=>runsOf(d).forEach(s=>{
     const c=planCalc(s.plan),r=s.real||blankReal(),D=nz(r.dist),T=nz(r.time);
     rows.push([addDays(k,i),isoWeek(k),DOWN[i],s.mom?MOM[s.mom]:'',RUNS[s.tipo][0],runName(s),s.plan.map(blockText).join(' + '),r0(c.d),r0(c.t),r0(c.pace),s.plan.length?(c.ok?1:0):'',s.rpe,c.tOk?r0(loadOf(s.rpe,c.t)):'',
-      s.real?1:0,D||'',T||'',D&&T?r0(T/D*1000):'',r.hr,r.rpe,r0(loadOf(r.rpe,T)),r.nota]);
+      s.real?1:0,D||'',T||'',D&&T?r0(T/D*1000):'',r.hr,r.rpe,r0(loadOf(r.rpe,T)),r.nota,
+      (z=>zs(Z.map(x=>({n:x.n,t:z[x.q]}))))(planZones(s.plan,Z).t),zs(doneZones(r,Z))]);
   })));
   if(rows.length===1){toast('Aún no hay carreras que exportar');return}
   saveCsv('mesociclo-carreras.csv',rows);
@@ -2407,7 +2722,7 @@ function trPlan(c){
 }
 function trView(c){
   const s=T.ses,rows=c.rows,r=c.r,e=c.e,t=c.t;
-  const top='<div class="trt"><button class="ib" data-act="trmin" aria-label="Volver a la semana sin terminar">'+ic('dn')+'</button>'
+  const top='<div class="trt"><button class="ib" data-act="trmin" aria-label="Volver sin terminar">'+ic('dn')+'</button>'
     +'<button class="trn" data-act="trlist" aria-label="Ver los ejercicios de la sesión"><b>'+esc(c.g.type)+(c.date===iso(new Date())?'':' · '+esc(fShort(c.date)))+'</b><span id="trel">'+trInfo()+'</span></button>'
     +'<button class="sm" data-act="trend">Terminar</button></div>';
   if(!r)return '<div class="tr" role="region" aria-label="Entrenar ahora">'+top+'<div class="trb"><div class="card empty"><b>Sin ejercicios</b>Añade el primero para empezar.</div></div><div class="trf"><div class="trgo"><button class="btn trok" data-act="tradex">'+ic('plus')+'Añadir ejercicio</button></div></div></div>';
@@ -2475,7 +2790,8 @@ let trPush=false;
 const goHash=h=>{try{if(location.hash!=='#'+h)location.hash=h}catch(e){}};
 function showTrain(){
   const s=T.ses;if(!s)return;
-  T.open=true;saveTr();ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
+  /* al cerrar se vuelve a Hoy, si se ha entrado desde ahí, o a su día en la semana */
+  T.open=true;saveTr();if(ui.tab!=='hoy'||addDays(s.wk,s.di)!==iso(new Date()))ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
   if(location.hash!=='#entrenar'){trPush=true;goHash('entrenar')}
   render();
 }
@@ -2483,7 +2799,8 @@ function showTrain(){
 function hideTrain(){
   if(T.ses&&!T.ses.n&&Date.now()-T.ses.ini<6e4)stopTrain();
   T.open=false;T.mark=null;saveTr();
-  if(location.hash==='#entrenar'){if(trPush)window.history.back();else goHash('semana')}
+  if(ui.tab==='hoy'&&addDays(ui.wk,ui.di)!==iso(new Date())){ui.tab='semana';goHash('semana')} /* se ha pasado la medianoche */
+  if(location.hash==='#entrenar'){if(trPush)window.history.back();else goHash(ui.tab)}
   trPush=false;render();
 }
 /* al cambiar la dirección: con «atrás» o «adelante» */
@@ -2620,14 +2937,14 @@ function exInput(t,fin){
 }
 
 /* ---------- terminar: duración y RPE ---------- */
-/* programado frente a hecho. Lo añadido al entrenar no cuenta como programado */
-function gymCmp(g){
+/* programado frente a hecho. Lo añadido al entrenar no cuenta como programado. more: otras líneas para el final */
+function gymCmp(g,more){
   const p=gymTotals(g,false),h=gymTotals(g,true),n=(v,f)=>v>0?f(v):'–',l=[['Series',n(p.sets,f0),n(h.sets,f0)]];
   if(p.reps||h.reps)l.push(['Reps',n(p.reps,f0),n(h.reps,f0)]);
   if(p.ton||h.ton)l.push(['Kg',n(p.ton,f0),n(h.ton,f0)]);
   if(p.dist||h.dist)l.push(['Metros',n(p.dist,f0),n(h.dist,f0)]);
-  l.push(['RPE medio',p.rpeN?f1(p.rpeW/p.rpeN):'–',h.rpeN?f1(h.rpeW/h.rpeN):'–']);
-  return '<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+l.map(x=>'<span>'+x[0]+'</span><b class="p">'+x[1]+'</b><b>'+x[2]+'</b>').join('')+'</div>';
+  if(!more)l.push(['RPE medio',p.rpeN?f1(p.rpeW/p.rpeN):'–',h.rpeN?f1(h.rpeW/h.rpeN):'–']);
+  return cmpTable(l.concat(more||[]));
 }
 const mins=r=>has(r.time)?Math.round(+r.time/60):'';
 const gymLoad=r=>{const L=loadOf(r.rpe,nz(r.time));return 'Carga '+(L?f0(L):'–')+' <span>(RPE × minutos)</span>'};
@@ -2644,9 +2961,14 @@ SHEETS.trend=(s,head)=>{
     +(left?'<div class="note">'+(left===1?'Queda 1 serie programada':'Quedan '+left+' series programadas')+' sin marcar.</div>':'')
     +rec.map(x=>'<div class="trk">'+ic('rec')+'<div><b>Récord · '+esc(x.e.name)+'</b>'+esc(markCap(x.l))+'</div></div>').join('')
     +gymBoxes(s.r)+'<div class="rpes" role="group" aria-label="RPE de la sesión">'+[1,2,3,4,5,6,7,8,9,10].map(v=>'<button data-sa="trrpe" data-v="'+v+'" aria-pressed="'+(+s.r.rpe===v)+'">'+v+'</button>').join('')+'</div>'
-    +'<div class="note" id="gload">'+gymLoad(s.r)+'</div>'
+    +'<div class="note" id="gload">'+gymLoad(s.r)+'</div>'+prevText(c.S)
     +'<div class="actions"><button class="btn alt" data-sa="'+(done?'close':'trdrop')+'">'+(done?'Seguir':'No registrar')+'</button><button class="btn" data-sa="trsave">Guardar</button></div>';
 };
+/* lo previsto para la sesión, si se ha puesto algo */
+function prevText(S){
+  const p=effort(S,false),l=[p.t?f0(p.t/60)+' min':'',has(p.rpe)?'RPE '+fIn(p.rpe):'',p.load?'carga '+f0(p.load):''].filter(Boolean);
+  return l.length?'<div class="note">Previsto: '+l.join(' · ')+'.</div>':'';
+}
 SACT.trrpe=(s,d)=>{s.r.rpe=+s.r.rpe===+d.v?'':+d.v;renderSheet()};
 SACT.trdrop=()=>{closeSheet();stopTrain();hideTrain()};
 SACT.trsave=s=>{
@@ -2655,31 +2977,42 @@ SACT.trsave=s=>{
   closeSheet();stopTrain();hideTrain();toast('Sesión guardada');
 };
 /* duración y RPE: en la hoja de terminar o, directamente, en la semana */
+const gymVal=(f,v,fin)=>f==='rpe'?(fin?clampRpe(v):v!==''&&v>0?v:''):v!==''&&v>0?Math.min(1440,Math.round(v))*60:'';
 function gymInput(t,fin){
   const f=t.dataset.gr,s=ui.sheet&&ui.sheet.t==='trend'?ui.sheet:null;let v=pNum(t.value);
   if(v!==null){
-    v=f==='rpe'?(fin?clampRpe(v):v!==''&&v>0?v:''):v!==''&&v>0?Math.min(1440,Math.round(v))*60:'';
+    v=gymVal(f,v,fin);
     if(s)s.r[f]=v;else{mutGymReal(ui.wk,ui.di,sid(),r=>{r[f]=v});refreshLive()}
   }
-  const S=curSes(getWeek(ui.wk).days[ui.di]),r=s?s.r:S&&S.real||blankGym(),l=$('#gload',$(s?'.sheet':'#main'));
+  const S=curSes(getWeek(ui.wk).days[ui.di]),r=s?s.r:S&&S.real||blankGym(),l=s&&$('#gload',$('.sheet'));
   if(l)l.innerHTML=gymLoad(r);
   if(s)document.querySelectorAll('.rpes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===+r.rpe));
   if(fin)t.value=f==='rpe'?fIn(r.rpe):fIn(mins(r));
 }
+/* duración y RPE previstos, en la semana */
+function gymPlanInput(t,fin){
+  const f=t.dataset.gp,v=pNum(t.value),id=sid();let S=null;
+  mutSes(ui.wk,ui.di,l=>{S=l.find(x=>x.id===id);if(!S||S.k!=='gym'||v===null)return;const x=gymVal(f,v,fin);if(has(x))S[f]=x;else delete S[f]});
+  refreshLive();if(fin&&S)t.value=f==='rpe'?fIn(S.rpe):fIn(mins(S));
+}
 /* en la semana, la comparación sale cuando hay algo que comparar */
 const gymDone=(S,g)=>(S.real||(g.rows||[]).some(planDiff))&&gymTotals(g,true).sets?gymCmp(g):'';
-/* tarjeta de la semana: registro de la sesión de gimnasio */
+/* tarjeta de la semana: duración y RPE de la sesión de gimnasio, previstos y hechos */
+const gymLoads=S=>[false,true].map(h=>{const x=effort(S,h).load;return x?f0(x):'–'});
 function gymCard(S,g){
-  const r=S.real||blankGym();
-  return '<div class="sec">Realizado</div><div class="card run">'+gymBoxes(r)+'<div class="note" id="gload">'+gymLoad(r)+'</div>'
+  const r=S.real||blankGym(),L=gymLoads(S);
+  return '<div class="sec">Duración y RPE</div><div class="card run"><div class="ge"><span></span><span>Programado</span><span>Hecho</span>'
+    +'<span>Duración (min)</span>'+numBox(mins(S),' data-gp="time"','Duración prevista en minutos','numeric')+numBox(mins(r),' data-gr="time"','Duración en minutos','numeric')
+    +'<span>RPE (1 a 10)</span>'+numBox(S.rpe,' data-gp="rpe"','RPE previsto de la sesión')+numBox(r.rpe,' data-gr="rpe"','RPE de la sesión')
+    +'<span>Carga</span><b class="p" id="glp">'+L[0]+'</b><b id="glh">'+L[1]+'</b></div>'
     +'<div id="gini">'+gymIni(r)+'</div><div id="gcmp">'+gymDone(S,g)+'</div></div>';
 }
 const gymIni=r=>has(r.ini)?'<div class="note">Empezaste a las '+esc(new Date(r.ini).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))+'.</div>':'';
 /* la pone al día sin tocar la casilla en la que se está escribiendo */
 function paintReal(S,g){
   const m=$('#main'),r=S.real||blankGym(),put=(q,h)=>{const e=$(q,m);if(e)e.innerHTML=h};
-  put('#gload',gymLoad(r));put('#gini',gymIni(r));put('#gcmp',gymDone(S,g));
-  m.querySelectorAll('[data-gr]').forEach(e=>{if(e!==document.activeElement)e.value=fIn(e.dataset.gr==='rpe'?r.rpe:mins(r))});
+  const L=gymLoads(S);put('#glp',L[0]);put('#glh',L[1]);put('#gini',gymIni(r));put('#gcmp',gymDone(S,g));
+  m.querySelectorAll('[data-gr],[data-gp]').forEach(e=>{if(e===document.activeElement)return;const f=e.dataset.gr||e.dataset.gp,x=e.dataset.gr?r:S;e.value=fIn(f==='rpe'?x.rpe:mins(x))});
 }
 
 /* ---------- ajustes ---------- */
@@ -2700,6 +3033,98 @@ function restInput(t,fin){
   const v=readMs(t);if(v!==null){state.cfg.gym.rest=v===''?'':Math.min(3600,v);markDirty('cfg')}
   if(fin)showMs(t,state.cfg.gym.rest);
 }
+/* ============================ vista: hoy ============================ */
+/* Pantalla inicial. render() pone ui.wk y ui.di en el día de hoy, así que aquí valen las mismas acciones que en Semana.
+   Cada tarjeta lleva el id de su sesión en data-ses, y act() la elige antes de hacer nada. */
+function goToday(){const w=mondayKey(new Date()),i=todayIdx();if(ui.wk!==w||ui.di!==i){ui.wk=w;ui.di=i;ui.sid=null}}
+/* un ejercicio: nombre y lo programado; mientras se entrena, cuántas series llevas */
+function hoyRow(r,live){
+  const e=exOf(r.ex),n=r.s.filter(t=>t.done).length,all=n===r.s.length;
+  return '<div class="hr"><span class="g">'+(r.ss?'<em>'+esc(SSN[r.ss-1]||r.ss)+'</em>':'')+esc(exName(r.ex))+'</span><b>'+(n&&(live||!all)?n+' de '+r.s.length+(all?ic('chk'):''):esc(setsTxt(planRow(r).s,e)))+'</b></div>';
+}
+/* programado y hecho de una sesión de gimnasio, con su duración y su carga */
+function hoyGym(S,g){
+  const p=effort(S,false),h=effort(S,true),t=v=>v?f0(v/60)+' min':'';
+  return gymCmp(g,[['Duración',t(p.t),t(h.t)],['RPE',fIn(p.rpe),fIn(h.rpe)],['Carga',p.load?f0(p.load):'',h.load?f0(h.load):'']]);
+}
+/* una rutina larga se corta para no empujar el botón fuera de la pantalla */
+const MORE=10,cutList=(l,s,what)=>l.length<=MORE||ui.more===s.id?l.join(''):l.slice(0,MORE-1).join('')+'<button class="hr hm" data-act="hmore">Ver los '+l.length+' '+what+ic('dn')+'</button>';
+ACT.hmore=()=>{ui.more=sid();render()};
+function hoyCard(d,s){
+  const run=s.k==='run',g=run?null:gymBox(d,s.id),rows=run?[]:dayRows(g),live=!run&&isLive(ui.wk,ui.di,s.id);
+  const done=!live&&(!!s.real||!run&&rows.length>0&&rows.every(r=>r.s.every(t=>t.done)));
+  const name=run?runName(s):g.type,kind=[s.mom?MOM[s.mom]:'',run?'Carrera':'Gimnasio',run&&name!==RUNS[s.tipo][0]?RUNS[s.tipo][0]:'',!done&&has(s.rpe)?'RPE '+fIn(s.rpe):''].filter(Boolean).join(' · ');
+  let body,go;
+  if(run){
+    const c=planCalc(s.plan);
+    body=done?realCmp(s):s.plan.length?'<div class="wsum in">'+runTotals(s.plan,s.rpe)+'</div>'+(c.miss?'<div class="note">'+missText(c)+'</div>':'')+cutList(s.plan.map(planBlock),s,'bloques'):'<div class="note">Sin bloques: registra directamente lo que hagas.</div>';
+    go='<button class="btn go'+(done?' alt':'')+'" data-act="reg">'+(done?'Cambiar el registro':ic('chk')+'Registrar')+'</button><button class="btn alt go" data-act="runedit">Editar</button>';
+  }else{
+    const p=effort(s,false),n=gymTotals(g,false).sets;
+    body=done?hoyGym(s,g):'<div class="wsum in">'+kpi(rows.length,rows.length===1?'Ejercicio':'Ejercicios')+kpi(n?f0(n):'–','Series')+kpi(p.t?f0(p.t/60):'–','Minutos')+kpi(p.load?f0(p.load):'–','Carga')+'</div>'+cutList(rows.map(r=>hoyRow(r,live)),s,'ejercicios');
+    go='<button class="btn go'+(done?' alt':'')+'" data-act="train">'+(done?'Retomar':ic('play')+(live?'Seguir entrenando':'Entrenar ahora'))+'</button><button class="btn alt go" data-act="hedit">Editar</button>';
+  }
+  return '<section class="card run hc" style="--tc:'+sesCol(d,s)+'" data-ses="'+esc(s.id)+'"><div class="hch"><div class="g"><div class="gt">'+esc(kind)+'</div><h2>'+esc(name)+'</h2></div>'
+    +(done?'<span class="hok">'+ic('chk')+'Hecha</span>':'')+'<button class="ib" data-act="daymenu" aria-label="Opciones de la sesión">'+ic('dots')+'</button></div>'+body+'<div class="hgo">'+go+'</div></section>';
+}
+/* primer día con sesiones después de hoy, hasta dos semanas */
+function nextDay(){
+  const t=iso(new Date());
+  for(let n=1;n<=14;n++){const x=addDays(t,n),k=mondayKey(parse(x)),i=(parse(x).getDay()+6)%7,d=getWeek(k).days[i];if(sesOf(d).length)return {n:n,date:x,k:k,i:i,d:d}}
+  return null;
+}
+function sesLine(d,s){
+  if(s.k!=='run')return gymBox(d,s.id).type;
+  const c=planCalc(s.plan);return runName(s)+(c.d>0?', '+totD(c)+' km':'');
+}
+function nextCard(){
+  const x=nextDay();if(!x)return '';
+  const w=x.n===1?'Mañana':fD(x.date,{weekday:'long',day:'numeric',month:x.n>6?'long':undefined}).replace(',','');
+  return '<button class="card li hn" data-act="hnext" data-k="'+x.k+'" data-i="'+x.i+'"><span class="l"><span>Próxima sesión · '+esc(w)+'</span><b>'+sesOf(x.d).map(s=>esc(sesLine(x.d,s))).join(' <span>y</span> ')+'</b></span>'+ic('r')+'</button>';
+}
+function viewHoy(){
+  const d=getWeek(ui.wk).days[ui.di],l=sesOf(d);
+  return '<div class="hoy">'+(l.length?l.map(s=>hoyCard(d,s)).join(''):'<div class="card empty"><b>Día libre</b>Hoy no tienes nada programado.</div>')
+    +'<button class="btn alt block" data-act="addses">'+ic('plus')+'Añadir sesión</button>'+nextCard()+'</div>'
+    +'<div class="sec">Esta semana</div>'+(weekCard(ui.wk)||'<div class="card empty">Todavía no hay sesiones esta semana.</div>');
+}
+ACT.hedit=()=>setTab('semana');
+ACT.hnext=d=>{ui.wk=d.k;ui.di=+d.i;ui.sid=null;setTab('semana')};
+
+/* ---------- registrar una carrera desde Hoy ---------- */
+ACT.reg=()=>openSheet({t:'reg',wk:ui.wk,di:ui.di,sid:sid()});
+SHEETS.reg=(s,head)=>{
+  const S=sesById(getWeek(s.wk).days[s.di],s.sid);if(!S)return head('Registrar carrera');
+  return head(runName(S))+realBody(S)+'<div class="actions"><button class="btn" data-sa="close">Hecho</button></div>';
+};
+
+/* ---------- resumen de una semana: programado y hecho ---------- */
+/* v: valor · miss: a cuántas sesiones les falta */
+const sumVal=(v,miss,f)=>v>0?(miss?'≥ ':'')+f(v):miss?'<small>sin dato</small>':'–';
+const sumRow=(l,p,h,f,o)=>{ /* p y h: [valor, a cuántas les falta]. Sin saber todo lo programado no hay barra: engañaría */
+  const w=p[0]>0?Math.min(100,h[0]/p[0]*100):0;
+  return '<div class="wr'+(o?' '+o:'')+'"><span>'+l+'</span><b class="p">'+sumVal(p[0],p[1],f)+'</b><b>'+sumVal(h[0],h[1],f)+'</b>'+(p[0]>0&&!p[1]&&!p[2]?'<i><u style="width:'+w.toFixed(1)+'%"></u></i>':'')+'</div>'};
+/* p y h: sesiones programadas y hechas a las que les falta algo para tener carga */
+const lackText=(p,h)=>{
+  if(!p&&!h)return '';
+  const w=(n,t)=>t+(n===1?'':'s'),n=p||h;
+  return 'Falta el RPE o la duración en '+n+' '+(n===1?'sesión':'sesiones')+' '+(p?w(p,'programada')+(h?' y '+h+' '+w(h,'hecha'):''):w(h,'hecha'))+'. '};
+/* '' si en la semana no hay ninguna sesión */
+function weekCard(k){
+  const x=weekSum(k),P=x.P,D=x.D,km=v=>f1(v/1000);if(!P.n&&!D.n)return '';
+  const run=P.km||D.km||P.t||D.t||P.runMiss||D.runMiss,gym=P.sets||D.sets||P.gym||D.gym||P.gymMiss||D.gymMiss;
+  const L=o=>[o.run+o.gym,o.runMiss+o.gymMiss],lp=L(P)[1],ld=L(D)[1];
+  const zs=x.zones.map(z=>sumRow(esc(z.n),[P.z[z.q]||0,0,P.tMiss],[D.z[z.q]||0,0],fDur,'sub')).join('');
+  return '<div class="card wsm"><div class="wr wh"><span></span><span>Programado</span><span>Hecho</span></div>'
+    +sumRow('Sesiones',[P.n,0],[D.n,0],f0)
+    +(run?sumRow('Km de carrera',[P.km,P.kmMiss],[D.km,D.kmMiss],km):'')
+    +(gym?sumRow('Series',[P.sets,0],[D.sets,0],f0):'')
+    +sumRow('Carga'+(run&&gym?'':run?' de carrera':' de gimnasio'),L(P),L(D),f0)+(run&&gym?sumRow('Carrera',[P.run,P.runMiss],[D.run,D.runMiss],f0,'sub')+sumRow('Gimnasio',[P.gym,P.gymMiss],[D.gym,D.gymMiss],f0,'sub'):'')
+    +(run?sumRow('Tiempo de carrera',[P.t,P.tMiss],[D.t,D.tMiss],fDur)+(x.any?zs+(zs&&(P.zn||D.zn)?sumRow('Sin zona',[P.zn,0,P.tMiss],[D.zn,0],fDur,'sub'):''):''):'')
+    +'<div class="note">Carga = RPE de la sesión × minutos. '+lackText(lp,ld)
+      +(!run?'':!x.any?'Para ver el tiempo por zona, escribe tus zonas en Biblioteca › Ajustes.':zs?'':'Tiempo por zona: sin dato.')+'</div></div>';
+}
+const weekSec=k=>{const h=weekCard(k);return h?'<div class="sec">Resumen de la semana</div><div id="wkc">'+h+'</div>':''};
 /* ============================ vista: plan ============================ */
 function dayAgg(d){
   const done=state.cfg.mode==='done';let n=0;
@@ -2762,33 +3187,121 @@ function copyDay(src,dst){
   if(!dayHasData(t)){go();return}
   openSheet({t:'confirm',title:'Sustituir día',text:'El día de destino ya tiene datos. Se sustituirán por la copia.',actions:[{l:'Sustituir',danger:1,fn:()=>{closeSheet();go()}},{l:'Cancelar',alt:1,fn:closeSheet}]});
 }
-function blockTargets(s){const a=[];for(let w=1;w<s.n;w++)a.push(addDays(s.k,7*w));return a}
-function blockWeek(base,w,s,deload){
-  const eff=deload?w-1:w;
-  const extra=s.ser==='w'?eff:s.ser==='w2'?Math.floor(eff/2):0;
-  const rowsOf=g=>dayRows(g).map(r=>{
-    const c=freshRow(r,s.plan);
-    c.s.forEach(t=>{if(has(t.kg)&&+t.kg>0){let f=1+s.pct/100*eff;if(deload)f*=0.9;t.kg=Math.round(+t.kg*f*2)/2}});
-    for(let q=0;q<extra;q++){c.s.push(clone(c.s[c.s.length-1]))}
-    if(deload)c.s=c.s.slice(0,Math.max(1,Math.ceil(c.s.length*0.6)));
-    return c});
-  /* las carreras se copian tal cual: su progresión llega en la fase 3 */
-  return {days:base.days.map(d=>dupDay(d,rowsOf))};
-}
-function createBlock(s){
-  const base=clone(getWeek(s.k));
-  for(let w=0;w<s.n;w++){
-    const k=addDays(s.k,7*w),deload=!!s.deload&&w===s.n-1&&s.n>=3;
-    if(w===0)ensureWeek(k);else{state.weeks[k]=blockWeek(base,w,s,deload);dropLive(k)}
-    state.weeks[k].blk=(w+1)+'/'+s.n+(deload?' D':'');
-    markDirty(k);
-  }
-}
 function delta(c,p){
   if(!(p>0)||!(c>0))return '<span class="delta">—</span>';
   const v=(c/p-1)*100;return '<span class="delta '+(v>0.05?'up':v<-0.05?'dn':'')+'">'+(v>0?'+':'')+f1(v)+' %</span>';
 }
 
+/* ============================ vista: crear un bloque ============================ */
+/* La hoja trabaja sobre una copia de cfg.blk (los últimos valores usados) y enseña cómo queda cada semana antes de crear
+   nada. Los números se escriben y todo lo demás se recalcula al momento. */
+function openBlock(k){const b=clone(state.cfg.blk);openSheet({t:'block',k:k,n:b.n,gym:b.gym,run:b.run,open:''})}
+/* límites de cada casilla: máximo y si es un número entero */
+const BLIM={kg:[100],ser:[20,1],cada:[12,1],ds:[100],dk:[100],dv:[100],vol:[RINC.vol],rep:[RINC.rep,1],tam:[RINC.tam],rit:[RINC.rit]};
+const blBox=(p,v,lab)=>numBox(v,' data-bl="'+p+'"',lab,BLIM[p.split('.').pop()][1]?'numeric':'decimal');
+/* una línea: texto, signo, casilla, unidad */
+const blLine=(l,sg,box,u)=>'<div class="ln bl"><span class="g">'+l+'</span><span>'+sg+'</span>'+box+'<span class="u">'+u+'</span></div>';
+const listY=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
+const desText=l=>l.length?'descarga en la'+(l.length>1?'s':'')+' '+listY(l):'';
+const everyText=n=>nz(n)>1?'cada '+n+' semanas':'por semana';
+function gymBlk(G){
+  const o=[nz(G.kg)?'+'+f2(G.kg)+' % de kg por semana':'',nz(G.ser)?'+'+G.ser+(+G.ser===1?' serie ':' series ')+everyText(G.cada):'',desText(G.des)].filter(Boolean).join(' · ');
+  return o||'Sin cambios: se copia igual';
+}
+/* qué sube en un tipo de carrera, contando solo lo que tiene esa semana */
+function kindBlk(x,k){
+  if(!x)return '';
+  return [k.con&&nz(x.vol)?'+'+f2(x.vol)+' %':'',k.rep&&nz(x.rep)?'+'+x.rep+' rep. '+everyText(x.cada):'',k.rep&&nz(x.tam)?'+'+f2(x.tam)+' % cada una':'',k.pace&&nz(x.rit)?'−'+f0(x.rit)+' s/km':''].filter(Boolean).join(', ');
+}
+function runBlk(R,kinds){
+  const o=kinds.map(k=>{const t=kindBlk(R.t[k.t],k);return t?RUNS[k.t][0]+' '+t:''}).concat(R.des.length?desText(R.des):'').filter(Boolean).join(' · ');
+  return o||'Sin cambios: se copia igual';
+}
+const desPick=(s,k)=>{const x=s[k],l=[];for(let i=2;i<=s.n;i++)l.push('<button class="chip" data-sa="bdes" data-v="'+k+'|'+i+'" aria-pressed="'+(x.des.indexOf(i)>-1)+'">'+i+'</button>');
+  return '<div class="ctitle">Semanas de descarga</div><div class="chips">'+l.join('')+'</div>'};
+const NODES='<div class="note">Sin semanas de descarga.</div>';
+const noCut=(k,on)=>'<div class="note" id="nc'+k+'"'+(on?'':' hidden')+'>Escribe cuánto baja: si no, esa semana repite el nivel de la anterior.</div>';
+/* lo principal de cada carrera de un tipo, semana a semana */
+function kindLines(s,k){
+  const x=s.run.t[k.t];if(!kindBlk(x,k)&&!(s.run.des.length&&nz(s.run.dv)&&(k.con||k.rep)))return '';
+  return k.l.map(q=>{const l=[];
+    for(let w=0;w<s.n;w++){const c=clone(q.s);growRun(c,s.run,blockLevel(w,s.run.des),isRest(s.run,w));
+      l.push('<b>'+(w+1)+'</b> '+esc(c.plan.filter(b=>b.t==='con'||b.t==='rep').map(workText).join(' + ')))}
+    return (k.l.length>1?DOWN[q.i]+': ':'')+l.join(' · ')}).join('<br>');
+}
+function blPreview(s){
+  const base=getWeek(s.k),l=[];for(let w=0;w<s.n;w++)l.push(sumWeek(blockWeek(base,w,s)).P);
+  const some=f=>l.some(f),run=some(p=>p.km||p.kmMiss||p.t),gym=some(p=>p.sets),load=some(p=>p.run+p.gym);
+  if(!run&&!gym)return '<div class="note">La semana base no tiene series ni carreras con medida. Rellénala antes de crear el bloque.</div>';
+  const C=[run?['Km',p=>sumVal(p.km,p.kmMiss,v=>f1(v/1000)),'run']:0,gym?['Series',p=>sumVal(p.sets,0,f0),'gym']:0,gym?['Kg',p=>sumVal(p.ton,0,f0),'gym']:0,load?['Carga',p=>sumVal(p.run+p.gym,p.runMiss+p.gymMiss,f0),'']:0].filter(Boolean);
+  return '<div class="pv" style="grid-template-columns:auto repeat('+C.length+',minmax(min-content,1fr))"><span>Semana</span>'+C.map(c=>'<span>'+c[0]+'</span>').join('')
+    +l.map((p,w)=>'<span class="w"><b>'+(w+1)+'</b> '+esc(fShort(addDays(s.k,7*w)))+'</span>'+C.map(c=>'<b'+(c[2]&&isRest(s[c[2]],w)?' class="d"':'')+'>'+c[1](p)+'</b>').join('')).join('')+'</div>'
+    +(s.gym.des.length&&gym||s.run.des.length&&run?'<div class="note">En color, la descarga.</div>':'');
+}
+/* semanas que se van a sustituir y cuáles tienen ya algo entrenado */
+function blOver(s){
+  const o=blockTargets(s).filter(k=>weekHasData(getWeek(k)));
+  return {n:o.length,done:o.filter(k=>getWeek(k).days.some(d=>sesOf(d).some(x=>sesDone(d,x)))).length};
+}
+SHEETS.block=(s,head)=>{
+  const w=getWeek(s.k),kinds=runKinds(w),hasGym=w.days.some(d=>gymsOf(d).length),G=s.gym,R=s.run,o=blOver(s),tg=blockTargets(s);
+  const acc=(k,l,sum,body,on)=>'<div class="bk '+k+'">'+(on?'<button class="bkh" data-sa="bopen" data-v="'+k+'" aria-expanded="'+(s.open===k)+'"><div class="l"><b>'+l+'</b><span id="bs'+k+'">'+sum+'</span></div>'+ic('dn')+'</button>'+(s.open===k?'<div class="bkb">'+body()+'</div>':'')
+    :'<div class="bkh"><div class="l"><b>'+l+'</b><span>'+sum+'</span></div></div>')+'</div>';
+  const gym=()=>blLine('Kg, cada semana','+',blBox('gym.kg',G.kg,'Kilos: tanto por ciento más cada semana'),'%')+'<div class="note">Se redondean a 0,5 kg.</div>'
+    +'<div class="ln bl"><span class="g">Series por ejercicio</span><span>+</span>'+blBox('gym.ser',G.ser,'Series más por ejercicio')+'<span>cada</span>'+blBox('gym.cada',G.cada,'Cada cuántas semanas se añaden series')+'<span class="u">sem.</span></div>'
+    +desPick(s,'gym')+(G.des.length?blLine('Series','−',blBox('gym.ds',G.ds,'Descarga: tanto por ciento menos de series'),'%')+blLine('Kg','−',blBox('gym.dk',G.dk,'Descarga: tanto por ciento menos de kilos'),'%')+noCut('gym',!nz(G.ds)&&!nz(G.dk)):NODES)
+    +(w.days.some(d=>(d.ses||[]).some(x=>x.k==='gym'&&has(x.time)))?'<div class="ctitle">Duración prevista</div><div class="chips"><button class="chip" data-sa="bdur" aria-pressed="'+G.dur+'">Sigue a las series</button></div><div class="note">'+(G.dur?'Cambia en la misma proporción que las series.':'Se queda como en la semana base.')+'</div>':'');
+  const run=()=>kinds.map(k=>{const x=R.t[k.t]||{},p='run.t.'+k.t+'.',n=RUNS[k.t][0];
+      return '<div class="ctitle">'+n+(k.l.length>1?' · '+k.l.length+' sesiones':'')+'</div>'
+        +(k.con?blLine('Distancia o tiempo, cada semana','+',blBox(p+'vol',x.vol,n+': tanto por ciento más de distancia o tiempo'),'%'):'')
+        +(k.rep?'<div class="ln bl"><span class="g">Repeticiones</span><span>+</span>'+blBox(p+'rep',x.rep,n+': repeticiones más')+'<span>cada</span>'+blBox(p+'cada',has(x.cada)?x.cada:1,n+': cada cuántas semanas se añaden repeticiones')+'<span class="u">sem.</span></div>'
+          +blLine('Medida de cada repetición','+',blBox(p+'tam',x.tam,n+': tanto por ciento más en cada repetición'),'%'):'')
+        +(k.pace?blLine('Ritmo, cada semana','−',blBox(p+'rit',x.rit,n+': segundos por kilómetro más rápido cada semana'),'s/km'):'')
+        +(k.con||k.rep?'':'<div class="note">Sin bloques que subir: se copia igual.</div>')+'<div class="note kl" id="kl-'+k.t+'">'+kindLines(s,k)+'</div>'}).join('')
+    +desPick(s,'run')+(R.des.length?blLine('Distancia, tiempo y repeticiones','−',blBox('run.dv',R.dv,'Descarga: tanto por ciento menos de distancia, tiempo y repeticiones'),'%')+noCut('run',!nz(R.dv)):NODES)
+    +'<div class="note">El calentamiento, la vuelta a la calma, las recuperaciones y los objetivos de FC o RPE no cambian. Las distancias se redondean a 100 m y los tiempos, a 1 min; en lo corto se afina más.</div>';
+  return head('Crear bloque')
+    +'<label class="l8" style="margin-top:0">Semana base</label><div class="ln" style="margin-top:0"><button class="ib" data-sa="bk" data-v="-1" aria-label="Semana anterior">'+ic('l')+'</button><b class="g" style="text-align:center">Semana '+isoWeek(s.k)+' · '+esc(fShort(s.k))+' – '+esc(fShort(addDays(s.k,6)))+'</b><button class="ib" data-sa="bk" data-v="1" aria-label="Semana siguiente">'+ic('r')+'</button></div>'
+    +'<div class="note">Es la semana 1 del bloque y no cambia. Las demás se calculan a partir de ella.</div>'
+    +'<div class="ln"><span class="g">Semanas del bloque</span><button class="sm" data-sa="bn" data-v="-1" aria-label="Una semana menos"'+(s.n<=BLK_MIN?' disabled':'')+'>−</button><b class="bn">'+s.n+'</b><button class="sm" data-sa="bn" data-v="1" aria-label="Una semana más"'+(s.n>=BLK_MAX?' disabled':'')+'>+</button></div>'
+    +'<div class="blks">'+acc('gym','Gimnasio',hasGym?esc(gymBlk(G)):'La semana base no tiene.',gym,hasGym)+acc('run','Carrera',kinds.length?esc(runBlk(R,kinds)):'La semana base no tiene.',run,kinds.length>0)+'</div>'
+    +fromPlan(s,s.k)
+    +'<label class="l8">Así queda</label><div id="bpv">'+blPreview(s)+'</div>'
+    +'<div class="note">Los incrementos se aplican sobre la semana base. La descarga parte del nivel de la semana anterior y después se sigue subiendo desde ahí.</div>'
+    +'<div class="note">Se rellenar'+(tg.length===1?'á 1 semana ('+esc(fShort(tg[0]))+').':'án '+tg.length+' semanas ('+esc(fShort(tg[0]))+' – '+esc(fShort(addDays(tg[tg.length-1],6)))+').')+(o.n?' <b style="color:var(--danger)">'+(o.n===1?'1 ya tiene datos y se sustituirá':o.n+' ya tienen datos y se sustituirán')+(o.done?', '+(o.done===1?'1':o.done)+' con entrenamientos hechos':'')+'.</b>':'')+'</div>'
+    +'<div class="actions"><button class="btn alt" data-sa="close">Cancelar</button><button class="btn" data-sa="bgo">'+(o.n?'Crear y sustituir':'Crear bloque')+'</button></div>';
+};
+/* al escribir solo se rehacen los textos y las cuentas, no las casillas */
+function liveBlock(s){
+  const kinds=runKinds(getWeek(s.k)),put=(q,h)=>{const e=$(q);if(e)e.innerHTML=h};
+  if(s.open==='gym')put('#bsgym',esc(gymBlk(s.gym)));if(s.open==='run'){put('#bsrun',esc(runBlk(s.run,kinds)));kinds.forEach(k=>put('#kl-'+k.t,kindLines(s,k)))}
+  [['gym',!nz(s.gym.ds)&&!nz(s.gym.dk)],['run',!nz(s.run.dv)]].forEach(x=>{const e=$('#nc'+x[0]);if(e)e.hidden=!x[1]});
+  put('#bpv',blPreview(s));
+}
+function blockInput(t,fin){
+  const s=ui.sheet;if(!s||s.t!=='block')return;
+  const p=t.dataset.bl.split('.'),f=p.pop(),q=BLIM[f];let o=s;p.forEach(k=>{o=o[k]||(o[k]={})});
+  const v=pNum(t.value);if(v!==null)o[f]=(q[1]?sInt:sPos)(v,q[0]);
+  if(fin){if(f==='cada'&&!has(o[f]))o[f]=1;t.value=fIn(o[f])}
+  liveBlock(s);
+}
+SACT.bopen=(s,d)=>{s.open=s.open===d.v?'':d.v;renderSheet()};
+SACT.bk=(s,d)=>{s.k=addDays(s.k,7*(+d.v));renderSheet()};
+/* al alargar o acortar el bloque, una descarga que estaba en la última semana sigue en la última */
+SACT.bn=(s,d)=>{
+  const a=s.n,n=Math.min(BLK_MAX,Math.max(BLK_MIN,a+ +d.v));s.n=n;
+  [s.gym,s.run].forEach(x=>{const last=x.des.indexOf(a)>-1;x.des=sWks(x.des.filter(w=>w<=n&&w!==a).concat(last?n:[]))});renderSheet();
+};
+SACT.bdes=(s,d)=>{const p=d.v.split('|'),x=s[p[0]],w=+p[1];x.des=sWks(x.des.indexOf(w)>-1?x.des.filter(q=>q!==w):x.des.concat(w));renderSheet()};
+SACT.bdur=s=>{s.gym.dur=!s.gym.dur;renderSheet()};
+SACT.bgo=s=>{
+  const o=blOver(s),go=()=>{
+    createBlock(s);const b=sBlk(s);if(JSON.stringify(b)!==JSON.stringify(state.cfg.blk)){state.cfg.blk=b;markDirty('cfg')}
+    closeSheet();toast('Bloque creado');render()};
+  if(!o.done){go();return}
+  openSheet({t:'confirm',back:s,title:'Hay semanas ya entrenadas',text:(o.done===1?'Una de las semanas que se van a sustituir tiene':o.done+' de las semanas que se van a sustituir tienen')+' entrenamientos hechos. Si sigues, se borran.',actions:[
+    {l:'Crear el bloque y borrarlos',danger:1,fn:go},{l:'Volver',fn:()=>openSheet(s)}]});
+};
 /* ============================ vista: progreso ============================ */
 function periods(){
   const ks=weeksWithData();if(!ks.length)return [];
@@ -2893,7 +3406,7 @@ function scaleOf(arrs,pace){
   return {lo:0,hi:niceMax(Math.max.apply(null,v)*1.05/4)*4};
 }
 function progWeeks(){
-  const any=a=>a.sets>0||a.runN>0,ks=Object.keys(state.weeks).filter(k=>any(aggW(k,false))||any(aggW(k,true))).sort();
+  const any=a=>a.sets>0||a.runN>0,load=k=>{const x=weekSum(k);return x.P.gym+x.D.gym>0},ks=Object.keys(state.weeks).filter(k=>any(aggW(k,false))||any(aggW(k,true))||load(k)).sort();
   if(!ks.length)return [];
   const out=[];for(let k=ks[0];k<=ks[ks.length-1];k=addDays(k,7))out.push(k);
   return out.slice(-ui.prg.range);
@@ -2937,8 +3450,20 @@ function viewProgresiones(){
     +'<div class="ctitle">Ejecutado</div>'+vc(sC,'Volumen ejecutado por grupo')
     +'<div class="ctitle">Cumplimiento semanal · total</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>cumplRow('Sem '+isoWeek(x.k)+' · '+labels[x.i],totP[x.i],totC[x.i],v=>vf(v)+(vm[vk][2]?' '+vm[vk][2]:''))).join('')+'</div>'
     +'<div class="note">Programado = todas las series con datos. Ejecutado = solo las series marcadas con ✓.</div>';
-  return rangeChips+accordion('run','Progresión carrera',runInner)+accordion('vol','Volumen por grupo muscular',volInner);
+  return rangeChips+accordion('run','Progresión carrera',runInner)+accordion('vol','Volumen por grupo muscular',volInner)+accordion('load','Carga semanal',G.open.load?loadInner(wks,labels):'');
 }
+/* carga de cada semana: total, carrera o gimnasio. Donde no se sabe nada, la línea se corta en vez de bajar a 0 */
+function loadInner(wks,labels){
+  const m=ui.prg.lm,K=m==='tot'?['run','gym']:[m],val=(k,o)=>{const x=weekSum(k)[o],sum=q=>K.reduce((a,i)=>a+x[i+q],0);return {v:sum(''),miss:sum('Miss')}};
+  const P=wks.map(k=>val(k,'P')),D=wks.map(k=>val(k,'D')),line=l=>[{v:l.map(x=>x.v||(x.miss?null:0))}],sc=scaleOf([line(P),line(D)],false),tx=x=>sumVal(x.v,x.miss,f0);
+  const ch=(l,c,lab)=>'<div class="card chart">'+lineChart2(labels,[{c:c,v:line(l)[0].v}],{lo:sc.lo,hi:sc.hi,fmt:kfmt,label:lab})+'</div>';
+  return '<div class="seg" role="group">'+[['tot','Total'],['run','Carrera'],['gym','Gimnasio']].map(x=>'<button data-act="pglm" data-v="'+x[0]+'" aria-pressed="'+(m===x[0])+'">'+x[1]+'</button>').join('')+'</div>'
+    +'<div class="ctitle"><i style="--c:var(--z-high)"></i>Programada</div>'+ch(P,'var(--z-high)','Carga programada')
+    +'<div class="ctitle"><i style="--c:var(--hl)"></i>Completada</div>'+ch(D,'var(--hl)','Carga completada')
+    +'<div class="ctitle">Cumplimiento semanal</div><div class="card" style="box-shadow:none">'+wks.map((k,i)=>({k:k,i:i})).reverse().map(x=>'<div class="row2"><div class="l"><b>Sem '+isoWeek(x.k)+' · '+esc(labels[x.i])+'</b><span>Programada '+tx(P[x.i])+' · Completada '+tx(D[x.i])+'</span></div>'+(P[x.i].miss||D[x.i].miss?'':pctChip(D[x.i].v,P[x.i].v))+'</div>').join('')+'</div>'
+    +'<div class="note">Carga = RPE de la sesión × minutos. Con «≥», a alguna sesión le falta el RPE o la duración y solo se suma lo que se sabe.</div>';
+}
+ACT.pglm=d=>{ui.prg.lm=d.v;render()};
 
 /* ============================ vista: biblioteca ============================ */
 function viewBiblioteca(){
@@ -3026,18 +3551,6 @@ function renderSheet(){
     h=head('Ejercicio')+'<div class="list"><button class="opt" data-sa="hist">Ver historial</button>'+rowOpts(s)+'<button class="opt" data-sa="rup">Subir</button><button class="opt" data-sa="rdn">Bajar</button><button class="opt danger" data-sa="rrm">Quitar de este día</button></div>';
   }else if(s.t==='wmenu'){
     h=head('Semana '+isoWeek(s.k)+' · '+fShort(s.k))+'<div class="list"><button class="opt" data-sa="wopen">Abrir semana</button><button class="opt" data-sa="wcopy">Copiar semana anterior…</button><button class="opt" data-sa="wblock">Crear bloque desde aquí…</button><button class="opt danger" data-sa="wreset">Restablecer semana<small>Vuelve a la semana tipo y borra sus datos</small></button></div>';
-  }else if(s.t==='block'){
-    const tg=blockTargets(s),over=tg.filter(k=>weekHasData(getWeek(k))).length;
-    const ch=(sa,v,cur,l)=>'<button class="chip" data-sa="'+sa+'" data-v="'+v+'" aria-pressed="'+(String(cur)===String(v))+'">'+l+'</button>';
-    h=head('Crear bloque')
-      +'<p class="muted" style="margin:0 0 8px">Semana base (semana 1 del bloque): <b style="color:var(--ink)">'+fShort(s.k)+' – '+fShort(addDays(s.k,6))+'</b>. Rellena en ella kg y reps como objetivo.</p>'
-      +'<div class="chips">'+ch('bk',-1,'x','‹ Semana anterior')+ch('bk',1,'x','Semana siguiente ›')+'</div>'
-      +'<label class="l8">Semanas del bloque</label><div class="chips">'+[3,4,5,6,8].map(n=>ch('bn',n,s.n,n)).join('')+'</div>'
-      +'<label class="l8">Carga por semana</label><div class="chips">'+[[0,'Sin cambio'],[2.5,'+2,5 %'],[5,'+5 %']].map(x=>ch('bp',x[0],s.pct,x[1])).join('')+'</div>'
-      +'<label class="l8">Series</label><div class="chips">'+[['none','Sin cambio'],['w2','+1 cada 2 semanas'],['w','+1 cada semana']].map(x=>ch('bs',x[0],s.ser,x[1])).join('')+'</div>'
-      +'<label class="l8">Descarga</label><div class="chips">'+[[0,'Sin descarga'],[1,'Última semana de descarga']].map(x=>ch('bd',x[0],s.deload?1:0,x[1])).join('')+'</div>'
-      +'<div class="note">Se rellenarán '+tg.length+' semanas ('+fShort(tg[0])+' – '+fShort(addDays(tg[tg.length-1],6))+').'+(s.deload&&s.n>=3?' La última lleva −40 % de series y −10 % de carga.':'')+(getWeek(s.k).days.some(d=>runsOf(d).length)?' Las carreras se copian sin cambios a todas las semanas.':'')+(over?' <b style="color:var(--danger)">'+over+' de ellas ya tienen datos y se sustituirán.</b>':'')+'</div>'+fromPlan(s,s.k)
-      +'<div class="actions"><button class="btn alt" data-sa="close">Cancelar</button><button class="btn" data-sa="bgo">'+(over?'Crear y sustituir':'Crear bloque')+'</button></div>';
   }else if(s.t==='setmenu'){
     h=head('Serie '+(s.j+1))+'<div class="list">'+planOpts(s)+'<button class="opt" data-sa="sdup">Duplicar serie</button><button class="opt danger" data-sa="sdel">Eliminar serie</button></div>';
   }else if(s.t==='hist'){
@@ -3106,7 +3619,7 @@ document.addEventListener('click',e=>{
 /* sesión que se está viendo en Semana */
 const sid=()=>{const s=curSes(getWeek(ui.wk).days[ui.di]);return s?s.id:null};
 function act(a){
-  const d=a.dataset,wk=ui.wk;
+  const d=a.dataset,wk=ui.wk,b=a.closest('[data-ses]');if(b)ui.sid=b.dataset.ses; /* en Hoy, cada tarjeta es una sesión */
   if(ACT[d.act]){ACT[d.act](d,a);return}
   switch(d.act){
     case 'wprev':ui.wk=addDays(ui.wk,-7);ui.sid=null;render();break;
@@ -3116,10 +3629,11 @@ function act(a){
     case 'ses':ui.sid=d.v;render();break;
     case 'addses':openSheet({t:'addses',wk:wk,di:ui.di,only:d.v||''});break;
     case 'runedit':{const s=curSes(getWeek(wk).days[ui.di]);if(s&&s.k==='run')openRun({wk:wk,di:ui.di,id:s.id,draft:clone(s)});break}
-    case 'realplan':mutReal((r,s)=>{const c=planCalc(s.plan);r.dist=Math.round(c.d);r.time=Math.round(c.t)});render();break;
+    case 'realplan':mutReal((r,s)=>{const c=planCalc(s.plan);r.dist=Math.round(c.d);r.time=Math.round(c.t)});render();if(ui.sheet)renderSheet();break;
     case 'newtpl':openRun({tpl:null,draft:blankRun('rodaje')});break;
     case 'edittpl':{const t=state.cfg.run.tpl.find(x=>x.id===d.id);if(t)openRun({tpl:t.id,draft:Object.assign({mom:''},clone(t))});break}
-    case 'zadd':state.cfg.run.zones[d.v].push({n:'',a:'',b:''});markDirty('cfg');render();break;
+    case 'ztopen':ui.zt=a.getAttribute('aria-expanded')!=='true';if(ui.sheet)renderSheet();else render();break;
+    case 'zadd':state.cfg.run.zones[d.v].push({id:(d.v==='hr'?'h':'p')+newId(),n:'',a:'',b:''});markDirty('cfg');render();break;
     case 'zdel':state.cfg.run.zones[d.v].splice(+d.i,1);markDirty('cfg');render();break;
     case 'exportruns':exportRuns();break;
     case 'bkget':getCopy(+d.i);break;
@@ -3143,7 +3657,7 @@ function act(a){
     case 'pbrush':ui.plan.brush=d.v;render();break;
     case 'cday':planTap(d.k,+d.i);break;
     case 'wmenu':openSheet({t:'wmenu',k:d.k});break;
-    case 'newblock':{const m=ui.month||ui.wk.slice(0,7);const k=ui.wk.slice(0,7)===m?ui.wk:(monthWeeks(m)[0]||ui.wk);openSheet({t:'block',k:k,n:4,pct:2.5,ser:'w2',deload:1});break}
+    case 'newblock':{const m=ui.month||ui.wk.slice(0,7);openBlock(ui.wk.slice(0,7)===m?ui.wk:(monthWeeks(m)[0]||ui.wk));break}
     case 'openwk':ui.wk=d.k;ui.sid=null;ui.di=Math.min(ui.di,6);ui.tab='semana';try{location.hash='semana'}catch(x){}render();window.scrollTo(0,0);break;
     case 'copy':openSheet({t:'copy',k:d.k,p:d.p,pct:0});break;
     case 'pgtoggle':ui.prg.open[d.v]=!ui.prg.open[d.v];render();break;
@@ -3178,7 +3692,7 @@ function sheetAct(el,ev){
     if(el.classList.contains('back')&&ev.target!==el)return;
     if(s.t==='confirm'&&s.back){openSheet(s.back);return}
     if(s.t==='runedit'&&runSig(s.draft)!==s.orig){openSheet({t:'confirm',back:s,title:'Descartar cambios',text:'Hay cambios sin guardar en esta carrera.',actions:[{l:'Seguir editando',fn:()=>openSheet(s)},{l:'Descartar los cambios',danger:1,fn:closeSheet}]});return}
-    closeSheet();if(s.t==='exgym'){if(restOf(s.ex)!==s.r0)reRest(s.ex);render()}return}
+    closeSheet();if(s.t==='exgym'){if(restOf(s.ex)!==s.r0)reRest(s.ex);render()}else if(s.t==='reg')render();return}
   if(SACT[d.sa]){SACT[d.sa](s,d);return}
   switch(d.sa){
     case 'settype':closeSheet();setType(s.wk,s.di,d.v,s.sid);break;
@@ -3191,14 +3705,8 @@ function sheetAct(el,ev){
     case 'rup':case 'rdn':mutRows(s.wk,s.di,s.sid,l=>moveRow(l,s.i,d.sa==='rup'?-1:1));closeSheet();render();break;
     case 'wopen':ui.wk=s.k;ui.sid=null;ui.tab='semana';try{location.hash='semana'}catch(x){}closeSheet();render();window.scrollTo(0,0);break;
     case 'wcopy':openSheet({t:'copy',k:s.k,p:addDays(s.k,-7),pct:0});break;
-    case 'wblock':openSheet({t:'block',k:s.k,n:4,pct:2.5,ser:'w2',deload:1});break;
+    case 'wblock':openBlock(s.k);break;
     case 'wreset':{const k=s.k;openSheet({t:'confirm',title:'Restablecer semana',text:'Se borran los datos de esta semana'+(getWeek(k).days.some(x=>runsOf(x).length)?', también las carreras,':'')+' y vuelve a la semana tipo.',actions:[{l:'Restablecer',danger:1,fn:()=>{state.weeks[k]=virtualWeek();dropLive(k);markDirty(k);closeSheet();render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break}
-    case 'bn':s.n=+d.v;renderSheet();break;
-    case 'bp':s.pct=+d.v;renderSheet();break;
-    case 'bs':s.ser=d.v;renderSheet();break;
-    case 'bd':s.deload=+d.v;renderSheet();break;
-    case 'bk':s.k=addDays(s.k,7*(+d.v));renderSheet();break;
-    case 'bgo':createBlock(s);closeSheet();toast('Bloque creado');render();break;
     case 'sdup':mutDay(s.wk,s.di,x=>{const q=x.rows[s.i].s,l=q[s.j],n=moreSet(s.wk,s.di,s.sid,q,s.j+1,l);n.rpe=l.rpe;n.rir=l.rir},s.sid);closeSheet();render();break;
     case 'splan':mutDay(s.wk,s.di,x=>{const t=x.rows[s.i].s[s.j];if(t.p){Object.assign(t,{kg:'',reps:'',rpe:'',rir:'',dist:'',time:''},t.p);settle(t)}},s.sid);closeSheet();render();break;
     case 'sasplan':mutDay(s.wk,s.di,x=>{const t=x.rows[s.i].s[s.j];delete t.p;seen.delete(t)},s.sid);closeSheet();render();break;
@@ -3209,7 +3717,7 @@ function sheetAct(el,ev){
     case 'cpp':s.pct=+d.v;renderSheet();break;
     case 'docopy':copyWeek(s.p,s.k,s.pct||0,s.plan);closeSheet();toast('Semana copiada');render();break;
     case 'pall':s.all=!!d.v;renderSheet();break;
-    case 'pick':addToCtx(s,d.id);toast('Añadido');$('#plist').innerHTML=pickerList(s);if(ui.tab==='semana'||ui.tab==='biblioteca')refreshUnderSheet();break;
+    case 'pick':addToCtx(s,d.id);toast('Añadido');$('#plist').innerHTML=pickerList(s);refreshUnderSheet();break;
     case 'newfrompick':openSheet({t:'exedit',id:null,back:s,draft:{name:'',group:'Pectoral',kind:'fuerza',types:s.type&&TRAIN.indexOf(s.type)>-1&&s.type!=='Full Body'?[s.type]:[]}});break;
     case 'ekind':s.draft.kind=d.v;if(d.v==='dist')s.draft.load=false;keepName(s);renderSheet();break;
     case 'erun':keepName(s);s.draft.run=d.v==='1';renderSheet();break;
@@ -3223,7 +3731,7 @@ function sheetAct(el,ev){
 function keepName(s){const n=$('#en'),g=$('#eg');if(n)s.draft.name=n.value;if(g)s.draft.group=g.value}
 function refreshUnderSheet(){ // actualiza lo que hay detrás de la hoja sin cerrarla
   const m=$('#main');const keep=window.scrollY;
-  if(ui.tab==='semana'||ui.tab==='biblioteca'){render();window.scrollTo(0,keep)}
+  if(ui.tab==='hoy'||ui.tab==='semana'||ui.tab==='biblioteca'){render();window.scrollTo(0,keep)}
 }
 function saveEx(s){
   keepName(s);const dr=s.draft,name=(dr.name||'').trim();
@@ -3276,12 +3784,12 @@ document.addEventListener('change',e=>{
 /* exportar */
 async function exportCsv(){
   const rows=[['fecha','semana','dia','tipo','ejercicio','grupo','serie','kg','reps','rpe','rir','metros','tiempo_s','hecho','tonelaje_kg',
-    'prog_kg','prog_reps','prog_rpe','prog_rir','prog_metros','prog_tiempo_s','superserie','nota','sesion_min','sesion_rpe']];
+    'prog_kg','prog_reps','prog_rpe','prog_rir','prog_metros','prog_tiempo_s','superserie','nota','sesion_min','sesion_rpe','prog_sesion_min','prog_sesion_rpe']];
   Object.keys(state.weeks).sort().forEach(k=>state.weeks[k].days.forEach((d,i)=>gymsOf(d).forEach(b=>{
-    const S=(d.ses||[]).find(s=>b===d?s.id==='g':s===b),q=S&&S.real||blankGym();
+    const S=(d.ses||[]).find(s=>b===d?s.id==='g':s===b)||{},q=S.real||blankGym();
     dayRows(b).forEach(r=>{const e=exOf(r.ex);r.s.forEach((t,j)=>{if(!setValid(t,e))return;const p=t.p===null?blankSet():Object.assign(blankSet(),t.p||t);
       rows.push([addDays(k,i),isoWeek(k),DOWN[i],b.type,e?e.name:'',e?e.group:'',j+1,t.kg,t.reps,t.rpe,t.rir,t.dist,t.time,t.done?1:0,e&&e.kind!=='dist'?Math.round(nz(t.kg)*nz(t.reps)*10)/10:0,
-        p.kg,p.reps,p.rpe,p.rir,p.dist,p.time,ssName(r).slice(-1),r.nota||'',mins(q),q.rpe])})});
+        p.kg,p.reps,p.rpe,p.rir,p.dist,p.time,ssName(r).slice(-1),r.nota||'',mins(q),q.rpe,mins(S),has(S.rpe)?S.rpe:''])})});
   })));
   if(rows.length===1){toast('Aún no hay series que exportar');return}
   saveCsv('mesociclo.csv',rows);
@@ -3315,18 +3823,18 @@ function importJsonText(txt){
   const c=sanitizeCfg(d.cfg);if(!c){toast('El archivo no es una copia de Mesociclo');return}
   const ws=sanitizeWeeks(d.weeks),ks=Object.keys(ws),n=ks.length;
   /* lo que hay ahora en esas semanas y la copia no trae: carreras, y lo que su formato no podía guardar (otro gimnasio el
-     mismo día, notas, superseries, duración, lo programado aparte) */
+     mismo día, notas, superseries, duración, lo programado aparte, tiempo por zona) */
   const miss=[],v=k=>verOf(d.weeks[k]);
   ks.forEach(k=>{const w=state.weeks[k];if(w)w.days.forEach((x,i)=>{const have=new Set((ws[k].days[i].ses||[]).map(s=>s.id));(x.ses||[]).forEach(s=>{if(!have.has(s.id)&&(s.k==='run'||s.id!=='g'&&v(k)<2))miss.push([k,i,s])})})});
-  const fill=(k,w)=>{const a=state.weeks[k];return a&&v(k)<WEEK_V?regain(w,2,shWeek(a),shRows(a)):0},more=ks.some(k=>fill(k,clone(ws[k])));
+  const fill=(k,w)=>{const a=state.weeks[k];return a&&v(k)<WEEK_V?regain(w,Math.max(2,v(k)),shWeek(a),shRows(a)):0},more=ks.some(k=>fill(k,clone(ws[k])));
   const go=keep=>{
-    /* los ajustes que una copia antigua no lleva (zonas, plantillas, descansos) se quedan como están */
-    const now=state.cfg;state.cfg=c;if(!d.cfg.run)c.run=now.run;if(!d.cfg.gym)c.gym=sGymCfg(now.gym,new Set(c.exercises.map(e=>e.id)));
+    /* los ajustes que una copia antigua no lleva (zonas, plantillas, descansos, bloques) se quedan como están */
+    const now=state.cfg;state.cfg=c;if(!d.cfg.run)c.run=now.run;if(!d.cfg.gym)c.gym=sGymCfg(now.gym,new Set(c.exercises.map(e=>e.id)));if(!d.cfg.blk)c.blk=now.blk;
     markDirty('cfg');ks.forEach(k=>{if(keep)fill(k,ws[k]);state.weeks[k]=ws[k];dropLive(k);markDirty(k)});
     if(keep)miss.forEach(m=>mutSes(m[0],m[1],l=>{l.push(m[2])}));
     closeSheet();toast('Copia restaurada');render()};
   const m=miss.length,r=miss.every(x=>x[2].k==='run'),cs=(m===1?'1 ':m+' ')+(r?'carrera':m===1?'sesión':'sesione')+(m===1?'':'s'),
-    lack=(m?[cs]:[]).concat(more?['notas, superseries, duración o valores programados']:[]).join(' y ');
+    lack=(m?[cs]:[]).concat(more?['notas, superseries, duración, RPE, valores programados o tiempo por zona']:[]).join(' y ');
   openSheet({t:'confirm',title:'Restaurar copia',text:'Se sustituyen el catálogo, las rutinas y los ajustes, y las '+n+' semanas de la copia. Las semanas que no estén en la copia se conservan.'+(lack?' En esas semanas tienes '+lack+' que la copia no incluye.':''),actions:(lack
     ?[{l:'Restaurar y conservar '+(more||!r?'lo que falta en la copia':m===1?'la carrera':'las carreras'),fn:()=>go(true)},{l:'Restaurar y borrar'+(more||!r?'lo':m===1?' esa carrera':' esas '+cs),danger:1,fn:()=>go(false)}]
     :[{l:'Restaurar',danger:1,fn:()=>go(false)}]).concat([{l:'Cancelar',alt:1,fn:closeSheet}])});
@@ -3336,7 +3844,7 @@ function importJsonText(txt){
 function boot(){
   store.booted=true;
   const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h;
-  loadTr();if(T.open)showTrain();else{if(h==='entrenar')try{window.history.replaceState(null,'','#semana')}catch(e){}render()}
+  loadTr();if(T.open)showTrain();else{if(h==='entrenar')try{window.history.replaceState(null,'','#hoy')}catch(e){}render()}
   trClock();restoreDraft();
   /* la copia previa se hace al llegar los datos del servidor (startCloud) o, sin conexión, con lo que haya aquí */
   if(store.mode==='local')prepare();else setTimeout(prepare,3000);

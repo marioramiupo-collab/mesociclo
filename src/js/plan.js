@@ -60,28 +60,6 @@ function copyDay(src,dst){
   if(!dayHasData(t)){go();return}
   openSheet({t:'confirm',title:'Sustituir día',text:'El día de destino ya tiene datos. Se sustituirán por la copia.',actions:[{l:'Sustituir',danger:1,fn:()=>{closeSheet();go()}},{l:'Cancelar',alt:1,fn:closeSheet}]});
 }
-function blockTargets(s){const a=[];for(let w=1;w<s.n;w++)a.push(addDays(s.k,7*w));return a}
-function blockWeek(base,w,s,deload){
-  const eff=deload?w-1:w;
-  const extra=s.ser==='w'?eff:s.ser==='w2'?Math.floor(eff/2):0;
-  const rowsOf=g=>dayRows(g).map(r=>{
-    const c=freshRow(r,s.plan);
-    c.s.forEach(t=>{if(has(t.kg)&&+t.kg>0){let f=1+s.pct/100*eff;if(deload)f*=0.9;t.kg=Math.round(+t.kg*f*2)/2}});
-    for(let q=0;q<extra;q++){c.s.push(clone(c.s[c.s.length-1]))}
-    if(deload)c.s=c.s.slice(0,Math.max(1,Math.ceil(c.s.length*0.6)));
-    return c});
-  /* las carreras se copian tal cual: su progresión llega en la fase 3 */
-  return {days:base.days.map(d=>dupDay(d,rowsOf))};
-}
-function createBlock(s){
-  const base=clone(getWeek(s.k));
-  for(let w=0;w<s.n;w++){
-    const k=addDays(s.k,7*w),deload=!!s.deload&&w===s.n-1&&s.n>=3;
-    if(w===0)ensureWeek(k);else{state.weeks[k]=blockWeek(base,w,s,deload);dropLive(k)}
-    state.weeks[k].blk=(w+1)+'/'+s.n+(deload?' D':'');
-    markDirty(k);
-  }
-}
 function delta(c,p){
   if(!(p>0)||!(c>0))return '<span class="delta">—</span>';
   const v=(c/p-1)*100;return '<span class="delta '+(v>0.05?'up':v<-0.05?'dn':'')+'">'+(v>0?'+':'')+f1(v)+' %</span>';

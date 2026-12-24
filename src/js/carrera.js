@@ -18,10 +18,14 @@ function stepCalc(p){
   return p.by==='time'?{d:q?v/q*1000:0,t:v,dOk:!!q,tOk:true}:{d:v,t:v/1000*q,dOk:true,tOk:!!q};
 }
 /* Un bloque: n veces el trabajo y n-1 la recuperación (n si se cuenta también la última) */
+function blockSteps(b){ /* [[tramo, veces]] */
+  const n=b.t==='rep'?Math.max(1,nz(b.n)):1,l=[[b.p,n]],k=b.rf?n:n-1;
+  if(b.t==='rep'&&b.r&&k)l.push([b.r,k]);
+  return l;
+}
 function blockCalc(b){
-  const n=b.t==='rep'?Math.max(1,nz(b.n)):1,l=[[b.p,n]],o={d:0,t:0,dOk:true,tOk:true};
-  if(b.t==='rep'&&b.r)l.push([b.r,b.rf?n:n-1]);
-  l.forEach(x=>{if(!x[1])return;const c=stepCalc(x[0]);o.d+=c.d*x[1];o.t+=c.t*x[1];o.dOk=o.dOk&&c.dOk;o.tOk=o.tOk&&c.tOk});
+  const o={d:0,t:0,dOk:true,tOk:true};
+  blockSteps(b).forEach(x=>{const c=stepCalc(x[0]);o.d+=c.d*x[1];o.t+=c.t*x[1];o.dOk=o.dOk&&c.dOk;o.tOk=o.tOk&&c.tOk});
   return o;
 }
 /* Una sesión. Si a un bloque le falta un dato, el total queda marcado como incompleto en vez de inventarlo. */

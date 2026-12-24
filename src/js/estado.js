@@ -47,17 +47,18 @@ function defaultCfg(){
     /* carrera: las zonas empiezan vacías a propósito, solo valen las que escribas tú */
     run:{zones:{pace:[],hr:[]},tpl:[]},
     /* al entrenar: los descansos también empiezan vacíos */
-    gym:{rest:'',son:true,vib:true,luz:false,esc:'rpe',ex:{}}
+    gym:{rest:'',son:true,vib:true,luz:false,esc:'rpe',ex:{}},
+    blk:clone(BLK0)
   };
 }
 
 /* ============================ estado ============================ */
 const state={cfg:null,weeks:{},ver:0,
-  ui:{tab:'semana',wk:mondayKey(new Date()),di:todayIdx(),sid:null,month:null,exTab:'cat',q:'',fType:'Todos',
+  ui:{tab:'hoy',wk:mondayKey(new Date()),di:todayIdx(),sid:null,month:null,exTab:'cat',q:'',fType:'Todos',
       prog:{view:'sem',metric:'ton',range:12,hidden:{}},sheet:null}};
 const ui=state.ui;
 ui.plan={mode:'open',brush:'Pierna',src:null};
-ui.prg={open:{run:true,vol:false},rm:'dist',vm:'ton',range:12,hidden:{}};
+ui.prg={open:{run:true,vol:false,load:false},rm:'dist',vm:'ton',lm:'tot',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
    sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
    kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
@@ -95,10 +96,10 @@ const runsOf=d=>(d.ses||[]).filter(s=>s.k==='run');
 /* objetos con type y rows: el propio día para «g» y la sesión para un segundo gimnasio */
 const gymBox=(d,id)=>!id||id==='g'?d:(d.ses||[]).find(s=>s.id===id&&s.k==='gym');
 const gymsOf=d=>(d.type==='Descanso'?[]:[d]).concat((d.ses||[]).filter(s=>s.k==='gym'&&s.id!=='g'));
-/* deja la lista ordenada por momento; si solo queda el gimnasio, sin hora ni registro, el día no necesita ses */
+/* deja la lista ordenada por momento; si solo queda el gimnasio, sin hora, previsión ni registro, el día no necesita ses */
 function setSes(d,l){
   l=l.map((s,i)=>[s,i]).sort((a,b)=>MOMR[a[0].mom]-MOMR[b[0].mom]||a[1]-b[1]).map(x=>x[0]);
-  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom&&!l[0].real))d.ses=l;else delete d.ses;
+  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom&&!gymSet(l[0])))d.ses=l;else delete d.ses;
 }
 const sesName=(d,s)=>s.k==='run'?RUNS[s.tipo][0]:s.id==='g'?d.type:s.type;
 const sesCol=(d,s)=>s.k==='run'?RCOL:tcol(s.id==='g'?d.type:s.type);

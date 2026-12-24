@@ -81,11 +81,13 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
   padding:4px max(8px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 .tabs:has(.tabs-in:empty){display:none}
-.tabs-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.tabs-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
 .tab{background:none;border:0;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);
-  font:600 10.5px var(--font-d);letter-spacing:.03em;text-transform:uppercase;border-radius:10px}
+  font:600 10px var(--font-d);letter-spacing:.01em;text-transform:uppercase;border-radius:10px}
 .tab svg{width:24px;height:24px}
+.tab span{max-width:100%;overflow:hidden;white-space:nowrap}
 .tab[aria-current=page]{color:var(--hl)}
+@media (max-width:350px){.tabs-in{grid-template-columns:repeat(6,minmax(42px,auto))}} /* en un móvil estrecho, cada nombre ocupa lo suyo */
 
 /* bloques */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
@@ -330,6 +332,71 @@ body.training #train{position:fixed;inset:0;z-index:30;background:var(--bg)}
 body.hasbar #main{padding-bottom:172px}
 body.hasbar #toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 body.training #toast{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto}
+
+/* hoy */
+.hc{border-left:5px solid var(--tc,var(--t-rest));scroll-margin-top:calc(84px + env(safe-area-inset-top,0px))}
+.hch{display:flex;align-items:flex-start;gap:8px;margin-bottom:2px}
+.hch h2{margin:2px 0 0;font:700 25px/1.1 var(--font-d);letter-spacing:.01em;overflow-wrap:anywhere}
+.hch .gt{margin:0}
+.hch .ib{margin:-2px -2px 0 0}
+.hok{display:inline-flex;align-items:center;gap:4px;height:24px;margin-top:6px;padding:0 9px 0 6px;border-radius:999px;background:var(--hl-soft);color:var(--hl);font:700 12px var(--font-d);letter-spacing:.06em;text-transform:uppercase}
+.hok svg{width:15px;height:15px}
+.hr{display:flex;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}
+.hr .g{overflow-wrap:anywhere}
+.hr em{display:inline-block;margin-right:6px;padding:0 5px;border-radius:5px;background:var(--hl-soft);color:var(--hl);font:700 12px/17px var(--font-d);font-style:normal}
+.hr b{flex:0 1 auto;max-width:58%;font:600 15px/1.25 var(--font-d);font-variant-numeric:tabular-nums;text-align:right;color:var(--muted);overflow-wrap:anywhere}
+.hr b svg{width:14px;height:14px;margin-left:3px;color:var(--hl);vertical-align:-2px}
+.hm{width:100%;border:0;border-top:1px solid var(--line);background:none;align-items:center;justify-content:center;gap:4px;min-height:40px;font-size:14px;color:var(--hl)}
+.hm svg{width:16px;height:16px}
+.hgo{display:flex;gap:8px;margin-top:12px}
+.hgo .btn{margin:0;flex:1 1 auto;padding:0 12px}
+.hgo .btn+.btn{flex:0 0 auto;font-size:15px}
+.hoy>.btn.block,.hoy>.empty{margin-bottom:10px}
+.card.hn{border:1px solid var(--line);background:var(--surface);border-radius:12px}
+
+/* resumen de la semana: programado, hecho y una barra con la parte que llevas */
+.wsm{padding:4px 12px 6px}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) 92px 78px;gap:0 6px;align-items:baseline;padding:8px 0 7px;border-top:1px solid var(--line)}
+.wr>span{font-size:15px;overflow-wrap:anywhere}
+.wr b{font:700 18px/1.15 var(--font-d);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.wr .p{font-weight:600;color:var(--muted)}
+.wr b small,.pv b small{font:500 12px var(--font-b);color:var(--muted)}
+.wr i{grid-column:1/-1;height:4px;margin-top:5px;border-radius:2px;background:var(--surface2);overflow:hidden}
+.wr u{display:block;height:100%;border-radius:2px;background:var(--hl)}
+.wr.wh{border-top:0;padding-bottom:0}
+.wr.wh+.wr{border-top:0;padding-top:2px}
+.wh span{font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right}
+.wr.sub{border-top:0;padding:0 0 7px 14px}
+.wr.sub>span{font-size:13px;color:var(--muted)}
+.wr.sub b{font-size:15px}
+.wr.sub i{height:3px;margin-top:3px}
+
+/* duración y RPE del gimnasio, y tiempo por zona */
+.ge{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center}
+.ge>span{font-size:14px;color:var(--muted)}
+.ge>span:nth-child(-n+3){font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.ge .nb{width:100%}
+.ge b{font:700 19px var(--font-d);font-variant-numeric:tabular-nums;text-align:center}
+.ge .p{font-weight:600;color:var(--muted)}
+.bk.tz{margin:14px 0 0;border-left-width:1px}
+.tz .ln small{display:block;font-size:12px}
+.tz .nb{width:44px}
+
+/* crear un bloque */
+.blks{margin-top:14px}
+.bk.gym{border-left-color:var(--hl)}
+.bn{min-width:26px;font:700 22px var(--font-d);text-align:center}
+.bl .nb{width:54px}
+.bl .u{min-width:30px}
+.kl b{color:var(--ink)}
+.kl:empty{display:none}
+.pv{display:grid;gap:5px 8px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.pv span{font:600 11px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
+.pv span:first-child,.pv .w{text-align:left}
+.pv .w{font:500 13px var(--font-b);letter-spacing:0;text-transform:none}
+.pv .w b{display:inline-block;min-width:18px;color:var(--ink);text-align:left}
+.pv b{font:600 16px var(--font-d);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pv .d{color:var(--z-high)}
 
 /* barras de volumen */
 .zb{padding:6px 12px 10px}

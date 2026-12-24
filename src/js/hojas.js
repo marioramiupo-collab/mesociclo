@@ -23,18 +23,6 @@ function renderSheet(){
     h=head('Ejercicio')+'<div class="list"><button class="opt" data-sa="hist">Ver historial</button>'+rowOpts(s)+'<button class="opt" data-sa="rup">Subir</button><button class="opt" data-sa="rdn">Bajar</button><button class="opt danger" data-sa="rrm">Quitar de este día</button></div>';
   }else if(s.t==='wmenu'){
     h=head('Semana '+isoWeek(s.k)+' · '+fShort(s.k))+'<div class="list"><button class="opt" data-sa="wopen">Abrir semana</button><button class="opt" data-sa="wcopy">Copiar semana anterior…</button><button class="opt" data-sa="wblock">Crear bloque desde aquí…</button><button class="opt danger" data-sa="wreset">Restablecer semana<small>Vuelve a la semana tipo y borra sus datos</small></button></div>';
-  }else if(s.t==='block'){
-    const tg=blockTargets(s),over=tg.filter(k=>weekHasData(getWeek(k))).length;
-    const ch=(sa,v,cur,l)=>'<button class="chip" data-sa="'+sa+'" data-v="'+v+'" aria-pressed="'+(String(cur)===String(v))+'">'+l+'</button>';
-    h=head('Crear bloque')
-      +'<p class="muted" style="margin:0 0 8px">Semana base (semana 1 del bloque): <b style="color:var(--ink)">'+fShort(s.k)+' – '+fShort(addDays(s.k,6))+'</b>. Rellena en ella kg y reps como objetivo.</p>'
-      +'<div class="chips">'+ch('bk',-1,'x','‹ Semana anterior')+ch('bk',1,'x','Semana siguiente ›')+'</div>'
-      +'<label class="l8">Semanas del bloque</label><div class="chips">'+[3,4,5,6,8].map(n=>ch('bn',n,s.n,n)).join('')+'</div>'
-      +'<label class="l8">Carga por semana</label><div class="chips">'+[[0,'Sin cambio'],[2.5,'+2,5 %'],[5,'+5 %']].map(x=>ch('bp',x[0],s.pct,x[1])).join('')+'</div>'
-      +'<label class="l8">Series</label><div class="chips">'+[['none','Sin cambio'],['w2','+1 cada 2 semanas'],['w','+1 cada semana']].map(x=>ch('bs',x[0],s.ser,x[1])).join('')+'</div>'
-      +'<label class="l8">Descarga</label><div class="chips">'+[[0,'Sin descarga'],[1,'Última semana de descarga']].map(x=>ch('bd',x[0],s.deload?1:0,x[1])).join('')+'</div>'
-      +'<div class="note">Se rellenarán '+tg.length+' semanas ('+fShort(tg[0])+' – '+fShort(addDays(tg[tg.length-1],6))+').'+(s.deload&&s.n>=3?' La última lleva −40 % de series y −10 % de carga.':'')+(getWeek(s.k).days.some(d=>runsOf(d).length)?' Las carreras se copian sin cambios a todas las semanas.':'')+(over?' <b style="color:var(--danger)">'+over+' de ellas ya tienen datos y se sustituirán.</b>':'')+'</div>'+fromPlan(s,s.k)
-      +'<div class="actions"><button class="btn alt" data-sa="close">Cancelar</button><button class="btn" data-sa="bgo">'+(over?'Crear y sustituir':'Crear bloque')+'</button></div>';
   }else if(s.t==='setmenu'){
     h=head('Serie '+(s.j+1))+'<div class="list">'+planOpts(s)+'<button class="opt" data-sa="sdup">Duplicar serie</button><button class="opt danger" data-sa="sdel">Eliminar serie</button></div>';
   }else if(s.t==='hist'){

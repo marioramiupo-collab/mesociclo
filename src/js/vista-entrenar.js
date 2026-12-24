@@ -51,7 +51,7 @@ function trPlan(c){
 }
 function trView(c){
   const s=T.ses,rows=c.rows,r=c.r,e=c.e,t=c.t;
-  const top='<div class="trt"><button class="ib" data-act="trmin" aria-label="Volver a la semana sin terminar">'+ic('dn')+'</button>'
+  const top='<div class="trt"><button class="ib" data-act="trmin" aria-label="Volver sin terminar">'+ic('dn')+'</button>'
     +'<button class="trn" data-act="trlist" aria-label="Ver los ejercicios de la sesión"><b>'+esc(c.g.type)+(c.date===iso(new Date())?'':' · '+esc(fShort(c.date)))+'</b><span id="trel">'+trInfo()+'</span></button>'
     +'<button class="sm" data-act="trend">Terminar</button></div>';
   if(!r)return '<div class="tr" role="region" aria-label="Entrenar ahora">'+top+'<div class="trb"><div class="card empty"><b>Sin ejercicios</b>Añade el primero para empezar.</div></div><div class="trf"><div class="trgo"><button class="btn trok" data-act="tradex">'+ic('plus')+'Añadir ejercicio</button></div></div></div>';
@@ -119,7 +119,8 @@ let trPush=false;
 const goHash=h=>{try{if(location.hash!=='#'+h)location.hash=h}catch(e){}};
 function showTrain(){
   const s=T.ses;if(!s)return;
-  T.open=true;saveTr();ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
+  /* al cerrar se vuelve a Hoy, si se ha entrado desde ahí, o a su día en la semana */
+  T.open=true;saveTr();if(ui.tab!=='hoy'||addDays(s.wk,s.di)!==iso(new Date()))ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
   if(location.hash!=='#entrenar'){trPush=true;goHash('entrenar')}
   render();
 }
@@ -127,7 +128,8 @@ function showTrain(){
 function hideTrain(){
   if(T.ses&&!T.ses.n&&Date.now()-T.ses.ini<6e4)stopTrain();
   T.open=false;T.mark=null;saveTr();
-  if(location.hash==='#entrenar'){if(trPush)window.history.back();else goHash('semana')}
+  if(ui.tab==='hoy'&&addDays(ui.wk,ui.di)!==iso(new Date())){ui.tab='semana';goHash('semana')} /* se ha pasado la medianoche */
+  if(location.hash==='#entrenar'){if(trPush)window.history.back();else goHash(ui.tab)}
   trPush=false;render();
 }
 /* al cambiar la dirección: con «atrás» o «adelante» */
@@ -264,14 +266,14 @@ function exInput(t,fin){
 }
 
 /* ---------- terminar: duración y RPE ---------- */
-/* programado frente a hecho. Lo añadido al entrenar no cuenta como programado */
-function gymCmp(g){
+/* programado frente a hecho. Lo añadido al entrenar no cuenta como programado. more: otras líneas para el final */
+function gymCmp(g,more){
   const p=gymTotals(g,false),h=gymTotals(g,true),n=(v,f)=>v>0?f(v):'–',l=[['Series',n(p.sets,f0),n(h.sets,f0)]];
   if(p.reps||h.reps)l.push(['Reps',n(p.reps,f0),n(h.reps,f0)]);
   if(p.ton||h.ton)l.push(['Kg',n(p.ton,f0),n(h.ton,f0)]);
   if(p.dist||h.dist)l.push(['Metros',n(p.dist,f0),n(h.dist,f0)]);
-  l.push(['RPE medio',p.rpeN?f1(p.rpeW/p.rpeN):'–',h.rpeN?f1(h.rpeW/h.rpeN):'–']);
-  return '<div class="cmp"><span></span><span>Programado</span><span>Hecho</span>'+l.map(x=>'<span>'+x[0]+'</span><b class="p">'+x[1]+'</b><b>'+x[2]+'</b>').join('')+'</div>';
+  if(!more)l.push(['RPE medio',p.rpeN?f1(p.rpeW/p.rpeN):'–',h.rpeN?f1(h.rpeW/h.rpeN):'–']);
+  return cmpTable(l.concat(more||[]));
 }
 const mins=r=>has(r.time)?Math.round(+r.time/60):'';
 const gymLoad=r=>{const L=loadOf(r.rpe,nz(r.time));return 'Carga '+(L?f0(L):'–')+' <span>(RPE × minutos)</span>'};
@@ -288,9 +290,14 @@ SHEETS.trend=(s,head)=>{
     +(left?'<div class="note">'+(left===1?'Queda 1 serie programada':'Quedan '+left+' series programadas')+' sin marcar.</div>':'')
     +rec.map(x=>'<div class="trk">'+ic('rec')+'<div><b>Récord · '+esc(x.e.name)+'</b>'+esc(markCap(x.l))+'</div></div>').join('')
     +gymBoxes(s.r)+'<div class="rpes" role="group" aria-label="RPE de la sesión">'+[1,2,3,4,5,6,7,8,9,10].map(v=>'<button data-sa="trrpe" data-v="'+v+'" aria-pressed="'+(+s.r.rpe===v)+'">'+v+'</button>').join('')+'</div>'
-    +'<div class="note" id="gload">'+gymLoad(s.r)+'</div>'
+    +'<div class="note" id="gload">'+gymLoad(s.r)+'</div>'+prevText(c.S)
     +'<div class="actions"><button class="btn alt" data-sa="'+(done?'close':'trdrop')+'">'+(done?'Seguir':'No registrar')+'</button><button class="btn" data-sa="trsave">Guardar</button></div>';
 };
+/* lo previsto para la sesión, si se ha puesto algo */
+function prevText(S){
+  const p=effort(S,false),l=[p.t?f0(p.t/60)+' min':'',has(p.rpe)?'RPE '+fIn(p.rpe):'',p.load?'carga '+f0(p.load):''].filter(Boolean);
+  return l.length?'<div class="note">Previsto: '+l.join(' · ')+'.</div>':'';
+}
 SACT.trrpe=(s,d)=>{s.r.rpe=+s.r.rpe===+d.v?'':+d.v;renderSheet()};
 SACT.trdrop=()=>{closeSheet();stopTrain();hideTrain()};
 SACT.trsave=s=>{
@@ -299,31 +306,42 @@ SACT.trsave=s=>{
   closeSheet();stopTrain();hideTrain();toast('Sesión guardada');
 };
 /* duración y RPE: en la hoja de terminar o, directamente, en la semana */
+const gymVal=(f,v,fin)=>f==='rpe'?(fin?clampRpe(v):v!==''&&v>0?v:''):v!==''&&v>0?Math.min(1440,Math.round(v))*60:'';
 function gymInput(t,fin){
   const f=t.dataset.gr,s=ui.sheet&&ui.sheet.t==='trend'?ui.sheet:null;let v=pNum(t.value);
   if(v!==null){
-    v=f==='rpe'?(fin?clampRpe(v):v!==''&&v>0?v:''):v!==''&&v>0?Math.min(1440,Math.round(v))*60:'';
+    v=gymVal(f,v,fin);
     if(s)s.r[f]=v;else{mutGymReal(ui.wk,ui.di,sid(),r=>{r[f]=v});refreshLive()}
   }
-  const S=curSes(getWeek(ui.wk).days[ui.di]),r=s?s.r:S&&S.real||blankGym(),l=$('#gload',$(s?'.sheet':'#main'));
+  const S=curSes(getWeek(ui.wk).days[ui.di]),r=s?s.r:S&&S.real||blankGym(),l=s&&$('#gload',$('.sheet'));
   if(l)l.innerHTML=gymLoad(r);
   if(s)document.querySelectorAll('.rpes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===+r.rpe));
   if(fin)t.value=f==='rpe'?fIn(r.rpe):fIn(mins(r));
 }
+/* duración y RPE previstos, en la semana */
+function gymPlanInput(t,fin){
+  const f=t.dataset.gp,v=pNum(t.value),id=sid();let S=null;
+  mutSes(ui.wk,ui.di,l=>{S=l.find(x=>x.id===id);if(!S||S.k!=='gym'||v===null)return;const x=gymVal(f,v,fin);if(has(x))S[f]=x;else delete S[f]});
+  refreshLive();if(fin&&S)t.value=f==='rpe'?fIn(S.rpe):fIn(mins(S));
+}
 /* en la semana, la comparación sale cuando hay algo que comparar */
 const gymDone=(S,g)=>(S.real||(g.rows||[]).some(planDiff))&&gymTotals(g,true).sets?gymCmp(g):'';
-/* tarjeta de la semana: registro de la sesión de gimnasio */
+/* tarjeta de la semana: duración y RPE de la sesión de gimnasio, previstos y hechos */
+const gymLoads=S=>[false,true].map(h=>{const x=effort(S,h).load;return x?f0(x):'–'});
 function gymCard(S,g){
-  const r=S.real||blankGym();
-  return '<div class="sec">Realizado</div><div class="card run">'+gymBoxes(r)+'<div class="note" id="gload">'+gymLoad(r)+'</div>'
+  const r=S.real||blankGym(),L=gymLoads(S);
+  return '<div class="sec">Duración y RPE</div><div class="card run"><div class="ge"><span></span><span>Programado</span><span>Hecho</span>'
+    +'<span>Duración (min)</span>'+numBox(mins(S),' data-gp="time"','Duración prevista en minutos','numeric')+numBox(mins(r),' data-gr="time"','Duración en minutos','numeric')
+    +'<span>RPE (1 a 10)</span>'+numBox(S.rpe,' data-gp="rpe"','RPE previsto de la sesión')+numBox(r.rpe,' data-gr="rpe"','RPE de la sesión')
+    +'<span>Carga</span><b class="p" id="glp">'+L[0]+'</b><b id="glh">'+L[1]+'</b></div>'
     +'<div id="gini">'+gymIni(r)+'</div><div id="gcmp">'+gymDone(S,g)+'</div></div>';
 }
 const gymIni=r=>has(r.ini)?'<div class="note">Empezaste a las '+esc(new Date(r.ini).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))+'.</div>':'';
 /* la pone al día sin tocar la casilla en la que se está escribiendo */
 function paintReal(S,g){
   const m=$('#main'),r=S.real||blankGym(),put=(q,h)=>{const e=$(q,m);if(e)e.innerHTML=h};
-  put('#gload',gymLoad(r));put('#gini',gymIni(r));put('#gcmp',gymDone(S,g));
-  m.querySelectorAll('[data-gr]').forEach(e=>{if(e!==document.activeElement)e.value=fIn(e.dataset.gr==='rpe'?r.rpe:mins(r))});
+  const L=gymLoads(S);put('#glp',L[0]);put('#glh',L[1]);put('#gini',gymIni(r));put('#gcmp',gymDone(S,g));
+  m.querySelectorAll('[data-gr],[data-gp]').forEach(e=>{if(e===document.activeElement)return;const f=e.dataset.gr||e.dataset.gp,x=e.dataset.gr?r:S;e.value=fIn(f==='rpe'?x.rpe:mins(x))});
 }
 
 /* ---------- ajustes ---------- */

@@ -72,9 +72,9 @@ function getCopy(i){const b=(store.bkl||[])[i];if(b)saveFile('mesociclo-copia-pr
 
 /* ============================ sesiones borradas por una versión antigua ============================ */
 /* Una página antigua que siga abierta en otro dispositivo guarda la semana sin lo que no conoce: las sesiones, lo
-   programado aparte, las notas, las superseries y el registro del gimnasio; y los ajustes, sin zonas, plantillas ni
-   descansos. Lo último visto queda apuntado aquí y, si llega un documento en formato antiguo que lo ha perdido, se
-   vuelve a poner. En cada semana, «k» lleva las sesiones y «k.x», lo de los ejercicios del gimnasio principal. */
+   programado aparte, las notas, las superseries, la duración y el RPE del gimnasio y el tiempo por zona; y los ajustes,
+   sin zonas, plantillas, descansos ni valores de los bloques. Lo último visto queda apuntado aquí y, si llega un documento
+   en formato antiguo que lo ha perdido, se vuelve a poner. En cada semana, «k» lleva las sesiones y «k.x», lo de los ejercicios del gimnasio principal. */
 const shKey=k=>'mesociclo.ses.'+store.uid+'.'+k;
 function saveShadow(k,l){ // l: sesiones por día, o la configuración de carrera; null si no hay nada que apuntar
   try{const t=l&&JSON.stringify(l),K=shKey(k);if(!t)localStorage.removeItem(K);else if(localStorage.getItem(K)!==t)localStorage.setItem(K,t)}catch(e){}
@@ -83,12 +83,13 @@ function readShadow(k){try{return JSON.parse(localStorage.getItem(shKey(k))||'nu
 const shWeek=w=>w.days.some(d=>d.ses)?w.days.map(d=>d.ses||0):null;
 const shRun=r=>r.zones.pace.length||r.zones.hr.length||r.tpl.length?r:null;
 const shGym=g=>JSON.stringify(g)!==JSON.stringify(defaultCfg().gym)?g:null;
+const shBlk=b=>JSON.stringify(b)!==JSON.stringify(BLK0)?b:null;
 /* por ejercicio: [id, nota, superserie, lo programado de cada serie (0 = igual que lo hecho, 1 = sin programar)] */
 const rowX=r=>!!(r.nota||r.ss||r.s.some(t=>t.p!==undefined));
 const shRow=r=>rowX(r)?[r.ex,r.nota||'',r.ss||0,r.s.map(t=>t.p===undefined?0:t.p||1)]:[r.ex];
 const shRows=w=>w.days.some(d=>d.rows&&d.rows.some(rowX))?w.days.map(d=>d.rows&&d.rows.some(rowX)?d.rows.map(shRow):0):null;
 function shadow(kind){
-  if(kind==='cfg'){saveShadow('cfg',shRun(state.cfg.run));saveShadow('gym',shGym(state.cfg.gym));return}
+  if(kind==='cfg'){saveShadow('cfg',shRun(state.cfg.run));saveShadow('gym',shGym(state.cfg.gym));saveShadow('blk',shBlk(state.cfg.blk));return}
   const w=state.weeks[kind];saveShadow(kind,shWeek(w));saveShadow(kind+'.x',shRows(w));
 }
 /* vuelve a poner en unos ejercicios lo que les falta; se emparejan por ejercicio y orden de aparición */
@@ -100,16 +101,18 @@ function graft(rows,l){
   return sRows(rows);
 }
 /* Completa una semana en formato antiguo con lo que había antes. l: sesiones de cada día; x: lo de sus ejercicios.
-   v: versión en la que está escrita. La 1 pierde las sesiones enteras; en la 2 están, y solo se completa lo del gimnasio.
-   Devuelve en cuántos días se ha recuperado algo. */
+   v: versión en la que está escrita. La 1 pierde las sesiones enteras; en la 2 están, y se completa lo que llegó después;
+   a la 3 solo pueden faltarle la previsión del gimnasio y el tiempo por zona. Devuelve en cuántos días se ha recuperado algo. */
 function regain(w,v,l,x){
   let n=0;
   w.days.forEach((d,i)=>{
     const a=dayTxt(d),old=Array.isArray(l)&&Array.isArray(l[i])?sSes(l[i],d.type!=='Descanso'):[];
     if(old.length)setSes(d,v<2?old:sesOf(d).map(s=>{
-      const o=s.k==='gym'?old.find(q=>q.id===s.id&&q.k==='gym'):null;if(!o)return s;
-      if(o.real&&!s.real)s.real=o.real;if(o.rows&&s.rows)s.rows=graft(s.rows,o.rows.map(shRow));return s}));
-    if(d.rows&&Array.isArray(x)&&Array.isArray(x[i]))d.rows=graft(d.rows,x[i]);
+      const o=old.find(q=>q.id===s.id&&q.k===s.k);if(!o)return s;
+      if(s.k==='run'){if(s.real&&!s.real.zt&&o.real&&o.real.zt)s.real.zt=o.real.zt;return s}
+      if(v<3){if(o.real&&!s.real)s.real=o.real;if(o.rows&&s.rows)s.rows=graft(s.rows,o.rows.map(shRow))}
+      return Object.assign(s,gymPrev(o),gymPrev(s))}));
+    if(v<3&&d.rows&&Array.isArray(x)&&Array.isArray(x[i]))d.rows=graft(d.rows,x[i]);
     if(dayTxt(d)!==a)n++;
   });
   return n;
@@ -133,10 +136,10 @@ function restoreDraft(){
   dropDraft();
   if(!b||b.uid!==store.uid||!(Date.now()-b.at<432e5)||!b.draft)return; /* 12 horas */
   const r=sSes([Object.assign({},b.draft,{id:'x',k:'run'})],false)[0];
-  if(b.tpl!==undefined){ui.tab='biblioteca';ui.exTab='car';openRun({tpl:state.cfg.run.tpl.some(t=>t.id===b.tpl)?b.tpl:null,draft:r,changed:1})}
+  if(b.tpl!==undefined){ui.tab='biblioteca';goHash('biblioteca');ui.exTab='car';openRun({tpl:state.cfg.run.tpl.some(t=>t.id===b.tpl)?b.tpl:null,draft:r,changed:1})}
   else{
     if(!WK_RE.test(b.wk)||!(b.di>=0&&b.di<=6))return;
-    ui.wk=b.wk;ui.di=b.di;ui.tab='semana';
+    ui.wk=b.wk;ui.di=b.di;ui.tab='semana';goHash('semana');
     openRun({wk:b.wk,di:b.di,id:sesById(getWeek(b.wk).days[b.di],b.id)?b.id:null,draft:r,changed:1});
   }
   toast('Sigues con lo que estabas editando');

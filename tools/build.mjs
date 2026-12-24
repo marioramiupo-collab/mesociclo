@@ -10,8 +10,8 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /* Partes de la app, en el orden en que se unen. Comparten un único ámbito: no son módulos. */
-export const PARTES = ['base', 'estado', 'validacion', 'carrera', 'gimnasio', 'entreno', 'nube', 'copias', 'volumen', 'mutaciones', 'interfaz',
-  'semana', 'vista-carrera', 'vista-entrenar', 'plan', 'progreso', 'progresiones', 'biblioteca', 'hojas', 'eventos', 'arranque'];
+export const PARTES = ['base', 'estado', 'validacion', 'carrera', 'gimnasio', 'entreno', 'nube', 'copias', 'volumen', 'carga', 'mutaciones', 'bloques', 'interfaz',
+  'semana', 'vista-carrera', 'vista-entrenar', 'hoy', 'plan', 'vista-bloques', 'progreso', 'progresiones', 'biblioteca', 'hojas', 'eventos', 'arranque'];
 
 const lee = p => readFileSync(join(RAIZ, p), 'utf8');
 export const codigoApp = () => "\n(function(){\n'use strict';\n" + PARTES.map(p => lee('src/js/' + p + '.js')).join('') + 'initStore();\n})();\n';
