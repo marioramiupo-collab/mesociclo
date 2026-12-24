@@ -75,7 +75,7 @@ test('plantillas y zonas propias', async ({page}) => {
   await pestana(page, 'biblioteca'); await toca(page, '[data-act="extab"][data-v="car"]'); await expect(page.locator('.li')).toContainText('Intervalos · 7,6 km · 39:12'); await encaja(page, 'plantillas');
   await toca(page, '[data-act="edittpl"]'); await expect(page.locator('#rm')).toHaveCount(0); await page.locator('#rn').fill('Series 400'); await encaja(page, 'editar plantilla'); await toca(page, '[data-sa="runsave"]');
   /* zonas: vacías hasta que se escriben */
-  await toca(page, '[data-act="extab"][data-v="aju"]'); await expect(page.locator('.card.zn .ln')).toHaveCount(0); await toca(page, '[data-act="zadd"][data-v="pace"]');
+  await toca(page, '[data-act="extab"][data-v="aju"]'); await expect(page.locator('.card.zn [data-zn]')).toHaveCount(0); await toca(page, '[data-act="zadd"][data-v="pace"]');
   await page.locator('[data-zn="pace"][data-f="n"]').fill('Z4'); for (const [f, m, s] of [['a', 3, 50], ['b', 4, 10]]) { await page.locator(`[data-zn="pace"][data-f="${f}"][data-q="m"]`).fill(String(m)); await page.locator(`[data-zn="pace"][data-f="${f}"][data-q="s"]`).fill(String(s)); }
   await toca(page, '[data-act="zadd"][data-v="hr"]'); await page.locator('[data-zn="hr"][data-f="n"]').fill('Zona 2 larga'); await page.locator('[data-zn="hr"][data-f="a"]').fill('140'); await page.locator('[data-zn="hr"][data-f="b"]').fill('152'); await encaja(page, 'zonas');
   await esperaGuardar(page, d => d.cfg.run.zones.hr[0]?.b === 152); await pestana(page, 'semana'); await expect(page.locator('.zt')).toHaveText('Z4');

@@ -58,7 +58,12 @@ const IC={
   lib:'<path d="M5 6h14M5 12h14M5 18h9"/>',
   trend:'<path d="M4 17l5-6 4 4 7-9"/><path d="M15 6h5v5"/>',
   dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
-  edit:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>'
+  edit:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+  play:'<path d="M8 5.5l10 6.5-10 6.5z"/>',
+  note:'<path d="M6 4h12v16H6zM9 8.5h6M9 12h6M9 15.5h3"/>',
+  link:'<path d="M10 7H8a5 5 0 000 10h2M14 7h2a5 5 0 010 10h-2M8.5 12h7"/>',
+  swap:'<path d="M5 9h13M15 6l3 3-3 3M19 15H6M9 12l-3 3 3 3"/>',
+  rec:'<circle cx="12" cy="9" r="5"/><path d="M8.8 13.2L7.5 20l4.5-2.5L16.5 20l-1.3-6.8"/>'
 };
 const ic=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
 

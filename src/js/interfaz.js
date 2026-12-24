@@ -1,6 +1,6 @@
 /* ============================ interfaz: base ============================ */
 let toastT=null;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||2200)}
 let pendingRender=false;
 function softRender(){
   const a=document.activeElement;
@@ -16,13 +16,15 @@ function renderTabs(){
   $('#tabs .tabs-in').innerHTML=TABS.map(t=>'<button class="tab" data-tab="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+ic(t[2])+'<span>'+t[1]+'</span></button>').join('');
 }
 function setTab(t){ui.tab=t;try{if(location.hash!=='#'+t)location.hash=t}catch(e){}render();window.scrollTo(0,0)}
-window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h)&&h!==ui.tab&&state.cfg){ui.tab=h;render()}});
+window.addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(state.cfg&&trHash(h))return;if(TABS.some(t=>t[0]===h)&&h!==ui.tab&&state.cfg){ui.tab=h;render()}});
 
 function render(){
   if(!state.cfg||!store.booted)return;
+  if(T.open&&renderTrain())return; /* esa pantalla tapa las demás: se pintan al cerrarla */
   renderTabs();renderTop();
   const m=$('#main');
   m.innerHTML=ui.tab==='semana'?viewSemana():ui.tab==='plan'?viewPlan():ui.tab==='progreso'?viewProgreso():ui.tab==='progresiones'?viewProgresiones():viewBiblioteca();
+  renderTrain();
 }
 function renderTop(){
   const t=$('#top');

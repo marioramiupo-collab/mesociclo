@@ -70,10 +70,11 @@ function showMs(t,v){
   l.forEach(x=>{const q=x.dataset.q;x.value=!has(v)?'':q==='h'?Math.floor(v/3600):q==='s'?pad(v%60):H?pad(Math.floor(v%3600/60)):Math.floor(v/60)});
 }
 const clampRpe=v=>has(v)&&+v>0?Math.min(10,Math.max(1,+v)):'';
-/* casillas de carrera (registro, editor y zonas). fin = al salir de la casilla, cuando se ordena lo escrito */
+/* casillas con su propia forma de guardar: carrera (registro, editor y zonas) y entrenamiento de gimnasio. fin = al salir de la casilla, cuando se ordena lo escrito */
 function runInput(t,fin){
   const d=t.dataset;
-  if(d.real)realInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);else return false;
+  if(d.real)realInput(t,fin);else if(d.rs)stepInput(t,fin);else if(d.rf)fieldInput(t,fin);else if(d.zn)zoneInput(t,fin);
+  else if(d.tr)trInput(t,fin);else if(d.gr)gymInput(t,fin);else if(d.ge||d.gn)exInput(t,fin);else if(d.gd)restInput(t,fin);else return false;
   return true;
 }
 function realInput(t,fin){

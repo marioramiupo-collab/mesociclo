@@ -15,7 +15,7 @@ function viewCat(){
 }
 function exListHtml(list){
   if(!list.length)return '<div class="empty"><b>Sin resultados</b>Prueba con otra búsqueda o crea el ejercicio.</div>';
-  return list.map(e=>'<button class="li" data-act="editex" data-id="'+esc(e.id)+'"><i class="dot" style="--c:'+gcol(e.group)+'"></i><div class="l"><b>'+esc(e.name)+'</b><span>'+esc(e.group)+' · '+((e.types&&e.types.length)?esc(e.types.join(', ')):'todos los tipos')+(e.kind==='dist'?' · distancia/tiempo'+(e.load?' + carga':''):'')+'</span></div>'+ic('r')+'</button>').join('');
+  return list.map(e=>'<button class="li" data-act="editex" data-id="'+esc(e.id)+'"><i class="dot" style="--c:'+gcol(e.group)+'"></i><div class="l"><b>'+esc(e.name)+'</b><span>'+esc(e.group)+' · '+((e.types&&e.types.length)?esc(e.types.join(', ')):'todos los tipos')+(e.kind==='dist'?' · distancia/tiempo'+(e.load?' + carga':''):'')+(nz(gymEx(e.id).rest)?' · descanso '+fDur(gymEx(e.id).rest):'')+'</span></div>'+ic('r')+'</button>').join('');
 }
 function viewRut(){
   return TRAIN.map(t=>{
@@ -44,7 +44,7 @@ function viewAju(){
   return '<div class="sec">Hitos de volumen (series/semana)</div><div class="card" style="padding:6px 0"><div class="set"><div></div><div class="h">MEV</div><div class="h">MAV</div><div class="h">MRV</div></div>'+lm+'</div>'
     +'<div class="note">MEV = mínimo efectivo · MAV = zona adaptativa · MRV = máximo recuperable. Valores orientativos.</div>'
     +'<div class="sec">Stress Index (puntos por serie según RPE)</div><div class="card" style="padding:6px 0"><div class="set" style="grid-template-columns:1fr 80px 80px"><div></div><div class="h">RPE desde</div><div class="h">Puntos</div></div>'+rts+'</div>'
-    +zonesCard()
+    +trainCfg()+zonesCard()
     +'<div class="sec">Plantilla para semanas nuevas (opcional)</div><div class="card">'+dw+'</div>'
     +'<div class="note">Por defecto todos los días empiezan libres y eliges el tipo en cada semana. Aquí puedes dejar una plantilla si quieres que las semanas nuevas ya vengan con días asignados.</div>'
     +(store.fb?'<div class="sec">Cuenta</div><div class="card" style="padding:12px"><div style="font-size:14px;word-break:break-all"><b>'+esc(store.fb.email||'')+'</b> <span class="muted">· Google</span></div>'

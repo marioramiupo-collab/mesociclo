@@ -1,5 +1,5 @@
-// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para la
-// de referencia (la que estaba en uso el 2-12-2026), así se pueden comparar con los mismos datos.
+// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para las dos de
+// referencia (la que estaba en uso el 2-12-2026 y la de la fase 1), así se pueden comparar con los mismos datos.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {RAIZ, PARTES} from '../tools/build.mjs';
@@ -10,21 +10,28 @@ const lee = p => readFileSync(join(RAIZ, p), 'utf8');
 function entorno() {
   const datos = new Map();
   const el = () => ({innerHTML: '', textContent: '', className: '', value: '', dataset: {}, style: {}, classList: {add() {}, remove() {}, toggle() {}},
-    querySelector: () => null, querySelectorAll: () => [], insertAdjacentHTML() {}, closest: () => null, setAttribute() {}, focus() {}});
+    querySelector: () => null, querySelectorAll: () => [], insertAdjacentHTML() {}, closest: () => null, setAttribute() {}, focus() {}, blur() {}});
   const raiz = el();
   const localStorage = {getItem: k => datos.has(k) ? datos.get(k) : null, setItem: (k, v) => datos.set(k, String(v)), removeItem: k => datos.delete(k)};
-  const document = {addEventListener() {}, querySelector: () => raiz, getElementById: () => null, body: el(), createElement: el, activeElement: null, hidden: false};
-  const window = {addEventListener() {}, scrollTo() {}, scrollY: 0};
+  const document = {addEventListener() {}, querySelector: () => raiz, querySelectorAll: () => [], getElementById: () => null, body: el(), createElement: el, activeElement: null, hidden: false};
+  const window = {addEventListener() {}, scrollTo() {}, scrollY: 0, history: {back() {}, replaceState() {}}};
   return {window, document, localStorage, navigator: {}, location: {hash: '', reload() {}}, matchMedia: () => ({matches: false}), indexedDB: undefined, datos};
 }
 
-function ejecutar(codigo, nombres) {
-  const e = entorno();
-  const claves = ['window', 'document', 'localStorage', 'navigator', 'location', 'matchMedia', 'indexedDB', 'setTimeout', 'clearTimeout'];
+/* reloj que las pruebas pueden parar y mover: app.reloj.ahora = milisegundos (sin valor, la hora de verdad) */
+function conReloj() {
+  const reloj = {ahora: null}, t = () => reloj.ahora ?? Date.now();
+  return {reloj, Fecha: class extends Date { constructor(...a) { if (a.length) super(...a); else super(t()); } static now() { return t(); } }};
+}
+
+/* e: el mismo «navegador» de otra página, para probar una recarga */
+function ejecutar(codigo, nombres, e = entorno()) {
+  const {reloj, Fecha} = conReloj();
+  const claves = ['window', 'document', 'localStorage', 'navigator', 'location', 'matchMedia', 'indexedDB', 'setTimeout', 'clearTimeout', 'Date'];
   const f = new Function(...claves, "'use strict';\n" + codigo + '\nreturn {' + nombres.map(n => n + ':typeof ' + n + "==='undefined'?undefined:" + n).join(',') + '};');
   /* los temporizadores no se disparan: aquí no se prueba el guardado */
-  const app = f(e.window, e.document, e.localStorage, e.navigator, e.location, e.matchMedia, e.indexedDB, () => 0, () => {});
-  return Object.assign(app, {datos: e.datos});
+  const app = f(e.window, e.document, e.localStorage, e.navigator, e.location, e.matchMedia, e.indexedDB, () => 0, () => {}, Fecha);
+  return Object.assign(app, {datos: e.datos, entorno: e, reloj});
 }
 
 const COMUNES = ['state', 'ui', 'store', 'defaultCfg', 'sanitizeCfg', 'sanitizeWeek', 'sanitizeWeeks', 'weekHasData', 'aggW', 'aggWeek', 'monthAgg', 'history', 'fmtSet',
@@ -35,13 +42,21 @@ const NUEVAS = ['CFG_V', 'WEEK_V', 'COPY_V', 'RUNS', 'RUNK', 'planCalc', 'blockC
   'fIn', 'pNum', 'recNote', 'fbWrite', 'skip', 'unkept', 'keepCopy', 'markDirty', 'flush',  'epley', 'blankRun', 'blankBlock', 'blankStep', 'blockBlank', 'zoneFor', 'sPlan', 'sStep', 'sReal', 'sSes', 'sRunCfg', 'sesOf', 'sesById', 'runsOf', 'gymsOf', 'gymBox', 'setSes', 'curSes',
   'addGym', 'addRun', 'setMom', 'canMove', 'moveSes', 'removeSes', 'copySes', 'dupDay', 'mutSes', 'reattach', 'saveShadow', 'readShadow', 'shWeek', 'shRun', 'readWeek', 'readCfg', 'docText', 'stampDays', 'setBase',
   'copyJson', 'copyText', 'importJsonText', 'allWeeks', 'dayHasData', 'runCard', 'realCard', 'realCmp', 'dayStrip', 'dayLabel', 'dayNums', 'viewCar', 'zonesCard', 'SHEETS', 'SACT', 'openRun', 'runSig', 'askFree', 'totD', 'totT', 'clone'];
+/* fase 2: gimnasio */
+const GIMNASIO = ['T', 'VAL', 'valTxt', 'planOf', 'planVals', 'planRow', 'planDiff', 'setTxt', 'setsTxt', 'gymTotals', 'editSet', 'tick', 'tickSet', 'moreSet', 'blocksOf', 'blockAt', 'fixSS', 'joinNext', 'leaveSS', 'moveRow', 'ssName',
+  'steps', 'nextStep', 'inRound', 'gymEx', 'restOf', 'kgStep', 'setGymEx', 'lastRow', 'suggest', 'records', 'recordsVs', 'markLine', 'sesRecords', 'mutGymReal', 'sGymReal', 'sGymCfg', 'sGymEx', 'isLive', 'saveTr', 'loadTr', 'trBox', 'startTrain', 'stopTrain',
+  'dropLive', 'startRest', 'stopRest', 'moreRest', 'reRest', 'restNow', 'trClock', 'trInfo', 'restAfter', 'mutRows', 'freshRow', 'undone', 'weekDiff', 'shRows', 'shGym', 'graft', 'regain', 'exportCsv', 'gymCard', 'gymCmp', 'gymLoad', 'trainBtn', 'trainCfg',
+  'rowCards', 'rowStats', 'clearGym', 'removeSes', 'ACT', 'SACT', 'askTrain', 'hideTrain', 'trCur', 'trView', 'barHtml', 'act', 'sheetAct', 'mergeLocal', 'delEx', 'saveEx', 'flushAll'];
 
-export const cargarNueva = () => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS));
+export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO), navegador);
 
-export const HTML_REFERENCIA = () => lee('tests/referencia/index-2026-12-02.html');
-export function cargarReferencia() {
-  const s = [...HTML_REFERENCIA().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop();
+/* versiones anteriores, tal como se publicaron o se entregaron */
+export const REFERENCIAS = {antes: 'tests/referencia/index-2026-12-02.html', fase1: 'tests/referencia/index-2026-12-24-fase-1.html'};
+function cargarHtml(ruta, nombres) {
+  const s = [...lee(ruta).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop();
   const i = s.indexOf("'use strict';"), j = s.lastIndexOf('initStore();');
-  if (i < 0 || j < 0) throw new Error('No reconozco la versión de referencia');
-  return ejecutar(s.slice(i, j), COMUNES);
+  if (i < 0 || j < 0) throw new Error('No reconozco ' + ruta);
+  return ejecutar(s.slice(i, j), nombres);
 }
+export const cargarReferencia = () => cargarHtml(REFERENCIAS.antes, COMUNES);
+export const cargarFase1 = () => cargarHtml(REFERENCIAS.fase1, COMUNES.concat(NUEVAS));

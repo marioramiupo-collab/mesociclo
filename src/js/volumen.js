@@ -3,12 +3,14 @@ function emptyAgg(){
   const g={};GROUPS.forEach(k=>g[k]={sets:0,reps:0,ton:0,st:0});
   return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0,runS:0};
 }
-function rowStats(r,onlyDone){
+/* onlyDone: solo lo hecho. Si no, lo programado; con now, lo que se ve ahora en las casillas */
+function rowStats(r,onlyDone,now){
   const e=exOf(r.ex);if(!e)return null;
   const str=e.kind!=='dist';
   const o={g:e.group,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,runD:0,runT:0,runDT:0,runTT:0};
-  r.s.forEach(t=>{
-    if(onlyDone&&!t.done)return;
+  r.s.forEach(q=>{
+    if(onlyDone&&!q.done)return;
+    const t=onlyDone||now?q:planVals(q);
     if(!setValid(t,e))return;
     o.sets++;
     if(str){o.reps+=nz(t.reps);o.ton+=nz(t.kg)*nz(t.reps)}else{o.dist+=nz(t.dist);o.time+=nz(t.time);if(e.run){o.runD+=nz(t.dist);o.runT+=nz(t.time);if(nz(t.dist)>0&&nz(t.time)>0){o.runDT+=nz(t.dist);o.runTT+=nz(t.time)}}}

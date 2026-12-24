@@ -45,7 +45,9 @@ function defaultCfg(){
     defaultWeek:['Descanso','Descanso','Descanso','Descanso','Descanso','Descanso','Descanso'],
     mode:'planned',
     /* carrera: las zonas empiezan vacías a propósito, solo valen las que escribas tú */
-    run:{zones:{pace:[],hr:[]},tpl:[]}
+    run:{zones:{pace:[],hr:[]},tpl:[]},
+    /* al entrenar: los descansos también empiezan vacíos */
+    gym:{rest:'',son:true,vib:true,luz:false,esc:'rpe',ex:{}}
   };
 }
 
@@ -68,6 +70,8 @@ const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});
 const blankRow=id=>({ex:id,s:[blankSet()]});
 const setEmpty=t=>!has(t.kg)&&!has(t.reps)&&!has(t.rpe)&&!has(t.rir)&&!has(t.dist)&&!has(t.time)&&!t.done;
 const isBlank=r=>r.s.every(setEmpty);
+/* valores de una serie, sin el ✓ */
+const VAL=['kg','reps','rpe','rir','dist','time'];
 const setValid=(t,e)=>e&&e.kind==='dist'?(nz(t.dist)>0||nz(t.time)>0):nz(t.reps)>0;
 function fixWeek(w){let ch=false;w.days.forEach(d=>{if(!d.rows)return;d.rows.forEach(r=>{if(Array.isArray(r.s))return;ch=true;
   const n=Math.max(1,Math.round(nz(r.sets)));r.s=[];
@@ -91,10 +95,10 @@ const runsOf=d=>(d.ses||[]).filter(s=>s.k==='run');
 /* objetos con type y rows: el propio día para «g» y la sesión para un segundo gimnasio */
 const gymBox=(d,id)=>!id||id==='g'?d:(d.ses||[]).find(s=>s.id===id&&s.k==='gym');
 const gymsOf=d=>(d.type==='Descanso'?[]:[d]).concat((d.ses||[]).filter(s=>s.k==='gym'&&s.id!=='g'));
-/* deja la lista ordenada por momento; si solo queda el gimnasio sin hora, el día no necesita ses */
+/* deja la lista ordenada por momento; si solo queda el gimnasio, sin hora ni registro, el día no necesita ses */
 function setSes(d,l){
   l=l.map((s,i)=>[s,i]).sort((a,b)=>MOMR[a[0].mom]-MOMR[b[0].mom]||a[1]-b[1]).map(x=>x[0]);
-  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom))d.ses=l;else delete d.ses;
+  if(l.length&&!(l.length===1&&l[0].id==='g'&&!l[0].mom&&!l[0].real))d.ses=l;else delete d.ses;
 }
 const sesName=(d,s)=>s.k==='run'?RUNS[s.tipo][0]:s.id==='g'?d.type:s.type;
 const sesCol=(d,s)=>s.k==='run'?RCOL:tcol(s.id==='g'?d.type:s.type);

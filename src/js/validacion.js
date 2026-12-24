@@ -5,7 +5,7 @@
    Ojo: solo se conserva lo que se nombra aquí. Un campo nuevo que no se añada se pierde al guardar. */
 const ID_RE=/^[A-Za-z0-9_-]{1,40}$/,WK_RE=/^\d{4}-\d{2}-\d{2}$/;
 /* Versiones del modelo. Un documento sin «v» es de la versión 1. */
-const CFG_V=4,WEEK_V=2,COPY_V=2;
+const CFG_V=5,WEEK_V=3,COPY_V=3;
 const verOf=o=>o&&typeof o==='object'&&typeof o.v==='number'&&isFinite(o.v)?o.v:1;
 const sNum=v=>{if(v===''||v==null||typeof v==='boolean'||typeof v==='object')return '';const n=+v;return isFinite(n)?n:''};
 const cNum=(v,lo,hi,d)=>{const n=+v;return isFinite(n)&&v!==''&&v!=null?Math.min(hi,Math.max(lo,n)):d};
@@ -51,6 +51,27 @@ function sRunCfg(r){
   return {zones:{pace:sZones(z.pace,MAX.pace),hr:sZones(z.hr,MAX.hr)},tpl:tpl};
 }
 
+/* ---------- gimnasio ---------- */
+/* ajustes de un ejercicio para entrenar; null si no hay ninguno */
+function sGymEx(x){
+  if(!x||typeof x!=='object')return null;
+  const o={},r=Math.round(sPos(x.rest,3600)||0),p=sPos(x.paso,100),n=sText(x.nota,500);
+  if(r)o.rest=r;if(p!=='')o.paso=p;if(n.trim())o.nota=n;
+  return Object.keys(o).length?o:null;
+}
+function sGymCfg(g,have){ /* have: ejercicios que existen */
+  g=g&&typeof g==='object'?g:{};
+  const ex={},l=g.ex&&typeof g.ex==='object'?g.ex:{};
+  Object.keys(l).forEach(id=>{const x=have.has(id)&&id!=='__proto__'?sGymEx(l[id]):null;if(x)ex[id]=x});
+  return {rest:Math.round(sPos(g.rest,3600)||0)||'',son:g.son!==false,vib:g.vib!==false,luz:g.luz===true,esc:g.esc==='rir'?'rir':'rpe',ex:ex};
+}
+/* registro de una sesión de gimnasio: cuándo empezó (ms), duración (s) y RPE. La hora de inicio sola no es un registro */
+function sGymReal(r){
+  if(!r||typeof r!=='object')return null;
+  const o={ini:sPos(r.ini,9e15),time:sPos(r.time,MAX.time),rpe:sPos(r.rpe,MAX.rpe)};
+  return o.time===''&&o.rpe===''?null:o;
+}
+
 /* ---------- configuración ---------- */
 function sanitizeCfg(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.exercises))return null;
@@ -71,12 +92,15 @@ function sanitizeCfg(c){
   GROUPS.forEach(g=>{const v=c.landmarks&&c.landmarks[g];landmarks[g]=Array.isArray(v)&&v.length===3?v.map(x=>Math.round(cNum(x,0,999,0))):def.landmarks[g].slice()});
   const rts=Array.isArray(c.rts)&&c.rts.some(Array.isArray)?c.rts.filter(Array.isArray).slice(0,20).map(x=>[cNum(x[0],0,10,0),cNum(x[1],0,100,0)]):def.rts;
   const dw=Array.isArray(c.defaultWeek)&&c.defaultWeek.length===7?c.defaultWeek.map(t=>TYPES.indexOf(t)>-1?t:'Descanso'):def.defaultWeek;
-  return migrateCfg({v:verOf(c),exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned',run:sRunCfg(c.run)});
+  return migrateCfg({v:verOf(c),exercises:ex,routines:routines,landmarks:landmarks,rts:rts,defaultWeek:dw,mode:c.mode==='done'?'done':'planned',run:sRunCfg(c.run),gym:sGymCfg(c.gym,seen)});
 }
 /* Migraciones. Se hacen al leer y en memoria: abrir la app no escribe nada, y un documento pasa a la
    versión nueva cuando lo editas. Cada paso se puede repetir y da siempre el mismo resultado.
    Semana 1 → 2: no hay nada que convertir; day.ses y day.u solo aparecen al usarlos.
-   Configuración 3 → 4: run (zonas y plantillas de carrera) nace vacío en sRunCfg. */
+   Semana 2 → 3: tampoco; lo programado aparte (p), la nota, la superserie (ss) y el registro del gimnasio (real)
+   solo aparecen al usarlos.
+   Configuración 3 → 4: run (zonas y plantillas de carrera) nace vacío en sRunCfg.
+   Configuración 4 → 5: gym (descansos y ajustes para entrenar) nace sin descansos en sGymCfg. */
 function migrateCfg(c){
   c.exercises.forEach(e=>{
     if(e.load===undefined)e.load=e.kind==='dist'?/sled|farmers|sandbag/i.test(e.name):true;
@@ -88,12 +112,20 @@ function migrateCfg(c){
 }
 
 /* ---------- semanas ---------- */
-const sSet=t=>{t=t&&typeof t==='object'?t:{};return {kg:sNum(t.kg),reps:sNum(t.reps),rpe:sNum(t.rpe),rir:sNum(t.rir),dist:sNum(t.dist),time:sNum(t.time),done:!!t.done}};
-const sRows=l=>!Array.isArray(l)?null:l.filter(r=>r&&typeof r==='object'&&typeof r.ex==='string'&&ID_RE.test(r.ex)).slice(0,80).map(r=>{
+function sSet(t){
+  t=t&&typeof t==='object'?t:{};
+  const o={kg:sNum(t.kg),reps:sNum(t.reps),rpe:sNum(t.rpe),rir:sNum(t.rir),dist:sNum(t.dist),time:sNum(t.time),done:!!t.done};
+  if(t.p===null)o.p=null; /* no estaba programada */
+  else if(t.p&&typeof t.p==='object'&&!Array.isArray(t.p)){const p={};VAL.forEach(k=>{const n=sNum(t.p[k]);if(n!=='')p[k]=n});o.p=Object.keys(p).length?p:null}
+  return o;
+}
+const sRows=l=>!Array.isArray(l)?null:fixSS(l.filter(r=>r&&typeof r==='object'&&typeof r.ex==='string'&&ID_RE.test(r.ex)).slice(0,80).map(r=>{
   const x={ex:r.ex};
   if(Array.isArray(r.s))x.s=r.s.slice(0,60).map(sSet);
   else{['sets','kg','reps','rpe','rir','dist','time'].forEach(k=>{if(r[k]!==undefined)x[k]=sNum(r[k])});if(r.done!==undefined)x.done=!!r.done}
-  return x});
+  const n=sText(r.nota,1000),g=Math.round(cNum(r.ss,0,99,0));
+  if(n.trim())x.nota=n;if(g)x.ss=g;
+  return x}));
 function sSes(l,main){
   const seen=new Set(),out=[];
   (Array.isArray(l)?l:[]).slice(0,20).forEach(s=>{
@@ -104,6 +136,7 @@ function sSes(l,main){
     if(s.k==='run'&&id!=='g')o={id:id,k:'run',mom:mom,tipo:sTipo(s.tipo),nom:sName(s.nom,60),rpe:sPos(s.rpe,MAX.rpe),plan:sPlan(s.plan),real:sReal(s.real)};
     else if(s.k==='gym'&&id==='g')o=main?{id:'g',k:'gym',mom:mom}:null;
     else if(s.k==='gym'&&TRAIN.indexOf(s.type)>-1)o={id:id,k:'gym',mom:mom,type:s.type,rows:sRows(s.rows)};
+    if(o&&o.k==='gym'){const q=sGymReal(s.real);if(q)o.real=q}
     if(o){seen.add(id);out.push(o)}
   });
   if(main&&out.length&&!seen.has('g'))out.unshift({id:'g',k:'gym',mom:''});
@@ -123,6 +156,6 @@ function sanitizeWeek(w){
 }
 function sanitizeWeeks(ws){const o={};if(ws&&typeof ws==='object')Object.keys(ws).forEach(k=>{if(!WK_RE.test(k))return;const w=sanitizeWeek(ws[k]);if(w)o[k]=w});return o}
 const rowsData=l=>Array.isArray(l)&&l.some(r=>Array.isArray(r.s)&&!isBlank(r));
-const dayHasData=d=>rowsData(d.rows)||(d.ses||[]).some(s=>s.k==='run'||rowsData(s.rows));
+const dayHasData=d=>rowsData(d.rows)||(d.ses||[]).some(s=>s.k==='run'||!!s.real||rowsData(s.rows));
 const weekHasData=w=>!!w&&Array.isArray(w.days)&&w.days.some(dayHasData);
 

@@ -36,6 +36,26 @@ export function datosAntiguos(ref, {semanas = 7, semilla = 5} = {}) {
   const primera = Object.keys(weeks)[0]; weeks[primera].days[1] = {type: 'Pierna', rows: [{ex: 'e4', sets: 3, kg: 120, reps: 5, rpe: 8, rir: '', done: true}]};
   return {cfg, weeks};
 }
+/* los mismos datos después de usar la fase 1: los escribe su propio código. Devuelve el texto de cada documento */
+export function datosFase1(F, ref, op) {
+  const d = datosAntiguos(ref, op), ks = Object.keys(d.weeks);
+  F.state.cfg = F.sanitizeCfg(d.cfg); F.state.weeks = F.sanitizeWeeks(d.weeks); F.store.booted = true; F.store.base = {};
+  F.state.cfg.run = {zones: {pace: [{n: 'Z2', a: 330, b: 360}], hr: [{n: 'Z2', a: 140, b: 152}]}, tpl: [{id: 'p1', nom: '8 × 400 m', tipo: 'intervalos', rpe: 7, plan: CASO().plan}]};
+  ks.forEach((k, n) => {
+    const c = F.addRun(k, 0, {...CASO(), real: n < ks.length - 1 ? {dist: 7550, time: 2400, hr: 160, rpe: 7.5, nota: 'Viento\ny lluvia'} : null}); F.setMom(k, 0, c, 'pm'); F.setMom(k, 0, 'g', 'am');
+    F.addRun(k, 2, {...CASO(), tipo: 'larga', nom: 'Tirada', plan: [{t: 'con', p: {by: 'dist', val: 15000, ob: 'hr', a: 140, b: 150, est: 345}}]});
+    F.addGym(k, 1, 'Brazo'); const g = F.getWeek(k).days[1].ses.find(s => s.type === 'Brazo');
+    F.mutDay(k, 1, x => { x.rows = [{ex: 'e8', s: [{kg: 14 + n, reps: 10, rpe: 8, rir: '', dist: '', time: '', done: n < ks.length - 1}]}]; }, g.id);
+  });
+  const docs = {cfg: F.docText('cfg')}; ks.forEach(k => { docs[k] = F.docText(k); }); return docs;
+}
+/* gimnasio con valores elegidos: la semana pasada, hecha, y la actual, programada. Miércoles, Torso; viernes, Hyrox */
+export function datosGimnasio(ref) {
+  const s = (n, o, done) => Array.from({length: n}, () => ({kg: '', reps: '', rpe: '', rir: '', dist: '', time: '', ...o, done}));
+  const semana = hecha => ({days: Array.from({length: 7}, (_, i) => i === 2 ? {type: 'Torso', rows: [{ex: 'e15', s: s(3, {kg: 80, reps: 6, rpe: hecha ? 8 : ''}, hecha)}, {ex: 'e16', s: s(2, {kg: 70, reps: 8}, hecha)}, {ex: 'e17', s: s(2, {kg: 10, reps: 6}, hecha)}, {ex: 'e18', s: s(2, {kg: 50, reps: 8}, hecha)}]}
+    : i === 4 ? {type: 'Hyrox', rows: [{ex: 'e2', s: s(2, {dist: 1000, time: hecha ? 240 : ''}, hecha)}, {ex: 'e23', s: s(1, {dist: 50, kg: 100, time: hecha ? 65 : ''}, hecha)}]} : {type: 'Descanso', rows: null})});
+  return {cfg: JSON.parse(JSON.stringify(ref.defaultCfg())), weeks: {[suma(LUNES, -7)]: semana(true), [LUNES]: semana(false)}};
+}
 /* caso de prueba de la carrera: 2 km + 8 × 400 m con 7 recuperaciones de 200 m + 1 km */
 const paso = (val, a) => ({by: 'dist', val, ob: 'pace', a, b: '', est: ''});
 export const CASO = () => ({k: 'run', mom: 'pm', tipo: 'intervalos', nom: '', rpe: 7, real: null,

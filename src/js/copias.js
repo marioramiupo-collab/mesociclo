@@ -71,9 +71,10 @@ function fillCopies(){
 function getCopy(i){const b=(store.bkl||[])[i];if(b)saveFile('mesociclo-copia-previa-'+iso(new Date(b.f))+'.json',copyText(b),'application/json').then(r=>toast(r?'Copia descargada':'No se pudo descargar'))}
 
 /* ============================ sesiones borradas por una versión antigua ============================ */
-/* Una página antigua que siga abierta en otro dispositivo guarda la semana sin las sesiones nuevas (y los ajustes
-   sin zonas ni plantillas), porque no las conoce. La última lista vista queda apuntada aquí, y si llega un documento
-   en formato antiguo que las ha perdido, se vuelven a poner. */
+/* Una página antigua que siga abierta en otro dispositivo guarda la semana sin lo que no conoce: las sesiones, lo
+   programado aparte, las notas, las superseries y el registro del gimnasio; y los ajustes, sin zonas, plantillas ni
+   descansos. Lo último visto queda apuntado aquí y, si llega un documento en formato antiguo que lo ha perdido, se
+   vuelve a poner. En cada semana, «k» lleva las sesiones y «k.x», lo de los ejercicios del gimnasio principal. */
 const shKey=k=>'mesociclo.ses.'+store.uid+'.'+k;
 function saveShadow(k,l){ // l: sesiones por día, o la configuración de carrera; null si no hay nada que apuntar
   try{const t=l&&JSON.stringify(l),K=shKey(k);if(!t)localStorage.removeItem(K);else if(localStorage.getItem(K)!==t)localStorage.setItem(K,t)}catch(e){}
@@ -81,13 +82,40 @@ function saveShadow(k,l){ // l: sesiones por día, o la configuración de carrer
 function readShadow(k){try{return JSON.parse(localStorage.getItem(shKey(k))||'null')}catch(e){return null}}
 const shWeek=w=>w.days.some(d=>d.ses)?w.days.map(d=>d.ses||0):null;
 const shRun=r=>r.zones.pace.length||r.zones.hr.length||r.tpl.length?r:null;
-/* devuelve en cuántos días se han vuelto a poner sesiones */
-function reattach(k,w){
-  const l=readShadow(k);let n=0;
-  if(Array.isArray(l))w.days.forEach((d,i)=>{if(Array.isArray(l[i])){setSes(d,sSes(l[i],d.type!=='Descanso'));if(d.ses)n++}});
+const shGym=g=>JSON.stringify(g)!==JSON.stringify(defaultCfg().gym)?g:null;
+/* por ejercicio: [id, nota, superserie, lo programado de cada serie (0 = igual que lo hecho, 1 = sin programar)] */
+const rowX=r=>!!(r.nota||r.ss||r.s.some(t=>t.p!==undefined));
+const shRow=r=>rowX(r)?[r.ex,r.nota||'',r.ss||0,r.s.map(t=>t.p===undefined?0:t.p||1)]:[r.ex];
+const shRows=w=>w.days.some(d=>d.rows&&d.rows.some(rowX))?w.days.map(d=>d.rows&&d.rows.some(rowX)?d.rows.map(shRow):0):null;
+function shadow(kind){
+  if(kind==='cfg'){saveShadow('cfg',shRun(state.cfg.run));saveShadow('gym',shGym(state.cfg.gym));return}
+  const w=state.weeks[kind];saveShadow(kind,shWeek(w));saveShadow(kind+'.x',shRows(w));
+}
+/* vuelve a poner en unos ejercicios lo que les falta; se emparejan por ejercicio y orden de aparición */
+function graft(rows,l){
+  const by=new Map();l.forEach(a=>{if(Array.isArray(a)){if(!by.has(a[0]))by.set(a[0],[]);by.get(a[0]).push(a)}});
+  rows.forEach(r=>{const a=(by.get(r.ex)||[]).shift();if(!a||a.length<4)return;
+    if(!r.nota&&a[1])r.nota=a[1];if(!r.ss&&a[2])r.ss=a[2];
+    if(Array.isArray(a[3]))a[3].forEach((p,j)=>{const t=r.s[j];if(p&&t&&t.p===undefined)t.p=p===1?null:p})});
+  return sRows(rows);
+}
+/* Completa una semana en formato antiguo con lo que había antes. l: sesiones de cada día; x: lo de sus ejercicios.
+   v: versión en la que está escrita. La 1 pierde las sesiones enteras; en la 2 están, y solo se completa lo del gimnasio.
+   Devuelve en cuántos días se ha recuperado algo. */
+function regain(w,v,l,x){
+  let n=0;
+  w.days.forEach((d,i)=>{
+    const a=dayTxt(d),old=Array.isArray(l)&&Array.isArray(l[i])?sSes(l[i],d.type!=='Descanso'):[];
+    if(old.length)setSes(d,v<2?old:sesOf(d).map(s=>{
+      const o=s.k==='gym'?old.find(q=>q.id===s.id&&q.k==='gym'):null;if(!o)return s;
+      if(o.real&&!s.real)s.real=o.real;if(o.rows&&s.rows)s.rows=graft(s.rows,o.rows.map(shRow));return s}));
+    if(d.rows&&Array.isArray(x)&&Array.isArray(x[i]))d.rows=graft(d.rows,x[i]);
+    if(dayTxt(d)!==a)n++;
+  });
   return n;
 }
-function backToast(){toast('He recuperado datos de carrera que una versión antigua de la app había borrado. Recárgala en tus otros dispositivos.')}
+const reattach=(k,w,v)=>regain(w,v,readShadow(k),readShadow(k+'.x'));
+function backToast(){toast('He recuperado datos que una versión antigua de la app había borrado. Recárgala en tus otros dispositivos.')}
 
 /* ============================ borrador del editor de carrera ============================ */
 /* Si cambias de app a medias y el móvil cierra la página, al volver sigues donde estabas. */
@@ -116,6 +144,7 @@ function restoreDraft(){
 
 /* al cerrar sesión no queda nada de la cuenta en el dispositivo */
 function clearDevice(){
+  clearTimeout(trT);T.ses=T.rest=null;T.open=false;saveTr();
   try{Object.keys(localStorage).forEach(k=>{if(k.indexOf('mesociclo.ses.'+store.uid+'.')===0)localStorage.removeItem(k)})}catch(e){}
   dropDraft();
   return bkList().then(bkDrop).catch(()=>{});

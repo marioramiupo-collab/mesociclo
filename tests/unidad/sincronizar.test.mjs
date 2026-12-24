@@ -44,13 +44,13 @@ test('un documento antiguo que no esté en ninguna copia previa detiene la escri
 test('sin copia posible no se escribe, salvo que se cierre la página', () => {
   const {A, envios} = pagina(), d = datosAntiguos(cargarReferencia()); A.readWeek(LUNES, JSON.stringify(d.weeks[LUNES])); poner(A, 'x');
   A.flush(LUNES); assert.equal(envios.length, 0); assert.equal(A.store.dirty[LUNES], true);
-  A.flush(LUNES, true); assert.equal(envios.length, 1); assert.equal(JSON.parse(envios[0][1]).v, 2);
+  A.flush(LUNES, true); assert.equal(envios.length, 1); assert.equal(JSON.parse(envios[0][1]).v, 3);
 });
 test('una semana que no se puede leer no se sobrescribe', () => {
   const {A, envios} = pagina({[LUNES]: '{"days":[1,2]}'}); assert.equal(A.store.bad[LUNES], true); poner(A, 'x'); A.store.safe = true; A.flush(LUNES); A.flush(LUNES, true); assert.equal(envios.length, 0);
 });
 test('con datos de una versión más nueva no se escribe nada', () => {
-  const {A, envios} = pagina(); poner(A, 'x'); A.readCfg(JSON.stringify({...A.defaultCfg(), v: 5})); assert.equal(A.store.newer, true); A.flush(LUNES); A.flush('cfg', true); assert.equal(envios.length, 0);
+  const {A, envios} = pagina(); poner(A, 'x'); A.readCfg(JSON.stringify({...A.defaultCfg(), v: 6})); assert.equal(A.store.newer, true); A.flush(LUNES); A.flush('cfg', true); assert.equal(envios.length, 0);
 });
 test('las recuperaciones que se cuentan, en palabras', () => {
   const A = cargarNueva(), t = (n, rf) => A.recNote({n, rf});

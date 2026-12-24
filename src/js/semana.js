@@ -26,7 +26,12 @@ function zoneBars(a){
 function prevLine(exId,date){
   const h=history(exId).find(x=>x.date<date);
   if(!h)return '';
-  return '<div class="prev">Anterior ('+fShort(h.date)+'): '+esc(fmtSet(h.r,exOf(exId)))+'</div>';
+  return '<div class="prev">Anterior ('+fShort(h.date)+'): '+esc(fmtSet(h.r,exOf(exId)))+(h.r.nota?'<br>Nota: '+esc(h.r.nota):'')+'</div>';
+}
+/* bajo el nombre: notas y lo programado, si lo hecho es distinto */
+function rowLines(r,e){
+  const n=gymEx(r.ex).nota,x=r.s.filter(t=>t.p===null&&setValid(t,e)).length,l=(a,b)=>'<div class="prev"><b>'+a+'</b> '+esc(b)+'</div>';
+  return (n?l('Nota fija:',n):'')+(r.nota?l('Nota:',r.nota):'')+(planDiff(r)?l('Programado:',setsTxt(planRow(r).s,e)+(x?' · y '+x+' sin programar':'')):'');
 }
 function inp(f,i,j,v,ph){return '<input data-f="'+f+'" data-i="'+i+'" data-j="'+j+'" inputmode="'+(f==='time'?'text':'decimal')+'" autocomplete="off" value="'+esc(f==='time'?fTime(v):fIn(v))+'" placeholder="'+(ph||'–')+'" aria-label="'+f+' serie '+(j+1)+'">'}
 function rowCard(r,i,date){
@@ -39,13 +44,15 @@ function rowCard(r,i,date){
     +cols.map(c=>inp(c[0],i,j,t[c[0]])).join('')
     +'<button class="chk" data-act="sdone" data-i="'+i+'" data-j="'+j+'" aria-pressed="'+(!!t.done)+'" aria-label="Serie hecha">'+ic('chk')+'</button></div>').join('');
   return '<div class="card ex'+(all?' done':'')+'" data-i="'+i+'">'
-    +'<div class="exh"><div class="nm">'+esc(e?e.name:'(ejercicio eliminado)')+(e?'<div class="gt"><i class="dot" style="--c:'+gcol(e.group)+'"></i>'+esc(e.group)+(dist?' · distancia/tiempo':'')+'</div>':'')+'</div>'
+    +'<div class="exh"><div class="nm">'+esc(e?e.name:'(ejercicio eliminado)')+(e?'<div class="gt"><i class="dot" style="--c:'+gcol(e.group)+'"></i>'+esc(e.group)+(dist?' · distancia/tiempo':'')+(restOf(r.ex)?' · descanso '+fDur(restOf(r.ex)):'')+'</div>':'')+'</div>'
     +'<button class="chk" data-act="done" data-i="'+i+'" aria-pressed="'+all+'" aria-label="Marcar todas las series como hechas">'+ic('chk')+'</button>'
     +'<button class="ib" data-act="rowmenu" data-i="'+i+'" aria-label="Más opciones">'+ic('dots')+'</button></div>'
-    +(e?prevLine(r.ex,date):'')
+    +(e?prevLine(r.ex,date):'')+rowLines(r,e)
     +head+sets
     +'<button class="sm" style="width:100%;margin-top:4px" data-act="addset" data-i="'+i+'">+ Añadir serie</button></div>';
 }
+/* los ejercicios de una superserie van juntos dentro de un marco */
+const rowCards=(rows,date)=>blocksOf(rows).map(b=>{const h=b.map(i=>rowCard(rows[i],i,date)).join('');return b.length<2?h:'<div class="ssg"><div class="trx">'+ic('link')+ssName(rows[b[0]])+'</div>'+h+'</div>'}).join('');
 /* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una (con su letra, si cabe) */
 function dayStrip(d){
   const l=sesOf(d);
@@ -60,7 +67,7 @@ function runStrip(a){
     +(a.runD>a.runS?'<div class="note">Incluye '+f1((a.runD-a.runS)/1000)+' km de ejercicios marcados como carrera.</div>':'')
     +(a.runMiss?'<div class="note">'+(a.runMiss===1?'A 1 carrera le falta':'A '+a.runMiss+' carreras les falta')+' distancia, tiempo o ritmo: el total solo suma lo que se sabe.</div>':'');
 }
-const daySes=d=>'<div class="sesr" role="group" aria-label="Sesiones del día">'+sesOf(d).map(s=>'<button class="sesb" style="--tc:'+sesCol(d,s)+'" data-act="ses" data-v="'+esc(s.id)+'" aria-pressed="'+(curSes(d).id===s.id)+'"><small>'+(s.mom?MOM[s.mom]:s.k==='run'?'Carrera':'Gimnasio')+'</small>'+esc(sesName(d,s))+(s.k==='run'&&s.real?ic('chk'):'')+'</button>').join('')
+const daySes=d=>'<div class="sesr" role="group" aria-label="Sesiones del día">'+sesOf(d).map(s=>'<button class="sesb" style="--tc:'+sesCol(d,s)+'" data-act="ses" data-v="'+esc(s.id)+'" aria-pressed="'+(curSes(d).id===s.id)+'"><small>'+(s.mom?MOM[s.mom]:s.k==='run'?'Carrera':'Gimnasio')+'</small>'+esc(sesName(d,s))+(s.real&&!isLive(ui.wk,ui.di,s.id)?ic('chk'):'')+'</button>').join('')
   +'<button class="sesb add" data-act="addses" aria-label="Añadir sesión">'+ic('plus')+'</button></div>';
 function viewSemana(){
   const wk=ui.wk,w=getWeek(wk),di=ui.di,d=w.days[di],a=aggWeek(wk),today=iso(new Date()),S=curSes(d);
@@ -78,9 +85,9 @@ function viewSemana(){
   }else{
     const g=gymBox(d,S.id),rows=dayRows(g),date=addDays(wk,di);
     head='<button class="typebtn" style="--tc:'+tcol(g.type)+'" data-act="typeSheet">'+DOWN[di]+' · '+esc(g.type)+ic('dn')+'</button><div class="dstats" id="dstats">'+dayStats(g)+'</div><button class="ib" data-act="daymenu" aria-label="Opciones del día">'+ic('dots')+'</button>';
-    body=rows.map((r,i)=>rowCard(r,i,date)).join('')
+    body=trainBtn(S,date)+rowCards(rows,date)
       +(rows.length?'':'<div class="card empty"><b>Sin ejercicios</b>Añade ejercicios o edita la rutina de '+esc(g.type)+' en Biblioteca.</div>')
-      +'<div class="addrow"><button class="btn alt" style="flex:1" data-act="addEx">'+ic('plus')+'Añadir ejercicio</button></div>'+more;
+      +'<div class="addrow"><button class="btn alt" style="flex:1" data-act="addEx">'+ic('plus')+'Añadir ejercicio</button></div>'+gymCard(S,g)+more;
   }
   return '<div class="card wsum" id="wsum">'+sumStrip(a)+'</div><div id="rsum">'+runStrip(a)+'</div>'
     +'<div class="days">'+pills+'</div>'
@@ -92,7 +99,7 @@ function viewSemana(){
 }
 function dayStats(d){
   if(d.type==='Descanso')return '';
-  let s=0,t=0,done=0,tot=0;dayRows(d).forEach(r=>{const x=rowStats(r);tot++;if(r.s.length&&r.s.every(q=>q.done))done++;if(x){s+=x.sets;t+=x.ton}});
+  let s=0,t=0,done=0,tot=0;dayRows(d).forEach(r=>{const x=rowStats(r,false,1);tot++;if(r.s.length&&r.s.every(q=>q.done))done++;if(x){s+=x.sets;t+=x.ton}});
   return f0(s)+' series · '+f0(t)+' kg · '+done+'/'+tot+' hechos';
 }
 function refreshLive(){
@@ -102,5 +109,6 @@ function refreshLive(){
   const rs=$('#rsum');if(rs)rs.innerHTML=runStrip(a);
   const z=$('#zbars');if(z)z.innerHTML=zoneBars(a);
   const day=w.days[ui.di],S=curSes(day),d=$('#dstats'),ds=$('#dses');if(ds)ds.innerHTML=daySes(day);if(d&&S&&S.k==='gym')d.innerHTML=dayStats(gymBox(day,S.id));
+  if(S&&S.k==='gym')paintReal(S,gymBox(day,S.id));
 }
 

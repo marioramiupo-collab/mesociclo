@@ -61,7 +61,7 @@ function fbWrite(kind){
   const ref=kind==='cfg'?store.appRef:store.weeksRef.doc(kind),j=docText(kind);
   store.raw[kind]=j;store.old[kind]=false;
   store.sent[kind]=(store.sent[kind]||[]).slice(-4).concat(j);
-  saveShadow(kind,kind==='cfg'?shRun(state.cfg.run):shWeek(state.weeks[kind]));
+  shadow(kind);
   let p;try{p=ref.set({j:j,updated:Date.now()})}catch(e){p=Promise.reject(e)}
   p.catch(e=>{
     if(e&&e.code==='permission-denied'){fbDenied();return}
@@ -122,7 +122,7 @@ const AUTH_MSG={
   'auth/internal-error':'Google no respondió bien. Vuelve a intentarlo en unos segundos.'
 };
 function isStandalone(){try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}}
-function bareScreen(html){$('#top').innerHTML='';$('#tabs .tabs-in').innerHTML='';$('#main').innerHTML=html}
+function bareScreen(html){blankTrain();$('#top').innerHTML='';$('#tabs .tabs-in').innerHTML='';$('#main').innerHTML=html}
 function fbLogin(msg){
   bareScreen('<div class="loading" style="padding:70px 8px"><b>Mesociclo</b>Tus entrenamientos, privados en tu cuenta de Google.'
     +'<div style="margin-top:24px"><button class="btn block" id="fbgo">Entrar con Google</button></div>'
@@ -237,22 +237,23 @@ function readCfg(j){
   if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
   gotDoc('cfg',j,verOf(o)<CFG_V);
   if(store.dirty.cfg)return;
-  const lost=o.run?null:readShadow('cfg');
+  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym');
   if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
+  if(o.gym)saveShadow('gym',shGym(c.gym));else if(lostG)c.gym=sGymCfg(lostG,new Set(c.exercises.map(e=>e.id)));
   if(JSON.stringify(c)!==JSON.stringify(state.cfg)){state.cfg=c;state.ver++;softRender()}
-  if(lost){markDirty('cfg');backToast()}
+  if(lost||lostG){markDirty('cfg');backToast()}
 }
 /* devuelve si hay que volver a pintar */
 function readWeek(k,j){
   if(skip(k,j))return false;
-  const o=parseDoc(j);
-  if(verOf(o)>WEEK_V){tooNew();return false}
-  gotDoc(k,j,verOf(o)<WEEK_V);
+  const o=parseDoc(j),v=verOf(o);
+  if(v>WEEK_V){tooNew();return false}
+  gotDoc(k,j,v<WEEK_V);
   if(store.dirty[k])return false;
   const w=sanitizeWeek(o);store.bad[k]=!w;if(!w)return false;
   setBase(k,w);
-  const back=store.old[k]?reattach(k,w):0;
-  if(!store.old[k])saveShadow(k,shWeek(w));
+  const back=v<WEEK_V?reattach(k,w,v):0;
+  if(v>1){saveShadow(k,shWeek(w));saveShadow(k+'.x',shRows(w))}
   const ch=JSON.stringify(w)!==JSON.stringify(state.weeks[k]);
   if(ch){state.weeks[k]=w;state.ver++}
   if(back){markDirty(k);backToast()}
@@ -317,6 +318,7 @@ function mergeLocal(L){
   if(same(c.rts,def.rts))c.rts=L.cfg.rts;
   if(same(c.defaultWeek,def.defaultWeek))c.defaultWeek=L.cfg.defaultWeek;
   if(same(c.run,def.run))c.run=L.cfg.run;
+  if(same(c.gym,def.gym))c.gym=L.cfg.gym;
   markDirty('cfg');
   let add=0,kept=0;
   Object.keys(L.weeks).forEach(k=>{const lw=L.weeks[k];if(!weekHasData(lw))return;

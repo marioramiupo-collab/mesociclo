@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cargarNueva, cargarReferencia} from '../cargar.mjs';
-import {datosAntiguos, CASO, LUNES, azar} from '../datos.mjs';
+import {cargarNueva, cargarReferencia, cargarFase1} from '../cargar.mjs';
+import {datosAntiguos, datosFase1, CASO, LUNES, azar} from '../datos.mjs';
 
 const copia = o => JSON.parse(JSON.stringify(o));
 const texto = o => JSON.stringify(o);
@@ -14,6 +14,15 @@ function pareja(op) {
   return {R, N, d};
 }
 
+/* la versión de la fase 1 y la nueva, con lo que guardó la fase 1 */
+function parejaFase1(op) {
+  const F = cargarFase1(), N = cargarNueva(), docs = datosFase1(cargarFase1(), cargarReferencia(), op);
+  for (const A of [F, N]) { A.state.cfg = A.sanitizeCfg(JSON.parse(docs.cfg)); A.state.weeks = {}; Object.keys(docs).forEach(k => { if (k !== 'cfg') A.state.weeks[k] = A.sanitizeWeek(JSON.parse(docs[k])); }); A.store.booted = true; A.ui.wk = LUNES; }
+  return {F, N, docs};
+}
+/* ajustes de la fase 2 que nacen al leer una configuración antigua: ningún descanso puesto */
+const GYM0 = {rest: '', son: true, vib: true, luz: false, esc: 'rpe', ex: {}};
+
 test('las semanas antiguas se leen exactamente igual que en la versión de referencia', () => {
   for (let semilla = 1; semilla <= 25; semilla++) {
     const {R, N, d} = pareja({semilla, semanas: 8});
@@ -21,15 +30,22 @@ test('las semanas antiguas se leen exactamente igual que en la versión de refer
     for (const k of Object.keys(d.weeks)) assert.equal(N.sanitizeWeek(d.weeks[k]).days.some(x => x.ses || x.u), false);
   }
 });
-test('la configuración antigua conserva todo y solo gana el apartado de carrera, vacío', () => {
+test('las semanas de la fase 1 se leen exactamente igual que en la fase 1', () => {
+  for (let semilla = 1; semilla <= 12; semilla++) {
+    const {F, N, docs} = parejaFase1({semilla, semanas: 6}); assert.equal(texto(N.state.weeks), texto(F.state.weeks));
+    assert.equal(JSON.parse(docs[LUNES]).v, 2); assert.ok(F.runsOf(N.state.weeks[LUNES].days[0]).length, 'los datos de prueba llevan carreras');
+    const {gym, v, ...resto} = N.state.cfg, {v: v0, ...antes} = F.state.cfg; assert.equal(texto(resto), texto(antes)); assert.deepEqual([v0, v], [4, 5]); assert.deepEqual(gym, GYM0);
+  }
+});
+test('la configuración antigua conserva todo y solo gana los apartados de carrera y gimnasio, vacíos', () => {
   const {R, N} = pareja();
-  const {run, v, ...resto} = N.state.cfg, {v: v0, ...antes} = R.state.cfg;
-  assert.equal(texto(resto), texto(antes)); assert.equal(v0, 3); assert.equal(v, 4); assert.deepEqual(run, {zones: {pace: [], hr: []}, tpl: []});
+  const {run, gym, v, ...resto} = N.state.cfg, {v: v0, ...antes} = R.state.cfg;
+  assert.equal(texto(resto), texto(antes)); assert.equal(v0, 3); assert.equal(v, 5); assert.deepEqual(run, {zones: {pace: [], hr: []}, tpl: []}); assert.deepEqual(gym, GYM0);
   /* configuraciones de versiones 1 y 2, con y sin campos que entonces no existían */
   for (const ver of [undefined, 1, 2, 3]) {
     const c = copia(R.state.cfg); if (ver === undefined) delete c.v; else c.v = ver;
     c.defaultWeek = ['Pierna', 'Brazo', 'Descanso', 'Torso', 'Full Body', 'Descanso', 'Descanso']; c.exercises.forEach(e => { delete e.load; delete e.run; });
-    const r = R.sanitizeCfg(copia(c)); R.migrate(r); const n = N.sanitizeCfg(copia(c)); delete n.run; delete n.v; delete r.v;
+    const r = R.sanitizeCfg(copia(c)); R.migrate(r); const n = N.sanitizeCfg(copia(c)); delete n.run; delete n.gym; delete n.v; delete r.v;
     assert.equal(texto(sorted(n)), texto(sorted(r)), 'versión ' + ver);
   }
 });
@@ -54,11 +70,26 @@ test('volumen, historial, medias y textos coinciden con la versión de referenci
   }
 });
 const sinCarrera = a => { const {runN, runMiss, runS, ...b} = a; return b; };
+test('con datos de la fase 1, los totales de gimnasio y carrera no cambian', () => {
+  for (const semilla of [4, 11]) {
+    const {F, N} = parejaFase1({semilla, semanas: 7});
+    for (const done of [false, true]) for (const k of Object.keys(F.state.weeks)) assert.equal(texto(N.aggW(k, done)), texto(F.aggW(k, done)));
+    for (const e of F.state.cfg.exercises) { assert.equal(texto(N.history(e.id)), texto(F.history(e.id))); assert.equal(N.usageOf(e.id), F.usageOf(e.id)); }
+    for (const m of ['2026-11', '2026-12']) assert.equal(texto(N.monthAgg(m)), texto(F.monthAgg(m)));
+    assert.equal(N.strengthSection(), F.strengthSection(), 'el 1RM actual no cambia');
+  }
+});
 
 /* Diferencias a propósito entre las pantallas de antes y las de ahora cuando solo hay datos antiguos.
    Todo lo demás tiene que ser idéntico, carácter a carácter. */
+function sinFase2(h) {
+  h = h.replace(/<button class="btn block go" data-act="train">.*?<\/button>/g, '');                      // «Entrenar ahora», solo hoy
+  h = h.replace(/<div class="sec">Realizado<\/div><div class="card run"><div class="rg">.*?<div id="gini"><\/div><div id="gcmp"><\/div><\/div>/g, ''); // duración y RPE de la sesión, vacíos
+  return h.replace(/<div class="sec">Al entrenar<\/div>.*?(?=<div class="sec">Zonas de carrera)/s, '');  // apartado nuevo de Ajustes
+}
 function comoAntes(h) {
   const quita = (t, x) => t.split(x).join('');
+  h = sinFase2(h);
   h = h.replace(/value="(-?\d+),(\d+)"/g, 'value="$1.$2"');                                             // las casillas usan coma decimal
   h = quita(h, '<div id="rsum"></div>');
   h = h.replace(/<button class="btn alt block" style="margin-top:8px" data-act="addses">.*?Añadir sesión<\/button>/g, '');  // botón nuevo
@@ -81,6 +112,19 @@ test('las pantallas muestran los datos antiguos igual que antes', () => {
   for (const t of ['cat', 'rut', 'aju']) ver('viewBiblioteca', A => { A.ui.exTab = t; });
   assert.equal(n, 7 * 8 + 6 + 8 + 9 + 3);
 });
+test('las pantallas muestran los datos de la fase 1 igual que en la fase 1', () => {
+  const {F, N} = parejaFase1({semanas: 6});
+  let n = 0; const ver = (f, prep) => { for (const A of [F, N]) prep && prep(A); assert.equal(sinFase2(N[f]()), F[f]()); n++; };
+  for (const mode of ['planned', 'done']) {
+    for (const A of [F, N]) { A.state.cfg.mode = mode; A.state.ver++; }
+    for (const k of Object.keys(F.state.weeks)) for (let di = 0; di < 7; di++) for (const s of F.sesOf(F.state.weeks[k].days[di]).map(x => x.id).concat(null)) ver('viewSemana', A => { A.ui.wk = k; A.ui.di = di; A.ui.sid = s; });
+    for (const m of ['2026-11', '2026-12']) ver('viewPlan', A => { A.ui.month = m; });
+    for (const metric of ['ton', 'reps', 'sets', 'st']) ver('viewProgreso', A => { A.ui.prog.metric = metric; });
+    for (const rm of ['dist', 'time', 'pace']) ver('viewProgresiones', A => { A.ui.prg.open = {run: true, vol: true}; A.ui.prg.rm = rm; });
+    for (const t of ['cat', 'rut', 'car', 'aju']) ver('viewBiblioteca', A => { A.ui.exTab = t; });
+  }
+  assert.ok(n > 120, 'pantallas comparadas: ' + n);
+});
 test('contando «solo hecho» también coincide', () => {
   const {R, N} = pareja({semanas: 5, semilla: 3});
   for (const A of [R, N]) { A.state.cfg.mode = 'done'; A.state.ver++; A.ui.di = 1; A.ui.month = '2026-12'; }
@@ -100,7 +144,7 @@ test('al guardar una semana solo se anota la hora en los días que han cambiado'
   N.readCfg(JSON.stringify(d.cfg)); N.readWeek(LUNES, JSON.stringify(d.weeks[LUNES]));
   N.addRun(LUNES, 3, CASO());
   const g = JSON.parse(N.docText(LUNES));
-  assert.equal(g.v, 2); assert.deepEqual(g.days.map(x => !!x.u), [false, false, false, true, false, false, false]);
+  assert.equal(g.v, 3); assert.deepEqual(g.days.map(x => !!x.u), [false, false, false, true, false, false, false]);
   /* lo demás queda como estaba */
   g.days.forEach((x, i) => { assert.equal(texto(x.rows), texto(N.sanitizeWeek(d.weeks[LUNES]).days[i].rows)); });
   const otra = N.docText(LUNES); assert.equal(otra, texto(g), 'guardar otra vez sin cambios no toca la hora');
@@ -109,10 +153,11 @@ test('al guardar una semana solo se anota la hora en los días que han cambiado'
 /* semana nueva con todo lo que puede llevar */
 function semanaCompleta(N) {
   const s = {days: Array.from({length: 7}, () => ({type: 'Descanso', rows: null})), blk: '1/4'};
-  s.days[0] = {type: 'Torso', rows: [{ex: 'e15', s: [{kg: 100, reps: 5, rpe: 8, rir: 2, dist: '', time: '', done: true}]}], u: 1798065247179, ses: [
-    {id: 'g', k: 'gym', mom: 'am'},
+  s.days[0] = {type: 'Torso', rows: [{ex: 'e15', s: [{kg: 97.5, reps: 4, rpe: 8, rir: 2, dist: '', time: '', done: true, p: {kg: 100, reps: 5}}, {kg: 90, reps: 6, rpe: '', rir: '', dist: '', time: '', done: true, p: null}], nota: 'Hombro\ncargado'},
+    {ex: 'e16', s: [{kg: 70, reps: 8, rpe: '', rir: '', dist: '', time: '', done: false}], ss: 1}, {ex: 'e17', s: [{kg: 10, reps: 6, rpe: '', rir: '', dist: '', time: '', done: false}], ss: 1}], u: 1798065247179, ses: [
+    {id: 'g', k: 'gym', mom: 'am', real: {ini: 1798060000000, time: 3900, rpe: 8}},
     {...CASO(), id: 'c1', nom: 'Series', real: {dist: 7600, time: 2352, hr: 162, rpe: 7, nota: 'Viento\nen contra'}},
-    {id: 'c2', k: 'gym', mom: 'pm', type: 'Brazo', rows: [{ex: 'e8', s: [{kg: 12.5, reps: 12, rpe: '', rir: '', dist: '', time: '', done: false}]}]}]};
+    {id: 'c2', k: 'gym', mom: 'pm', real: {ini: '', time: 1800, rpe: ''}, type: 'Brazo', rows: [{ex: 'e8', s: [{kg: 12.5, reps: 12, rpe: '', rir: '', dist: '', time: '', done: true, p: {kg: 12, reps: 12, rpe: 8}}], nota: 'Codo bien'}]}]};
   s.days[2] = {type: 'Descanso', rows: null, ses: [{id: 'c3', k: 'run', mom: '', tipo: 'larga', nom: '', rpe: '', plan: [{t: 'con', p: {by: 'time', val: 5400, ob: 'hr', a: 140, b: 150, est: 345}}], real: null}]};
   return s;
 }
@@ -122,17 +167,23 @@ test('todos los campos nuevos sobreviven a guardar y volver a leer', () => {
   assert.deepEqual(sorted(l), sorted(s));
   assert.equal(texto(N.sanitizeWeek(copia(l))), texto(l));
   const c = N.defaultCfg(); c.run = {zones: {pace: [{n: 'Z2', a: 330, b: 360}], hr: [{n: 'Z2', a: 140, b: 155}]}, tpl: [{id: 'p1', nom: '8 × 400', tipo: 'intervalos', rpe: 8, plan: CASO().plan}]};
-  assert.deepEqual(sorted(N.sanitizeCfg(copia(c)).run), sorted(c.run));
+  c.gym = {rest: 120, son: false, vib: false, luz: true, esc: 'rir', ex: {e15: {rest: 180, paso: 1.25, nota: 'Banco en el 3'}, e16: {rest: 90}}};
+  assert.deepEqual(sorted(N.sanitizeCfg(copia(c)).run), sorted(c.run)); assert.deepEqual(sorted(N.sanitizeCfg(copia(c)).gym), sorted(c.gym));
 });
 test('la versión anterior puede leer lo que guarda la nueva: conserva el gimnasio e ignora lo que no conoce', () => {
   const N = cargarNueva(), R = cargarReferencia(); N.state.cfg = N.defaultCfg(); R.state.cfg = R.defaultCfg();
   N.state.weeks = {[LUNES]: N.sanitizeWeek(semanaCompleta(N))}; N.store.base = {};
   const doc = JSON.parse(N.docText(LUNES)), r = R.sanitizeWeek(doc);
-  assert.deepEqual(r.days[0], {type: 'Torso', rows: doc.days[0].rows}); assert.equal(r.blk, '1/4');
-  const c = R.sanitizeCfg(JSON.parse(N.docText('cfg'))); assert.equal(c.v, 4); assert.equal(R.migrate(c), false, 'no la vuelve a migrar');
+  /* las series se leen con lo hecho, que está donde siempre; lo programado aparte y las notas las ignora */
+  const visto = rows => rows.map(x => ({ex: x.ex, s: x.s.map(({p, ...t}) => t)}));
+  assert.deepEqual(r.days[0], {type: 'Torso', rows: visto(doc.days[0].rows)}); assert.equal(r.days[0].rows[0].s[0].kg, 97.5); assert.equal(r.blk, '1/4');
+  const c = R.sanitizeCfg(JSON.parse(N.docText('cfg'))); assert.equal(c.v, 5); assert.equal(R.migrate(c), false, 'no la vuelve a migrar');
   /* una copia nueva también se puede restaurar en la versión anterior */
   R.importJsonText(N.copyJson(N.state.cfg, N.state.weeks)); assert.equal(R.ui.sheet.title, 'Restaurar copia'); R.ui.sheet.actions[0].fn();
-  assert.deepEqual(R.state.weeks[LUNES].days[0].rows, doc.days[0].rows);
+  assert.deepEqual(R.state.weeks[LUNES].days[0].rows, visto(doc.days[0].rows));
+  /* la de la fase 1 no: avisa de que es más nueva y no toca nada */
+  const F = cargarFase1(); F.state.cfg = F.defaultCfg(); F.store.uid = 'u1'; F.readWeek(LUNES, N.docText(LUNES)); assert.equal(F.store.newer, true); assert.deepEqual(F.state.weeks, {});
+  F.importJsonText(N.copyJson(N.state.cfg, N.state.weeks)); assert.equal(F.ui.sheet, null);
 });
 
 test('una copia JSON antigua se restaura, y hacerlo dos veces da lo mismo', () => {
@@ -160,15 +211,16 @@ test('una copia nueva se restaura entera', () => {
 });
 test('no se restauran copias ni documentos de una versión más nueva', () => {
   const {N, d} = pareja(), antes = texto(N.state.weeks); N.ui.sheet = null;
-  N.importJsonText(JSON.stringify({app: 'mesociclo', v: 3, cfg: d.cfg, weeks: d.weeks})); assert.equal(N.ui.sheet, null);
-  N.importJsonText(JSON.stringify({app: 'mesociclo', v: 2, cfg: d.cfg, weeks: {[LUNES]: {...d.weeks[LUNES], v: 3}}})); assert.equal(N.ui.sheet, null);
-  N.store.uid = 'u1'; N.readWeek(LUNES, JSON.stringify({...d.weeks[LUNES], v: 3})); assert.equal(N.store.newer, true); assert.equal(texto(N.state.weeks), antes);
+  N.importJsonText(JSON.stringify({app: 'mesociclo', v: 4, cfg: d.cfg, weeks: d.weeks})); assert.equal(N.ui.sheet, null);
+  N.importJsonText(JSON.stringify({app: 'mesociclo', v: 3, cfg: {...d.cfg, v: 6}, weeks: d.weeks})); assert.equal(N.ui.sheet, null);
+  N.importJsonText(JSON.stringify({app: 'mesociclo', v: 3, cfg: d.cfg, weeks: {[LUNES]: {...d.weeks[LUNES], v: 4}}})); assert.equal(N.ui.sheet, null);
+  N.store.uid = 'u1'; N.readWeek(LUNES, JSON.stringify({...d.weeks[LUNES], v: 4})); assert.equal(N.store.newer, true); assert.equal(texto(N.state.weeks), antes);
 });
 
 test('si una página antigua borra las carreras de una semana, se recuperan', () => {
   const N = cargarNueva(), R = cargarReferencia(); N.store.uid = 'u1'; R.state.cfg = R.defaultCfg();
-  const cfg = N.defaultCfg(); cfg.run.zones.pace = [{n: 'Z2', a: 330, b: 360}]; N.readCfg(JSON.stringify(cfg));
-  const nueva = {v: 2, ...semanaCompleta(N)}; N.readWeek(LUNES, JSON.stringify(nueva));
+  const cfg = N.defaultCfg(); cfg.run.zones.pace = [{n: 'Z2', a: 330, b: 360}]; cfg.gym.ex.e15 = {rest: 180, nota: 'Banco en el 3'}; N.readCfg(JSON.stringify(cfg));
+  const nueva = {v: 3, ...semanaCompleta(N)}; N.readWeek(LUNES, JSON.stringify(nueva));
   assert.deepEqual(N.store.dirty, {});
   /* la página antigua lee la semana, cambia una serie y la guarda a su manera */
   const vieja = R.sanitizeWeek(copia(nueva)); vieja.days[0].rows[0].s[0].kg = 105; vieja.days[5].type = 'Pierna';
@@ -176,16 +228,35 @@ test('si una página antigua borra las carreras de una semana, se recuperan', ()
   const w = N.state.weeks[LUNES];
   assert.equal(w.days[0].rows[0].s[0].kg, 105, 'se respeta lo que cambió la página antigua'); assert.equal(w.days[5].type, 'Pierna');
   assert.deepEqual(w.days[0].ses.map(s => s.id), ['g', 'c1', 'c2']); assert.equal(w.days[0].ses[1].real.nota, 'Viento\nen contra'); assert.equal(w.days[2].ses[0].id, 'c3');
+  /* y lo del gimnasio: lo programado aparte, la nota, la superserie, la duración y el RPE */
+  const g = w.days[0].rows; assert.deepEqual(g[0].s.map(t => t.p), [{kg: 100, reps: 5}, null]); assert.equal(g[0].nota, 'Hombro\ncargado'); assert.deepEqual(g.map(r => r.ss), [undefined, 1, 1]); assert.deepEqual(w.days[0].ses[0].real, {ini: 1798060000000, time: 3900, rpe: 8});
+  assert.deepEqual(w.days[0].ses[2].rows[0].s[0].p, {kg: 12, reps: 12, rpe: 8});
   assert.deepEqual(N.store.dirty, {[LUNES]: true}, 'y se vuelve a guardar completa');
   /* lo mismo con los ajustes */
   const c = R.sanitizeCfg(JSON.parse(JSON.stringify(cfg))); c.mode = 'done'; N.readCfg(JSON.stringify(c));
-  assert.equal(N.state.cfg.mode, 'done'); assert.equal(N.state.cfg.run.zones.pace[0].n, 'Z2'); assert.equal(N.store.dirty.cfg, true);
+  assert.equal(N.state.cfg.mode, 'done'); assert.equal(N.state.cfg.run.zones.pace[0].n, 'Z2'); assert.deepEqual(N.state.cfg.gym.ex, {e15: {rest: 180, nota: 'Banco en el 3'}}); assert.equal(N.store.dirty.cfg, true);
 });
+test('si una versión antigua quita o cambia de orden ejercicios, lo recuperado va con el suyo', () => {
+  const N = cargarNueva(), R = cargarReferencia(); N.store.uid = 'u1'; R.state.cfg = R.defaultCfg(); N.readCfg(JSON.stringify(N.defaultCfg()));
+  const nueva = {v: 3, ...semanaCompleta(N)}; N.readWeek(LUNES, JSON.stringify(nueva)); const vieja = R.sanitizeWeek(copia(nueva)), l = vieja.days[0].rows;
+  vieja.days[0].rows = [l[2], {ex: 'e8', s: [{kg: 1, reps: 1, rpe: '', rir: '', dist: '', time: '', done: false}]}, {...l[0], s: l[0].s.slice(0, 1)}]; N.readWeek(LUNES, JSON.stringify(vieja));
+  const g = N.state.weeks[LUNES].days[0].rows; assert.deepEqual(g.map(r => r.ex), ['e17', 'e8', 'e15']); assert.equal(g[0].ss, undefined, 'su pareja ya no está'); assert.equal(g[1].nota, undefined); assert.equal(g[2].nota, 'Hombro\ncargado'); assert.deepEqual(g[2].s.map(t => t.p), [{kg: 100, reps: 5}]);
+});
+test('volver a la versión de la fase 1 y regresar: se recupera lo del gimnasio y las carreras las decide la fase 1', () => {
+  const N = cargarNueva(); N.store.uid = 'u1'; N.readCfg(JSON.stringify(N.defaultCfg())); const nueva = {v: 3, ...semanaCompleta(N)}; N.readWeek(LUNES, JSON.stringify(nueva));
+  /* lo que guardaría la fase 1: con sesiones, sin lo que no conoce, y con una carrera quitada a propósito */
+  const w = copia(nueva); w.v = 2; w.days[0].ses = w.days[0].ses.filter(s => s.id !== 'c1'); w.days[0].ses.forEach(s => { delete s.real; (s.rows || []).forEach(limpia); }); w.days[0].rows.forEach(limpia); w.days[0].rows[0].s[0].kg = 95;
+  N.readWeek(LUNES, JSON.stringify(w)); const d = N.state.weeks[LUNES].days[0];
+  assert.deepEqual(d.ses.map(s => s.id), ['g', 'c2'], 'la carrera que se quitó no vuelve'); assert.equal(d.ses[0].real.time, 3900); assert.equal(d.ses[1].rows[0].nota, 'Codo bien'); assert.equal(d.rows[0].s[0].kg, 95); assert.deepEqual(d.rows[0].s[0].p, {kg: 100, reps: 5}); assert.equal(N.store.dirty[LUNES], true);
+});
+const limpia = r => { delete r.nota; delete r.ss; r.s.forEach(t => { delete t.p; }); };
 test('quitar una carrera en la versión nueva no la hace volver', () => {
-  const N = cargarNueva(); N.store.uid = 'u1'; N.readCfg(JSON.stringify(N.defaultCfg()));
-  const s = {v: 2, ...semanaCompleta(N)}; N.readWeek(LUNES, JSON.stringify(s));
-  const sin = copia(s); sin.days.forEach(d => { delete d.ses; }); N.readWeek(LUNES, JSON.stringify(sin));
-  assert.equal(N.state.weeks[LUNES].days[0].ses, undefined); assert.equal(N.readShadow(LUNES), null); assert.deepEqual(N.store.dirty, {});
+  for (const v of [2, 3]) {
+    const N = cargarNueva(); N.store.uid = 'u1'; N.readCfg(JSON.stringify(N.defaultCfg()));
+    const s = {v, ...semanaCompleta(N)}; if (v === 2) s.days[0].rows.concat(s.days[0].ses[2].rows).forEach(limpia), s.days[0].ses.forEach(x => { if (x.k === 'gym') delete x.real; }); N.readWeek(LUNES, JSON.stringify(s));
+    const sin = copia(s); sin.days.forEach(d => { delete d.ses; }); N.readWeek(LUNES, JSON.stringify(sin));
+    assert.equal(N.state.weeks[LUNES].days[0].ses, undefined); assert.equal(N.readShadow(LUNES), null); assert.deepEqual(N.store.dirty, {});
+  }
 });
 
 test('datos manipulados: solo pasa lo conocido, acotado y como texto', () => {
@@ -208,9 +279,10 @@ test('datos manipulados: solo pasa lo conocido, acotado y como texto', () => {
 test('basura al azar no rompe la lectura', () => {
   const N = cargarNueva(); N.state.cfg = N.defaultCfg(); const r = azar(77);
   const piezas = [null, '', 'x', -1, 0, 3.7, 1e99, true, [], {}, 'run', 'gym', 'g', 'rep', 'cal', 'dist', 'time', 'pace', 'Torso', 'am', NaN];
-  const claves = ['type', 'rows', 'ses', 'u', 'id', 'k', 'mom', 'tipo', 'nom', 'rpe', 'plan', 'real', 't', 'n', 'p', 'r', 'rf', 'by', 'val', 'ob', 'a', 'b', 'est', 'dist', 'time', 'hr', 'nota', 's', 'ex'];
+  const claves = ['type', 'rows', 'ses', 'u', 'id', 'k', 'mom', 'tipo', 'nom', 'rpe', 'plan', 'real', 't', 'n', 'p', 'r', 'rf', 'by', 'val', 'ob', 'a', 'b', 'est', 'dist', 'time', 'hr', 'nota', 's', 'ex', 'ss', 'ini', 'kg', 'reps', 'done'];
   const cosa = n => { const q = r(); if (n <= 0 || q < 0.45) return piezas[Math.floor(r() * piezas.length)]; if (q < 0.6) return Array.from({length: Math.floor(r() * 4)}, () => cosa(n - 1)); const o = {}; for (let i = 0; i < 6; i++) o[claves[Math.floor(r() * claves.length)]] = cosa(n - 1); return o; };
   for (let i = 0; i < 4000; i++) {
+    if (i % 10 === 0) { const c = {...N.defaultCfg(), run: cosa(4), gym: cosa(4)}, l = N.sanitizeCfg(copia(c)); assert.equal(texto(N.sanitizeCfg(copia(l))), texto(l)); }
     const w = N.sanitizeWeek({days: Array.from({length: 7}, () => cosa(5))}); assert.equal(w.days.length, 7);
     assert.equal(texto(N.sanitizeWeek(copia(w))), texto(w)); if (i % 40 === 0) { N.state.weeks = {[LUNES]: w}; N.state.ver++; N.ui.wk = LUNES; for (let d = 0; d < 7; d++) { N.ui.di = d; N.viewSemana(); } N.viewPlan(); N.viewProgresiones(); }
   }

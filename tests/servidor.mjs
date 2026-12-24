@@ -1,18 +1,20 @@
 // Servidor solo para pruebas, en este equipo. Usa las cabeceras de firebase.json y monta la app al arrancar.
 //   /          versión nueva, sin cuenta: guarda en el navegador
 //   /antes     versión de referencia (2-12-2026), sin cuenta
+//   /fase1     versión de la fase 1 (24-12-2026), sin cuenta
 //   /nube      versión nueva con el Firebase simulado
-//   /nube-antes  versión de referencia con el Firebase simulado
+//   /nube-antes, /nube-fase1  versiones anteriores con el Firebase simulado
 //   /publicada  exactamente lo que se publicaría (public/index.html)
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {RAIZ, montar, huella} from '../tools/build.mjs';
+import {REFERENCIAS} from './cargar.mjs';
 
 const EMU = JSON.parse(readFileSync(join(RAIZ, 'tests/emulador/firebase.json'), 'utf8')).emulators;
-/* la versión de referencia, cambiando solo su configuración de Firebase (y la huella de ese script) */
-function referencia(variante) {
-  let t = readFileSync(join(RAIZ, 'tests/referencia/index-2026-12-02.html'), 'utf8');
+/* una versión de referencia, cambiando solo su configuración de Firebase (y la huella de ese script) */
+function referencia(cual, variante) {
+  let t = readFileSync(join(RAIZ, REFERENCIAS[cual]), 'utf8');
   const antes = [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => /^\s*window\.FB_CFG=/.test(s));
   if (!antes) throw new Error('No encuentro la configuración en la versión de referencia');
   const nueva = montar(variante), despues = [...nueva.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => /^\s*window\.FB_CFG=/.test(s));
@@ -21,7 +23,8 @@ function referencia(variante) {
   return t;
 }
 const PAGINAS = {
-  '/': () => montar('local'), '/antes': () => referencia('local'), '/nube': () => montar('emulador'), '/nube-antes': () => referencia('emulador'),
+  '/': () => montar('local'), '/antes': () => referencia('antes', 'local'), '/fase1': () => referencia('fase1', 'local'),
+  '/nube': () => montar('emulador'), '/nube-antes': () => referencia('antes', 'emulador'), '/nube-fase1': () => referencia('fase1', 'emulador'),
   '/publicada': () => readFileSync(join(RAIZ, 'public/index.html'), 'utf8'),
 };
 const listas = Object.fromEntries(Object.entries(PAGINAS).map(([k, f]) => [k, f()]));
