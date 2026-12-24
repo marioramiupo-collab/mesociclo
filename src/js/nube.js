@@ -16,7 +16,7 @@ document.addEventListener('visibilitychange',()=>{
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
   if(t!==lastDay){const od=parse(lastDay),oldWk=mondayKey(od),oldDi=(od.getDay()+6)%7;lastDay=t;
-    if(ui.wk===oldWk&&ui.di===oldDi){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
+    if(ui.wk===oldWk&&ui.di===oldDi&&!T.open){ui.wk=mondayKey(new Date());ui.di=todayIdx();ui.sid=null}
     if(state.cfg)softRender()}
 });
 /* hora de la última edición de cada día (day.u): se anota al guardar y solo en los días que han cambiado */

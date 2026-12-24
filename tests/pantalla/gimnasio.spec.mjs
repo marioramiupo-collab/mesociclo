@@ -24,7 +24,7 @@ test('entrenar de principio a fin: lo programado queda aparte de lo hecho', asyn
   await pasa(page, 10 * MIN); await expect(page.locator('#trel')).toHaveText('10 min · 0 de 9 series'); await mas(page, 'kg', 2.5); await expect(caja(page, 'kg')).toHaveValue('82,5'); await toca(page, '[data-act="tropt"][data-v="8.5"]'); await expect(caja(page, 'rpe')).toHaveValue('8,5'); await hecha(page);
   await donde(page, 'Press banca', 'Serie 2 de 3'); await expect(page.locator('.trk')).toContainText('Más peso: 82,5 kg (antes 80) · 1RM estimado: 99 kg (antes 96)'); await expect(descanso(page)).toHaveText('3:00'); await encaja(page, 'descanso');
   /* la segunda, tecleada; la tercera, tal cual */
-  await pasa(page, 170.1); await expect(descanso(page)).toHaveText('0:10'); await caja(page, 'kg').fill('77,5'); await caja(page, 'reps').fill('5'); await expect(page.locator('.trs [aria-pressed=true] span')).toHaveText('77,5×5'); await hecha(page); await expect(page.locator('.trk')).toHaveCount(0); await pasa(page, 3 * MIN); await hecha(page);
+  await pasa(page, 170.1); await expect(descanso(page)).toHaveText('0:10'); await caja(page, 'kg').fill('77,5'); await caja(page, 'reps').fill('5'); await expect(page.locator('.trs [aria-pressed=true] span')).toHaveText('77,5×5'); await hecha(page); await expect(page.locator('.trk')).toHaveCount(0); await pasa(page, 3 * MIN); await hecha(page); await expect(page.locator('#trel')).toHaveText('16 min · 3 de 9 series');
   await donde(page, 'Remo máquina PM', 'Serie 1 de 2'); await pasa(page, 2 * MIN); await toca(page, '#train [data-act="trend"]');
   await expect(hoja(page).locator('.cmp')).toHaveText('ProgramadoHechoSeries93Reps6217Kg34801363RPE medio–8,5'); await expect(hoja(page)).toContainText('Quedan 6 series programadas sin marcar'); await expect(hoja(page).locator('[data-gr="time"]')).toHaveValue('16'); await encaja(page, 'terminar');
   await toca(page, '[data-sa="trrpe"][data-v="7"]'); await expect(page.locator('#gload').last()).toHaveText('Carga 112 (RPE × minutos)'); await toca(page, '[data-sa="trsave"]');
@@ -120,6 +120,11 @@ test('retomar una sesión terminada suma el tiempo y no la pausa', async ({page}
   /* en la semana se corrige escribiendo */
   await page.locator('#main [data-gr="rpe"]').fill('8'); await expect(page.locator('#main #gload')).toHaveText('Carga 336 (RPE × minutos)'); const d = await alGuardar(page, x => x.weeks[LUNES].days[2].ses[0].real.rpe === 8); expect(d.weeks[LUNES].days[2].ses[0].real.time).toBe(42 * MIN);
 });
+test('entrenar pasada la medianoche: se guarda en el día en que se empezó y, al terminar, es el que se ve', async ({page}) => {
+  await entrena(page, {hoy: '2026-12-23T23:50:00'}); await hecha(page); await bloquea(page, 15 * MIN); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await donde(page, 'Press banca', 'Serie 2 de 3'); await hecha(page); await toca(page, '#train [data-act="trend"]'); await toca(page, '[data-sa="trrpe"][data-v="7"]'); await toca(page, '[data-sa="trsave"]'); await expect(page.locator('#main [data-gr="rpe"]')).toHaveValue('7'); await expect(page.locator('#main [data-gr="time"]')).toHaveValue('15');
+  const d = await alGuardar(page, x => x.weeks[LUNES].days[2].ses); expect(lista(d)[0].s.map(t => t.done)).toEqual([true, true, false]); expect(d.weeks[LUNES].days[3].ses).toBe(undefined);
+});
 test('dos sesiones el mismo día: se entrena la elegida', async ({page}) => {
   const d0 = datos(); d0.weeks[LUNES].v = 2; d0.cfg.v = 4; d0.weeks[LUNES].days[2].ses = [{...CASO(), id: 'c1', mom: 'am'}, {id: 'g', k: 'gym', mom: ''}, {id: 'c2', k: 'gym', mom: 'pm', type: 'Brazo', rows: [{ex: 'e8', s: [{kg: 14, reps: 10, rpe: '', rir: '', dist: '', time: '', done: false}]}]}];
   await abre(page, {datos: d0}); await expect(page.locator('[data-act="train"]')).toHaveCount(0); await toca(page, '.sesb', 2); await toca(page, '[data-act="train"]'); await expect(page.locator('.trn b')).toHaveText('Brazo'); await donde(page, 'Curl de bíceps con mancuerna', 'Serie 1 de 1'); await hecha(page); await expect(page.locator('#train .trok')).toHaveText('Terminar sesión'); await toca(page, '#train .trok'); await toca(page, '[data-sa="trrpe"][data-v="5"]'); await toca(page, '[data-sa="trsave"]');
@@ -132,7 +137,7 @@ test('entrenar otro día desde el menú, y copiar partiendo de lo programado', a
 });
 for (const [w, h] of [[390, 664], [375, 553], [360, 640], [320, 568]]) test(`se maneja con el pulgar en ${w} × ${h}`, async ({page}) => {
   await page.setViewportSize({width: w, height: h}); await entrena(page); await ponDescanso(page, 3); await hecha(page); await encaja(page, 'entrenar');
-  const m = await page.evaluate(() => ['.trok', '.trs', '.trq', '[data-tr="kg"]', '[data-act="trstep"]', '.trz', '[data-act="trex"]'].map(q => { const b = document.querySelector('#train ' + q).getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return [q, b.top >= 0 && b.bottom <= innerHeight && !!x && !!x.closest(q + ',.trq,.trs,.trz'), Math.round(b.height)]; }));
+  const m = await page.evaluate(() => ['.trok', '.trs', '.trq', '[data-tr="kg"]', '[data-act="trstep"]', '.trz', '[data-act="trex"]', 'h1', '.trr .nb', '.trops button:last-child'].map(q => { const b = document.querySelector('#train ' + q).getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return [q, b.top >= 0 && b.bottom <= innerHeight && !!x && !!x.closest(q + ',.trq,.trs,.trz,.trr'), Math.round(b.height)]; }));
   expect(m.filter(x => !x[1]), 'a la vista sin desplazar').toEqual([]); const alto = q => m.find(x => x[0] === q)[2]; expect(alto('.trok')).toBeGreaterThanOrEqual(52); expect(alto('[data-act="trstep"]')).toBeGreaterThanOrEqual(42);
   /* detrás no se puede desplazar la página */
   expect(await page.evaluate(() => [document.body.classList.contains('lock'), document.querySelector('#app').inert])).toEqual([true, true]);

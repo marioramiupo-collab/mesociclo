@@ -34,6 +34,11 @@ test('al reabrir la página sigue el entrenamiento, la serie y el descanso', () 
   assert.equal(reabre(B, 5 * HORA).isLive(LUNES, HOY, 'g'), true); const C = reabre(B, 6 * HORA); assert.equal(C.T.ses, null, 'tras 6 horas sin tocar nada se da por terminado'); assert.equal(C.T.rest, null); assert.equal(C.datos.has('mesociclo.entreno'), false);
   assert.equal(C.sesById(C.getWeek(LUNES).days[HOY], 'g').real.time, 60, 'lo registrado sigue ahí');
 });
+test('un descanso olvidado fuera de un entrenamiento desaparece una hora después de acabar', () => {
+  const A = nueva(); A.startRest('e15'); A.reloj.ahora += 62 * MIN; A.trClock(); assert.equal(ve(A), 'over +59:00'); A.reloj.ahora += MIN; A.trClock(); assert.equal(A.T.rest, null); assert.equal(A.barHtml(), ''); assert.equal(A.datos.has('mesociclo.entreno'), false);
+  /* entrenando no: ahí dice cuánto llevas parado */
+  A.startTrain(LUNES, HOY, 'g'); A.startRest('e15'); A.reloj.ahora += 2 * HORA; A.trClock(); assert.equal(ve(A), 'over +1:57:00');
+});
 test('otra cuenta, otra sesión o datos estropeados no abren nada', () => {
   const A = nueva(); A.startTrain(LUNES, HOY, 'g'); A.tickSet(LUNES, HOY, 'g', 0, 0, true); assert.equal(reabre(A, 0, 'otra').T.ses, null); A.state.weeks[LUNES].days[HOY] = {type: 'Descanso', rows: null}; assert.equal(reabre(A).T.ses, null);
   const r = azar(3), cosas = [null, '', 'x', -1, 2.5, 1e99, true, [], {}, LUNES, 'g', AHORA, 2, 0], una = () => cosas[Math.floor(r() * cosas.length)];

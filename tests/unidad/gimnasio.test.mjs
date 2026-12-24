@@ -43,6 +43,10 @@ test('programar por la mañana y cambiarlo por la tarde sin marcarlo sigue siend
   /* si se cambia y se marca en la misma visita, lo de antes era lo programado */
   const B = nueva(); pon(B, HOY, [['e15', series(1, {kg: 100, reps: 5})]]); cambia(B, 0, 0, {kg: 102.5}); B.reloj.ahora += 20 * MIN; B.tickSet(LUNES, HOY, 'g', 0, 0, true); assert.deepEqual(t(B).p, {kg: 100, reps: 5});
 });
+test('cambiar una serie justo antes de empezar es programar; con el entrenamiento en marcha, es lo hecho', () => {
+  const A = nueva(); pon(A, HOY, [['e15', series(2, {kg: 100, reps: 5})]]); cambia(A, 0, 0, {kg: 102.5}); cambia(A, 0, 1, {kg: 102.5}); A.reloj.ahora += 5 * MIN; A.startTrain(LUNES, HOY, 'g');
+  A.tickSet(LUNES, HOY, 'g', 0, 0, true); assert.deepEqual(t(A).p, {kg: 102.5, reps: 5}); cambia(A, 0, 1, {kg: 105}); A.tickSet(LUNES, HOY, 'g', 0, 1, true); assert.deepEqual(t(A, 0, 1).p, {kg: 102.5, reps: 5}); assert.equal(t(A, 0, 1).kg, 105);
+});
 test('lo que se añade al entrenar no estaba programado, pero cuenta en los totales de siempre', () => {
   const A = nueva(); pon(A, HOY, [['e15', series(1, {kg: 100, reps: 5})], ['e16', series(1)]]); A.startTrain(LUNES, HOY, 'g');
   A.ACT.tradd(); A.tickSet(LUNES, HOY, 'g', 0, 1, true); cambia(A, 1, 0, {kg: 60, reps: 10}); A.tickSet(LUNES, HOY, 'g', 1, 0, true);

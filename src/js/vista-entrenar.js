@@ -36,11 +36,11 @@ function blankTrain(){
   document.body.classList.remove('training','hasbar','lock');['#app','#tabs'].forEach(q=>{const x=$(q);if(x)x.inert=false});
   ['#train','#trbar'].forEach(q=>{const x=$(q);if(x)x.innerHTML=''});
 }
-/* tiempo de la sesión y series hechas */
+/* tiempo de la sesión, con el mismo redondeo que la duración que se guarda, y series hechas */
 function trInfo(){
   const s=T.ses,b=trBox();if(!s||!b)return '';
   let n=0,d=0;b.rows.forEach(r=>r.s.forEach(t=>{n++;if(t.done)d++}));
-  return f0(Math.max(0,Math.floor((s.prev+(Date.now()-s.ini)/1000)/60)))+' min · '+d+' de '+n+' series';
+  return f0(Math.max(0,Math.round((s.prev+(Date.now()-s.ini)/1000)/60)))+' min · '+d+' de '+n+' series';
 }
 const trFields=e=>e&&e.kind==='dist'?[['dist','Metros',50],['time','Tiempo',1]].concat(e.load?[['kg','Kg',kgStep(e.id)]]:[]):[['kg','Kg',kgStep(e&&e.id)],['reps','Reps',1]];
 const chipTxt=(t,e)=>e&&e.kind==='dist'?(nz(t.time)>0?fTime(t.time):nz(t.dist)>0?f0(t.dist)+' m':''):has(t.kg)||has(t.reps)?(nz(t.kg)?f2(t.kg)+'×':'')+(has(t.reps)?f0(t.reps):'–'):'';
@@ -57,9 +57,9 @@ function trView(c){
   if(!r)return '<div class="tr" role="region" aria-label="Entrenar ahora">'+top+'<div class="trb"><div class="card empty"><b>Sin ejercicios</b>Añade el primero para empezar.</div></div><div class="trf"><div class="trgo"><button class="btn trok" data-act="tradex">'+ic('plus')+'Añadir ejercicio</button></div></div></div>';
   const bl=blocksOf(rows),b=blockAt(rows,s.i),nx=trNext(c),g=gymEx(r.ex);
   const segs='<div class="trp" aria-hidden="true">'+bl.map(x=>'<span style="flex:'+x.length+'">'+x.map(i=>'<i'+(i===s.i?' class="on"':'')+'><b style="width:'+Math.round(rows[i].s.filter(q=>q.done).length/rows[i].s.length*100)+'%"></b></i>').join('')+'</span>').join('')+'</div>';
-  const old=c.last||(()=>{const h=history(r.ex).find(x=>x.date<c.date);return h?{date:h.date,r:h.r,no:1}:null})();
+  const h=!c.last&&e&&history(r.ex).find(x=>x.date<c.date),old=c.last||(h?{date:h.date,r:h.r,no:1}:null);
   const note=(l,x)=>x?'<div class="trnt"><b>'+l+'</b> '+esc(x)+'</div>':'';
-  const head=(b.length>1?'<div class="trx">'+ic('link')+ssName(r)+' · con '+b.filter(i=>i!==s.i).map(i=>esc(exName(rows[i].ex))).join(' y ')+'</div>':'')
+  const head=(b.length>1?'<div class="trx">'+ic('link')+ssName(r)+' · con '+b.filter(i=>i!==s.i).map(i=>esc(exName(rows[i].ex))).join(', ')+'</div>':'')
     +'<div class="trh"><h1>'+esc(exName(r.ex))+'</h1><button class="ib" data-act="trnota" aria-label="Notas y descanso">'+ic('note')+'</button><button class="ib" data-act="trmenu" aria-label="Más opciones">'+ic('dots')+'</button></div>'
     +'<div class="trg">'+(e?'<i class="dot" style="--c:'+gcol(e.group)+'"></i>'+esc(e.group)+' · ':'')+'ejercicio '+(s.i+1)+' de '+rows.length+'</div>'
     +(old?'<div class="tro">'+(old.no?'Anterior sin ✓':'Última vez')+', '+esc(fShort(old.date))+': '+esc(setsTxt(old.r.s,e))+'</div>':'')
@@ -146,7 +146,7 @@ function askTrain(wk,di,sd){
 /* botón de la semana: hoy, o en la sesión que esté en marcha. Otros días, en el menú ⋯ */
 function trainBtn(S,date){
   const live=isLive(ui.wk,ui.di,S.id);if(!live&&date!==iso(new Date()))return '';
-  return '<button class="btn block go" data-act="train">'+ic('play')+(live?'Seguir entrenando':S.real?'Retomar la sesión':'Entrenar ahora')+'</button>';
+  return '<button class="btn block go'+(S.real&&!live?' alt':'')+'" data-act="train">'+ic('play')+(live?'Seguir entrenando':S.real?'Retomar la sesión':'Entrenar ahora')+'</button>';
 }
 ACT.train=()=>{const S=curSes(getWeek(ui.wk).days[ui.di]);if(S)askTrain(ui.wk,ui.di,S.id)};
 SACT.strain=s=>askTrain(s.wk,s.di,s.sid);
@@ -289,7 +289,7 @@ SHEETS.trend=(s,head)=>{
     +rec.map(x=>'<div class="trk">'+ic('rec')+'<div><b>Récord · '+esc(x.e.name)+'</b>'+esc(markCap(x.l))+'</div></div>').join('')
     +gymBoxes(s.r)+'<div class="rpes" role="group" aria-label="RPE de la sesión">'+[1,2,3,4,5,6,7,8,9,10].map(v=>'<button data-sa="trrpe" data-v="'+v+'" aria-pressed="'+(+s.r.rpe===v)+'">'+v+'</button>').join('')+'</div>'
     +'<div class="note" id="gload">'+gymLoad(s.r)+'</div>'
-    +'<div class="actions"><button class="btn alt" data-sa="'+(done?'close':'trdrop')+'">'+(done?'Seguir':'Salir sin guardar')+'</button><button class="btn" data-sa="trsave">Guardar</button></div>';
+    +'<div class="actions"><button class="btn alt" data-sa="'+(done?'close':'trdrop')+'">'+(done?'Seguir':'No registrar')+'</button><button class="btn" data-sa="trsave">Guardar</button></div>';
 };
 SACT.trrpe=(s,d)=>{s.r.rpe=+s.r.rpe===+d.v?'':+d.v;renderSheet()};
 SACT.trdrop=()=>{closeSheet();stopTrain();hideTrain()};

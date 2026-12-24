@@ -2,7 +2,7 @@
 /* Viven en este dispositivo (localStorage), no en la cuenta: qué sesión se está entrenando, por qué serie va y el
    descanso. Del descanso se guarda la hora de fin y no lo que queda: sigue siendo correcto aunque el móvil se bloquee
    o cierre la página. Lo que se registra (series, hora de inicio, duración) sí va a la semana, como siempre. */
-const TR_KEY='mesociclo.entreno',TR_MAX=216e5; /* tras 6 horas sin actividad se da por terminado */
+const TR_KEY='mesociclo.entreno',TR_MAX=216e5,REST_MAX=36e5; /* tras 6 horas sin actividad se da por terminado; un descanso, una hora después de acabar */
 /* ses: {wk,di,sid,ini: hora de inicio,prev: segundos que ya tenía si se ha retomado,i,j: serie elegida,n: cambios hechos,at: última actividad}
    rest: {ex,from,end: hora de fin (0 = sin cuenta atrás),rung: ya ha avisado} · open: pantalla abierta */
 const T={ses:null,rest:null,open:false,mark:null};
@@ -25,7 +25,7 @@ function loadTr(){
     T.ses={wk:s.wk,di:s.di,sid:String(s.sid),ini:s.ini,prev:int(s.prev),i:int(s.i),j:int(s.j),n:int(s.n),at:s.at};
     if(!trBox())T.ses=null;
   }
-  if(r&&num(r.from)&&num(r.end)&&now-Math.max(r.from,r.end)<36e5&&exOf(r.ex))T.rest={ex:r.ex,from:r.from,end:r.end,rung:!!r.rung};
+  if(r&&num(r.from)&&num(r.end)&&now-Math.max(r.from,r.end)<REST_MAX&&exOf(r.ex))T.rest={ex:r.ex,from:r.from,end:r.end,rung:!!r.rung};
   T.open=!!(T.ses&&o.open);saveTr();
 }
 /* Anota actividad en la sesión en marcha. v: se ha marcado (true) o desmarcado (false) una serie. Con ✓ se actualiza la
@@ -79,6 +79,7 @@ function trClock(){
   clearTimeout(trT);trT=null;if(!T.ses&&!T.rest){paintClock();return}
   const n=Date.now(),r=T.rest;
   if(T.ses&&n-T.ses.at>=TR_MAX){stopTrain();if(state.cfg)softRender();return}
+  if(!T.ses&&r&&n-Math.max(r.from,r.end)>=REST_MAX){stopRest();return}
   if(r&&r.end&&!r.rung&&n>=r.end){r.rung=true;saveTr();if(n-r.end<5000)ring()}
   paintClock();
   const d=r?(r.end||r.from)-n:0;

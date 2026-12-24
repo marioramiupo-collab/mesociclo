@@ -195,10 +195,10 @@ test('una copia JSON antigua se restaura, y hacerlo dos veces da lo mismo', () =
 });
 test('restaurar una copia antigua avisa de las carreras que perderías y permite conservarlas', () => {
   const {d} = pareja(), archivo = JSON.stringify({app: 'mesociclo', v: 1, cfg: d.cfg, weeks: d.weeks});
-  const prepara = () => { const N = cargarNueva(); N.state.cfg = N.defaultCfg(); N.state.cfg.run.zones.pace = [{n: 'Z1', a: 360, b: 400}]; N.addRun(LUNES, 0, CASO()); N.addRun(LUNES, 2, CASO()); N.importJsonText(archivo); return N; };
+  const prepara = () => { const N = cargarNueva(); N.state.cfg = N.defaultCfg(); N.state.cfg.run.zones.pace = [{n: 'Z1', a: 360, b: 400}]; N.state.cfg.gym = {...N.state.cfg.gym, rest: 90, ex: {e15: {rest: 120, nota: 'Banco en el 3'}, borrado: {rest: 60}}}; N.addRun(LUNES, 0, CASO()); N.addRun(LUNES, 2, CASO()); N.importJsonText(archivo); return N; };
   let N = prepara(); assert.match(N.ui.sheet.text, /tienes 2 carreras que la copia no incluye/);
   N.ui.sheet.actions[0].fn(); assert.equal(N.runsOf(N.state.weeks[LUNES].days[0]).length, 1); assert.equal(N.runsOf(N.state.weeks[LUNES].days[2]).length, 1);
-  assert.equal(texto(N.state.weeks[LUNES].days[0].rows), texto(N.sanitizeWeek(d.weeks[LUNES]).days[0].rows)); assert.equal(N.state.cfg.run.zones.pace[0].n, 'Z1', 'las zonas se conservan');
+  assert.equal(texto(N.state.weeks[LUNES].days[0].rows), texto(N.sanitizeWeek(d.weeks[LUNES]).days[0].rows)); assert.equal(N.state.cfg.run.zones.pace[0].n, 'Z1', 'las zonas se conservan'); assert.equal(N.state.cfg.gym.rest, 90); assert.deepEqual(N.state.cfg.gym.ex, {e15: {rest: 120, nota: 'Banco en el 3'}}, 'los descansos y las notas fijas, también');
   /* repetirlo no las duplica */
   N.importJsonText(archivo); N.ui.sheet.actions[0].fn(); assert.equal(N.runsOf(N.state.weeks[LUNES].days[0]).length, 1);
   N = prepara(); N.ui.sheet.actions[1].fn(); assert.equal(N.runsOf(N.state.weeks[LUNES].days[0]).length, 0);
