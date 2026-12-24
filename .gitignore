@@ -12,5 +12,6 @@ mesociclo-copia*.json
 mesociclo-previa*.json
 mesociclo-navegador*.json
 copias/
+mesociclo*.csv
 
 .env*

@@ -1,8 +1,11 @@
 /* ============================ copia previa a la versión nueva ============================ */
 /* Antes de escribir por primera vez, esta versión guarda en el dispositivo (IndexedDB) el texto original de todos
-   los documentos. Mientras no esté guardado, los cambios esperan. Se puede repetir: solo se hace otra copia si hay
-   documentos en formato antiguo que no estén ya en ninguna, por ejemplo después de volver a la versión anterior.
-   Se conservan la primera y las dos últimas. Se borran al cerrar sesión, como el resto de la copia local. */
+   los documentos. Mientras quede alguno en formato antiguo sin copiar, los cambios esperan. Se puede repetir:
+   - si llega un documento antiguo que aún no estaba, se añade a la primera copia, que así acaba teniendo el
+     original de todos aunque se empiece sin conexión y con los datos a medias;
+   - si uno ya copiado vuelve a aparecer en formato antiguo con otro contenido (por ejemplo, después de volver a la
+     versión anterior), se hace otra copia. Se conservan la primera y las dos últimas.
+   Se borran al cerrar sesión, como el resto de la copia local. */
 const BK_DB='mesociclo-copias';
 const bkTx=(mode,fn)=>new Promise((ok,ko)=>{
   const o=indexedDB.open(BK_DB,1);
@@ -23,25 +26,39 @@ function copyText(b){
   const weeks={};Object.keys(b.docs).forEach(k=>{if(k!=='cfg')weeks[k]=parseDoc(b.docs[k])});
   return JSON.stringify({app:'mesociclo',v:COPY_V,cfg:cfgOf(parseDoc(b.docs.cfg)),weeks:weeks});
 }
+/* documentos en formato antiguo cuyo texto original todavía no está en ninguna copia */
+const unkept=()=>store.nocopy?[]:Object.keys(store.old).filter(k=>store.old[k]&&store.kept[k]!==store.raw[k]);
+async function keepCopy(rec,old){
+  const l=await bkList(),a=l[0],miss=old.filter(k=>!l.some(b=>b.docs[k]===rec.docs[k]));
+  if(!miss.length)return;
+  if(a&&miss.every(k=>a.docs[k]===undefined)){miss.forEach(k=>{a.docs[k]=rec.docs[k]});await bkTx('readwrite',s=>s.put(a));return}
+  await bkTx('readwrite',s=>s.put(rec));
+  await bkDrop(l.slice(1,-1)).catch(()=>{});
+}
 function prepare(){
-  if(store.safe||store.prep)return;
-  const old=Object.keys(store.old).filter(k=>store.old[k]);
-  if(!old.length){store.safe=true;return}
+  if(store.safe||store.prep||store.denied||store.newer)return;
+  const old=unkept();if(!old.length){goSafe();return}
   store.prep=true;
   const rec={id:store.uid+'.'+Date.now(),uid:store.uid,f:Date.now(),docs:Object.assign({},store.raw)};
-  const work=bkList().then(l=>old.every(k=>l.some(b=>b.docs[k]===rec.docs[k]))?null
-    :bkTx('readwrite',s=>s.put(rec)).then(()=>bkDrop(l.slice(1,-1)).catch(()=>{})));
-  Promise.race([work,new Promise((ok,ko)=>setTimeout(()=>ko(new Error('tiempo')),6000))])
-    .then(goSafe,()=>{store.prep=false;askCopy(rec)});
+  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(Object.keys(store.dirty).length)askCopy(rec)};
+  const t=setTimeout(fail,6000);
+  /* aunque tarde más de la cuenta, si al final se guarda ya no hace falta descargarla */
+  keepCopy(rec,old).then(()=>{clearTimeout(t);Object.assign(store.kept,rec.docs);store.prep=false;prepare()},()=>{clearTimeout(t);fail()});
 }
-function goSafe(){store.safe=true;store.prep=false;Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)})}
-/* este navegador no deja guardar la copia: se pide descargarla */
+function goSafe(){
+  store.safe=true;store.prep=false;clearTimeout(store.askT);
+  if(ui.sheet&&ui.sheet.copy)closeSheet();
+  Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)});
+}
+const goOn=()=>{store.nocopy=true;goSafe()};
+/* este navegador no deja guardar la copia: se pide descargarla, y se vuelve a pedir si se cierra sin responder */
 function askCopy(rec){
-  if(store.safe||store.denied)return;
-  if(ui.sheet){clearTimeout(store.askT);store.askT=setTimeout(()=>askCopy(rec),1500);return}
-  openSheet({t:'confirm',title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para seguir. Hasta entonces no se guardan los cambios.',actions:[
-    {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r){closeSheet();goSafe()}else toast('No se pudo descargar')})},
-    {l:'Seguir sin copia',alt:1,fn:()=>{closeSheet();goSafe()}}]});
+  clearTimeout(store.askT);if(store.safe||store.denied)return;
+  store.askT=setTimeout(()=>askCopy(rec),ui.sheet?1500:15000);if(ui.sheet)return;
+  setSv('err');
+  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. Si cierras la app sin responder, los guardo igualmente para que no se pierdan.',actions:[
+    {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r)goOn();else toast('No se pudo descargar')})},
+    {l:'Seguir sin copia',alt:1,fn:goOn}]});
 }
 /* tarjeta de Ajustes: se rellena después de pintar, porque leer las copias tarda un momento */
 function fillCopies(){

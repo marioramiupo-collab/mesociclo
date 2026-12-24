@@ -32,7 +32,7 @@ const COMUNES = ['state', 'ui', 'store', 'defaultCfg', 'sanitizeCfg', 'sanitizeW
   'usageOf', 'strengthSection', 'hyroxSection', 'viewSemana', 'viewPlan', 'viewProgreso', 'viewProgresiones', 'viewBiblioteca', 'viewCat', 'viewRut', 'viewAju', 'periods', 'migrate', 'fixWeek',
   'isoWeek', 'addDays', 'mondayKey', 'progWeeks', 'dayAgg', 'zoneBars', 'sumStrip', 'importJsonText', 'weeksWithData', 'boot'];
 const NUEVAS = ['CFG_V', 'WEEK_V', 'COPY_V', 'RUNS', 'RUNK', 'planCalc', 'blockCalc', 'stepCalc', 'loadOf', 'runStats', 'runName', 'blockText', 'stepText', 'objText', 'missText', 'fDur', 'fSpan', 'fDist',
-  'fIn', 'pNum', 'epley', 'blankRun', 'blankBlock', 'blankStep', 'blockBlank', 'zoneFor', 'sPlan', 'sStep', 'sReal', 'sSes', 'sRunCfg', 'sesOf', 'sesById', 'runsOf', 'gymsOf', 'gymBox', 'setSes', 'curSes',
+  'fIn', 'pNum', 'recNote', 'fbWrite', 'skip', 'unkept', 'keepCopy', 'markDirty', 'flush',  'epley', 'blankRun', 'blankBlock', 'blankStep', 'blockBlank', 'zoneFor', 'sPlan', 'sStep', 'sReal', 'sSes', 'sRunCfg', 'sesOf', 'sesById', 'runsOf', 'gymsOf', 'gymBox', 'setSes', 'curSes',
   'addGym', 'addRun', 'setMom', 'canMove', 'moveSes', 'removeSes', 'copySes', 'dupDay', 'mutSes', 'reattach', 'saveShadow', 'readShadow', 'shWeek', 'shRun', 'readWeek', 'readCfg', 'docText', 'stampDays', 'setBase',
   'copyJson', 'copyText', 'importJsonText', 'allWeeks', 'dayHasData', 'runCard', 'realCard', 'realCmp', 'dayStrip', 'dayLabel', 'dayNums', 'viewCar', 'zonesCard', 'SHEETS', 'SACT', 'openRun', 'runSig', 'askFree', 'totD', 'totT', 'clone'];
 

@@ -5,6 +5,8 @@ const blankStep=()=>({by:'dist',val:'',ob:'pace',a:'',b:'',est:''});
 const blankBlock=t=>t==='rep'?{t:'rep',n:1,p:blankStep(),r:blankStep(),rf:false}:{t:t,p:blankStep()};
 const stepBlank=p=>!has(p.val)&&!has(p.a)&&!has(p.b)&&!has(p.est);
 const blockBlank=b=>stepBlank(b.p)&&(b.t!=='rep'||!b.r||stepBlank(b.r));
+/* los bloques sin rellenar no cuentan en el editor ni se guardan */
+const filled=plan=>plan.filter(b=>!blockBlank(b));
 const RUN0={rodaje:['con'],larga:['con'],umbral:['cal','rep','vc'],intervalos:['cal','rep','vc'],cuestas:['cal','rep','vc'],competicion:['con'],libre:['con']};
 const blankRun=tipo=>({k:'run',mom:'',tipo:tipo,nom:'',rpe:'',plan:RUN0[tipo].map(blankBlock),real:null});
 

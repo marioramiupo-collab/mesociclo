@@ -44,7 +44,7 @@ test('volumen, historial, medias y textos coinciden con la versión de referenci
   for (const semilla of [2, 9, 14]) {
     const {R, N} = pareja({semilla, semanas: 9});
     for (const done of [false, true]) for (const k of Object.keys(R.state.weeks)) {
-      const a = R.aggW(k, done), {runN, runMiss, ...b} = N.aggW(k, done); assert.equal(texto(b), texto(a)); assert.equal(runN, 0);
+      const a = R.aggW(k, done), {runN, runMiss, runS, ...b} = N.aggW(k, done); assert.equal(texto(b), texto(a)); assert.equal(runN, 0);
     }
     for (const e of R.state.cfg.exercises) {
       const a = R.history(e.id), b = N.history(e.id); assert.equal(texto(b), texto(a)); assert.equal(R.usageOf(e.id), N.usageOf(e.id));
@@ -53,7 +53,7 @@ test('volumen, historial, medias y textos coinciden con la versión de referenci
     for (const m of ['2026-11', '2026-12']) { const a = R.monthAgg(m), b = N.monthAgg(m); assert.equal(a.n, b.n); assert.equal(texto(sinCarrera(b.a)), texto(a.a)); }
   }
 });
-const sinCarrera = a => { const {runN, runMiss, ...b} = a; return b; };
+const sinCarrera = a => { const {runN, runMiss, runS, ...b} = a; return b; };
 
 /* Diferencias a propósito entre las pantallas de antes y las de ahora cuando solo hay datos antiguos.
    Todo lo demás tiene que ser idéntico, carácter a carácter. */

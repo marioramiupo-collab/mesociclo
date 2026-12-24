@@ -8,7 +8,8 @@ function softRender(){
   render();
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}});
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.sr input,input.nb')){setTimeout(()=>{try{e.target.select()}catch(x){}},0)}});
+/* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa: en Safari, select() le devolvería el foco */
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.sr input,input.nb'))setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)});
 
 const TABS=[['semana','Semana','cal'],['plan','Plan','grid'],['progreso','Progreso','chart'],['progresiones','Progresiones','trend'],['biblioteca','Biblioteca','lib']];
 function renderTabs(){

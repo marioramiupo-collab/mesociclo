@@ -1,7 +1,7 @@
 /* ============================ cálculo de volumen ============================ */
 function emptyAgg(){
   const g={};GROUPS.forEach(k=>g[k]={sets:0,reps:0,ton:0,st:0});
-  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0};
+  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0,runS:0};
 }
 function rowStats(r,onlyDone){
   const e=exOf(r.ex);if(!e)return null;
@@ -36,7 +36,7 @@ function aggW(k,done){
     /* las sesiones de carrera suman km y tiempo de carrera, nunca series ni kilos */
     runsOf(d).forEach(s=>{
       const x=runStats(s,done);if(!x)return;
-      any=true;a.runN++;a.runD+=x.d;a.runT+=x.t;
+      any=true;a.runN++;a.runS+=x.d;a.runD+=x.d;a.runT+=x.t;
       if(x.ok){a.runDT+=x.d;a.runTT+=x.t}else a.runMiss++;
     });
     if(any)a.days++;

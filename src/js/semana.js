@@ -46,17 +46,18 @@ function rowCard(r,i,date){
     +head+sets
     +'<button class="sm" style="width:100%;margin-top:4px" data-act="addset" data-i="'+i+'">+ Añadir serie</button></div>';
 }
-/* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una */
+/* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una (con su letra, si cabe) */
 function dayStrip(d){
   const l=sesOf(d);
   if(l.length<2)return '<i style="--tc:'+(l.length?sesCol(d,l[0]):tcol('Descanso'))+'">'+(l.length?sesAbb(d,l[0]):TABB.Descanso)+'</i>';
-  return '<i class="mix">'+l.map(s=>'<em style="--tc:'+sesCol(d,s)+'">'+(l.length===2?sesAbb(d,s):sesAbb(d,s).charAt(0))+'</em>').join('')+'</i>';
+  return '<i class="mix">'+l.map(s=>'<em style="--tc:'+sesCol(d,s)+'">'+sesAbb(d,s).slice(0,l.length===2?3:l.length<6?1:0)+'</em>').join('')+'</i>';
 }
 const dayLabel=d=>{const l=sesOf(d);return l.length?l.map(s=>(s.k==='run'?'Carrera, ':'')+sesName(d,s)).join(' y '):'Descanso'};
 /* resumen de carrera de la semana: solo aparece si hay alguna sesión de carrera */
 function runStrip(a){
   if(!a.runN)return '';
   return '<div class="card wsum"><div><b>'+(a.runD>0?f1(a.runD/1000):'–')+'</b><span>Km</span></div><div><b>'+(a.runT>0?fDur(a.runT):'–')+'</b><span>Tiempo</span></div><div><b>'+(a.runDT>0?fPace(a.runTT/a.runDT*1000):'–')+'</b><span>Ritmo /km</span></div><div><b>'+f0(a.runN)+'</b><span>Carrera'+(a.runN===1?'':'s')+'</span></div></div>'
+    +(a.runD>a.runS?'<div class="note">Incluye '+f1((a.runD-a.runS)/1000)+' km de ejercicios marcados como carrera.</div>':'')
     +(a.runMiss?'<div class="note">'+(a.runMiss===1?'A 1 carrera le falta':'A '+a.runMiss+' carreras les falta')+' distancia, tiempo o ritmo: el total solo suma lo que se sabe.</div>':'');
 }
 const daySes=d=>'<div class="sesr" role="group" aria-label="Sesiones del día">'+sesOf(d).map(s=>'<button class="sesb" style="--tc:'+sesCol(d,s)+'" data-act="ses" data-v="'+esc(s.id)+'" aria-pressed="'+(curSes(d).id===s.id)+'"><small>'+(s.mom?MOM[s.mom]:s.k==='run'?'Carrera':'Gimnasio')+'</small>'+esc(sesName(d,s))+(s.k==='run'&&s.real?ic('chk'):'')+'</button>').join('')

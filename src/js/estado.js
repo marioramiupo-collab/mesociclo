@@ -58,9 +58,10 @@ ui.plan={mode:'open',brush:'Pierna',src:null};
 ui.prg={open:{run:true,vol:false},rm:'dist',vm:'ton',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
    sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
-   safe: ya está hecha la copia previa (o no hace falta) y se puede escribir · newer: hay datos de una versión más nueva */
+   kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
+   newer: hay datos de una versión más nueva */
 const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),syncN:0,unsub:[],srv:{cfg:false,weeks:false},
-  raw:{},old:{},bad:{},sent:{},base:{},seen:false,booted:false,safe:false,newer:false};
+  raw:{},old:{},bad:{},sent:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false};
 
 const exOf=id=>state.cfg.exercises.find(e=>e.id===id);
 const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});

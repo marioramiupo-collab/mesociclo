@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-IOgGAyVlgrp3EgTz3rRUgq8A7YV9WiiJdSHcADNxu5c=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-do4vJ660rg5SgbEOJUwD+eC/do6UxwqkDzSIOqFVLqk=' 'sha256-iDhVjA80/a6kpzNDeRUvXGTGFUhqWLUmIogXSjRpaKQ=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -163,10 +163,11 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* sesiones del día y carrera */
 .g{flex:1;min-width:0}
+#rsum .wsum{margin-top:8px}
 .dp i.mix,.cc i.mix{display:flex;background:none}
 .mix em{flex:1;min-width:0;overflow:hidden;font-style:normal;letter-spacing:.02em;background:var(--tc,var(--t-rest))}
 .mix em+em{border-left:1px solid var(--surface)}
-.cc .cs.km{margin-top:0;color:var(--ink);white-space:nowrap}
+.cc .cs.km{margin:0 -2px;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
 .sesr{display:flex;gap:6px;margin-bottom:12px;padding:2px;overflow-x:auto}
 .sesb{flex:1 0 88px;min-height:46px;border:1px solid var(--line);border-left:5px solid var(--tc,var(--t-rest));border-radius:10px;background:var(--surface);padding:5px 8px;text-align:left;
   font:700 15px/1.15 var(--font-d);letter-spacing:.04em;text-transform:uppercase}
@@ -204,7 +205,7 @@ input,select,textarea{font:inherit;color:inherit}
 .cmp .p{font-weight:600;color:var(--muted)}
 #ruse .sm{width:100%;margin-bottom:2px}
 .sheet:has(.rfoot){padding-bottom:0}
-.bk{border:1px solid var(--line);border-left:5px solid var(--t-run);border-radius:10px;margin-bottom:8px;background:var(--surface)}
+.bk{border:1px solid var(--line);border-left:5px solid var(--t-run);border-radius:10px;margin-bottom:8px;background:var(--surface);scroll-margin:12px 0 210px}
 .bkh{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;background:none;text-align:left}
 .bkh .l{flex:1;min-width:0}
 .bkh b{display:block;font:700 15px var(--font-d);letter-spacing:.05em;text-transform:uppercase}
@@ -476,9 +477,10 @@ ui.plan={mode:'open',brush:'Pierna',src:null};
 ui.prg={open:{run:true,vol:false},rm:'dist',vm:'ton',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
    sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
-   safe: ya está hecha la copia previa (o no hace falta) y se puede escribir · newer: hay datos de una versión más nueva */
+   kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
+   newer: hay datos de una versión más nueva */
 const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),syncN:0,unsub:[],srv:{cfg:false,weeks:false},
-  raw:{},old:{},bad:{},sent:{},base:{},seen:false,booted:false,safe:false,newer:false};
+  raw:{},old:{},bad:{},sent:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false};
 
 const exOf=id=>state.cfg.exercises.find(e=>e.id===id);
 const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});
@@ -534,7 +536,7 @@ const sNum=v=>{if(v===''||v==null||typeof v==='boolean'||typeof v==='object')ret
 const cNum=(v,lo,hi,d)=>{const n=+v;return isFinite(n)&&v!==''&&v!=null?Math.min(hi,Math.max(lo,n)):d};
 const sPos=(v,hi)=>{const n=sNum(v);return n===''||n<=0?'':Math.min(hi,n)}; /* positivo o vacío */
 const sName=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n);
-const sText=(v,n)=>String(v==null?'':v).replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').slice(0,n); /* conserva los saltos de línea */
+const sText=(v,n)=>(typeof v==='string'?v:'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').slice(0,n); /* conserva los saltos de línea */
 
 /* ---------- carrera ---------- */
 const MAX={dist:1e7,time:1e6,pace:36000,hr:300,rpe:10};
@@ -656,6 +658,8 @@ const blankStep=()=>({by:'dist',val:'',ob:'pace',a:'',b:'',est:''});
 const blankBlock=t=>t==='rep'?{t:'rep',n:1,p:blankStep(),r:blankStep(),rf:false}:{t:t,p:blankStep()};
 const stepBlank=p=>!has(p.val)&&!has(p.a)&&!has(p.b)&&!has(p.est);
 const blockBlank=b=>stepBlank(b.p)&&(b.t!=='rep'||!b.r||stepBlank(b.r));
+/* los bloques sin rellenar no cuentan en el editor ni se guardan */
+const filled=plan=>plan.filter(b=>!blockBlank(b));
 const RUN0={rodaje:['con'],larga:['con'],umbral:['cal','rep','vc'],intervalos:['cal','rep','vc'],cuestas:['cal','rep','vc'],competicion:['con'],libre:['con']};
 const blankRun=tipo=>({k:'run',mom:'',tipo:tipo,nom:'',rpe:'',plan:RUN0[tipo].map(blankBlock),real:null});
 
@@ -766,7 +770,7 @@ function flush(kind,force){
   store.timers[kind]=null;
   if(store.newer){setSv('err');return}
   if(store.bad[kind]){setSv('err');toast('La semana guardada no se puede leer y no la sobrescribo. Descarga una copia en Ajustes.');return}
-  if(!store.safe){prepare();if(!store.safe&&!force)return}
+  if(!store.safe){prepare();if(!store.dirty[kind]||!store.safe&&!force)return} /* si no había nada que copiar, prepare() ya lo ha guardado */
   if(store.mode==='local'){if(kind!=='cfg')stampDays(kind);saveLocal();delete store.dirty[kind];return}
   if(store.mode!=='cloud')return;
   if(store.fb){fbWrite(kind);return}
@@ -936,8 +940,17 @@ async function initStore(){
 const rawText=d=>d&&typeof d.j==='string'?d.j:JSON.stringify(d||null);
 const parseDoc=j=>{try{return JSON.parse(j)}catch(e){return null}};
 const cfgOf=o=>o&&Array.isArray(o.exercises)?o:o&&o.cfg;
-/* un texto ya leído, o el eco de algo que acaba de guardar esta misma página */
-const known=(k,j)=>j===store.raw[k]||(store.sent[k]||[]).indexOf(j)>-1;
+/* ¿Se puede saltar este aviso? Firestore también avisa de lo que guarda esta misma página: un aviso atrasado de un
+   guardado anterior al último devolvería la pantalla atrás. Cuando llega el del último, los anteriores ya no cuentan:
+   si otro dispositivo vuelve a dejar el documento como estaba, hay que leerlo. */
+function skip(k,j){
+  const l=store.sent[k]||[],i=l.indexOf(j),z=l[l.length-1];
+  if(i>-1&&z!==j)return true;
+  if(i>-1)store.sent[k]=[j];
+  return j===store.raw[k];
+}
+/* anota el texto leído; si es antiguo y no está en ninguna copia previa, hay que copiarlo antes de volver a escribir */
+function gotDoc(k,j,old){store.raw[k]=j;store.old[k]=old;if(old&&!store.nocopy&&store.kept[k]!==j)store.safe=false}
 /* Los datos ya los ha guardado una versión más nueva que esta página: no se escribe nada, para no perder lo que no conoce */
 function tooNew(){
   if(store.newer)return;store.newer=true;clearTimeout(slowT);
@@ -949,12 +962,12 @@ function tooNew(){
 }
 /* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua */
 function readCfg(j){
-  if(known('cfg',j))return;
+  if(skip('cfg',j))return;
   const o=cfgOf(parseDoc(j));
   if(verOf(o)>CFG_V){tooNew();return}
   const c=sanitizeCfg(o);
   if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
-  store.raw.cfg=j;store.old.cfg=verOf(o)<CFG_V;
+  gotDoc('cfg',j,verOf(o)<CFG_V);
   if(store.dirty.cfg)return;
   const lost=o.run?null:readShadow('cfg');
   if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
@@ -963,10 +976,10 @@ function readCfg(j){
 }
 /* devuelve si hay que volver a pintar */
 function readWeek(k,j){
-  if(known(k,j))return false;
+  if(skip(k,j))return false;
   const o=parseDoc(j);
   if(verOf(o)>WEEK_V){tooNew();return false}
-  store.raw[k]=j;store.old[k]=verOf(o)<WEEK_V;
+  gotDoc(k,j,verOf(o)<WEEK_V);
   if(store.dirty[k])return false;
   const w=sanitizeWeek(o);store.bad[k]=!w;if(!w)return false;
   setBase(k,w);
@@ -1053,9 +1066,12 @@ function mergeLocal(L){
 
 /* ============================ copia previa a la versión nueva ============================ */
 /* Antes de escribir por primera vez, esta versión guarda en el dispositivo (IndexedDB) el texto original de todos
-   los documentos. Mientras no esté guardado, los cambios esperan. Se puede repetir: solo se hace otra copia si hay
-   documentos en formato antiguo que no estén ya en ninguna, por ejemplo después de volver a la versión anterior.
-   Se conservan la primera y las dos últimas. Se borran al cerrar sesión, como el resto de la copia local. */
+   los documentos. Mientras quede alguno en formato antiguo sin copiar, los cambios esperan. Se puede repetir:
+   - si llega un documento antiguo que aún no estaba, se añade a la primera copia, que así acaba teniendo el
+     original de todos aunque se empiece sin conexión y con los datos a medias;
+   - si uno ya copiado vuelve a aparecer en formato antiguo con otro contenido (por ejemplo, después de volver a la
+     versión anterior), se hace otra copia. Se conservan la primera y las dos últimas.
+   Se borran al cerrar sesión, como el resto de la copia local. */
 const BK_DB='mesociclo-copias';
 const bkTx=(mode,fn)=>new Promise((ok,ko)=>{
   const o=indexedDB.open(BK_DB,1);
@@ -1076,25 +1092,39 @@ function copyText(b){
   const weeks={};Object.keys(b.docs).forEach(k=>{if(k!=='cfg')weeks[k]=parseDoc(b.docs[k])});
   return JSON.stringify({app:'mesociclo',v:COPY_V,cfg:cfgOf(parseDoc(b.docs.cfg)),weeks:weeks});
 }
+/* documentos en formato antiguo cuyo texto original todavía no está en ninguna copia */
+const unkept=()=>store.nocopy?[]:Object.keys(store.old).filter(k=>store.old[k]&&store.kept[k]!==store.raw[k]);
+async function keepCopy(rec,old){
+  const l=await bkList(),a=l[0],miss=old.filter(k=>!l.some(b=>b.docs[k]===rec.docs[k]));
+  if(!miss.length)return;
+  if(a&&miss.every(k=>a.docs[k]===undefined)){miss.forEach(k=>{a.docs[k]=rec.docs[k]});await bkTx('readwrite',s=>s.put(a));return}
+  await bkTx('readwrite',s=>s.put(rec));
+  await bkDrop(l.slice(1,-1)).catch(()=>{});
+}
 function prepare(){
-  if(store.safe||store.prep)return;
-  const old=Object.keys(store.old).filter(k=>store.old[k]);
-  if(!old.length){store.safe=true;return}
+  if(store.safe||store.prep||store.denied||store.newer)return;
+  const old=unkept();if(!old.length){goSafe();return}
   store.prep=true;
   const rec={id:store.uid+'.'+Date.now(),uid:store.uid,f:Date.now(),docs:Object.assign({},store.raw)};
-  const work=bkList().then(l=>old.every(k=>l.some(b=>b.docs[k]===rec.docs[k]))?null
-    :bkTx('readwrite',s=>s.put(rec)).then(()=>bkDrop(l.slice(1,-1)).catch(()=>{})));
-  Promise.race([work,new Promise((ok,ko)=>setTimeout(()=>ko(new Error('tiempo')),6000))])
-    .then(goSafe,()=>{store.prep=false;askCopy(rec)});
+  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(Object.keys(store.dirty).length)askCopy(rec)};
+  const t=setTimeout(fail,6000);
+  /* aunque tarde más de la cuenta, si al final se guarda ya no hace falta descargarla */
+  keepCopy(rec,old).then(()=>{clearTimeout(t);Object.assign(store.kept,rec.docs);store.prep=false;prepare()},()=>{clearTimeout(t);fail()});
 }
-function goSafe(){store.safe=true;store.prep=false;Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)})}
-/* este navegador no deja guardar la copia: se pide descargarla */
+function goSafe(){
+  store.safe=true;store.prep=false;clearTimeout(store.askT);
+  if(ui.sheet&&ui.sheet.copy)closeSheet();
+  Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)});
+}
+const goOn=()=>{store.nocopy=true;goSafe()};
+/* este navegador no deja guardar la copia: se pide descargarla, y se vuelve a pedir si se cierra sin responder */
 function askCopy(rec){
-  if(store.safe||store.denied)return;
-  if(ui.sheet){clearTimeout(store.askT);store.askT=setTimeout(()=>askCopy(rec),1500);return}
-  openSheet({t:'confirm',title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para seguir. Hasta entonces no se guardan los cambios.',actions:[
-    {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r){closeSheet();goSafe()}else toast('No se pudo descargar')})},
-    {l:'Seguir sin copia',alt:1,fn:()=>{closeSheet();goSafe()}}]});
+  clearTimeout(store.askT);if(store.safe||store.denied)return;
+  store.askT=setTimeout(()=>askCopy(rec),ui.sheet?1500:15000);if(ui.sheet)return;
+  setSv('err');
+  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. Si cierras la app sin responder, los guardo igualmente para que no se pierdan.',actions:[
+    {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r)goOn();else toast('No se pudo descargar')})},
+    {l:'Seguir sin copia',alt:1,fn:goOn}]});
 }
 /* tarjeta de Ajustes: se rellena después de pintar, porque leer las copias tarda un momento */
 function fillCopies(){
@@ -1160,7 +1190,7 @@ function clearDevice(){
 /* ============================ cálculo de volumen ============================ */
 function emptyAgg(){
   const g={};GROUPS.forEach(k=>g[k]={sets:0,reps:0,ton:0,st:0});
-  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0};
+  return {groups:g,sets:0,reps:0,ton:0,st:0,rpeW:0,rpeN:0,rirW:0,rirN:0,dist:0,time:0,days:0,loose:0,runD:0,runT:0,runDT:0,runTT:0,runN:0,runMiss:0,runS:0};
 }
 function rowStats(r,onlyDone){
   const e=exOf(r.ex);if(!e)return null;
@@ -1195,7 +1225,7 @@ function aggW(k,done){
     /* las sesiones de carrera suman km y tiempo de carrera, nunca series ni kilos */
     runsOf(d).forEach(s=>{
       const x=runStats(s,done);if(!x)return;
-      any=true;a.runN++;a.runD+=x.d;a.runT+=x.t;
+      any=true;a.runN++;a.runS+=x.d;a.runD+=x.d;a.runT+=x.t;
       if(x.ok){a.runDT+=x.d;a.runTT+=x.t}else a.runMiss++;
     });
     if(any)a.days++;
@@ -1348,7 +1378,8 @@ function softRender(){
   render();
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}});
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.sr input,input.nb')){setTimeout(()=>{try{e.target.select()}catch(x){}},0)}});
+/* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa: en Safari, select() le devolvería el foco */
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.sr input,input.nb'))setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)});
 
 const TABS=[['semana','Semana','cal'],['plan','Plan','grid'],['progreso','Progreso','chart'],['progresiones','Progresiones','trend'],['biblioteca','Biblioteca','lib']];
 function renderTabs(){
@@ -1427,17 +1458,18 @@ function rowCard(r,i,date){
     +head+sets
     +'<button class="sm" style="width:100%;margin-top:4px" data-act="addset" data-i="'+i+'">+ Añadir serie</button></div>';
 }
-/* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una */
+/* franja de color de un día: una sesión, como siempre; varias, un trozo para cada una (con su letra, si cabe) */
 function dayStrip(d){
   const l=sesOf(d);
   if(l.length<2)return '<i style="--tc:'+(l.length?sesCol(d,l[0]):tcol('Descanso'))+'">'+(l.length?sesAbb(d,l[0]):TABB.Descanso)+'</i>';
-  return '<i class="mix">'+l.map(s=>'<em style="--tc:'+sesCol(d,s)+'">'+(l.length===2?sesAbb(d,s):sesAbb(d,s).charAt(0))+'</em>').join('')+'</i>';
+  return '<i class="mix">'+l.map(s=>'<em style="--tc:'+sesCol(d,s)+'">'+sesAbb(d,s).slice(0,l.length===2?3:l.length<6?1:0)+'</em>').join('')+'</i>';
 }
 const dayLabel=d=>{const l=sesOf(d);return l.length?l.map(s=>(s.k==='run'?'Carrera, ':'')+sesName(d,s)).join(' y '):'Descanso'};
 /* resumen de carrera de la semana: solo aparece si hay alguna sesión de carrera */
 function runStrip(a){
   if(!a.runN)return '';
   return '<div class="card wsum"><div><b>'+(a.runD>0?f1(a.runD/1000):'–')+'</b><span>Km</span></div><div><b>'+(a.runT>0?fDur(a.runT):'–')+'</b><span>Tiempo</span></div><div><b>'+(a.runDT>0?fPace(a.runTT/a.runDT*1000):'–')+'</b><span>Ritmo /km</span></div><div><b>'+f0(a.runN)+'</b><span>Carrera'+(a.runN===1?'':'s')+'</span></div></div>'
+    +(a.runD>a.runS?'<div class="note">Incluye '+f1((a.runD-a.runS)/1000)+' km de ejercicios marcados como carrera.</div>':'')
     +(a.runMiss?'<div class="note">'+(a.runMiss===1?'A 1 carrera le falta':'A '+a.runMiss+' carreras les falta')+' distancia, tiempo o ritmo: el total solo suma lo que se sabe.</div>':'');
 }
 const daySes=d=>'<div class="sesr" role="group" aria-label="Sesiones del día">'+sesOf(d).map(s=>'<button class="sesb" style="--tc:'+sesCol(d,s)+'" data-act="ses" data-v="'+esc(s.id)+'" aria-pressed="'+(curSes(d).id===s.id)+'"><small>'+(s.mom?MOM[s.mom]:s.k==='run'?'Carrera':'Gimnasio')+'</small>'+esc(sesName(d,s))+(s.k==='run'&&s.real?ic('chk'):'')+'</button>').join('')
@@ -1601,12 +1633,13 @@ function blockEd(s,b,i){
       ?'<div class="ln"><span class="g">Repeticiones</span>'+bt('rbn','Una menos','−',b.n<=1,' data-v="-1"')+numBox(b.n,at+' data-rs="n"','Repeticiones','numeric')+bt('rbn','Una más','+',0,' data-v="1"')+'</div>'
         +'<div class="ctitle">Trabajo</div>'+stepEd(b.p,i,'p')
         +'<div class="ctitle"><span class="g">Recuperación</span><button class="sm" data-sa="rbrec"'+at+'>'+(b.r?'Quitar':'Añadir')+'</button></div>'
-        +(b.r?stepEd(b.r,i,'r')+'<button class="chip" style="margin-top:8px" data-sa="rbrf"'+at+' aria-pressed="'+b.rf+'">Contar también la última</button><div class="note">'+(b.rf?'Se cuentan '+b.n+' recuperaciones.':'Se cuentan '+(b.n-1)+': tras la última repetición no hay recuperación.')+'</div>':'')
+        +(b.r?stepEd(b.r,i,'r')+'<button class="chip" style="margin-top:8px" data-sa="rbrf"'+at+' aria-pressed="'+b.rf+'">Contar también la última</button><div class="note" id="rrec">'+recNote(b)+'</div>':'')
       :stepEd(b.p,i,'p');
     h='<div class="bkb">'+h+'<div class="ln end">'+bt('rbup','Subir bloque','',i===0)+bt('rbdn','Bajar bloque','',i===n-1)+'<span class="g"></span>'+bt('rbdup','Duplicar bloque','Duplicar')+bt('rbdel','Quitar bloque','Quitar')+'</div></div>';
   }
   return '<div class="bk"><button class="bkh" data-sa="rbopen"'+at+' aria-expanded="'+o+'"><div class="l"><b>'+BLK[b.t]+'</b><span id="bk'+i+'">'+blockSum(b)+'</span></div>'+ic('dn')+'</button>'+h+'</div>';
 }
+const recNote=b=>{const k=b.rf?b.n:b.n-1;return (k===1?'Se cuenta 1 recuperación':k?'Se cuentan '+k+' recuperaciones':'No se cuenta ninguna recuperación')+(b.rf?'.':': tras la última repetición no hay.')};
 const blockSum=b=>blockBlank(b)?'Sin rellenar':esc(blockText(b));
 SHEETS.runedit=(s,head)=>{
   const r=s.draft,tpl=s.tpl!==undefined;
@@ -1619,14 +1652,14 @@ SHEETS.runedit=(s,head)=>{
     +(tpl?'':'<label class="l8" for="rr">RPE previsto de la sesión</label><input class="fld" id="rr" data-rf="rpe" inputmode="decimal" autocomplete="off" placeholder="Opcional, de 1 a 10" value="'+fIn(r.rpe)+'">')
     +'<label class="l8" for="rn">Nombre</label><input class="fld" id="rn" data-rf="nom" maxlength="60" autocomplete="off" placeholder="'+esc(runName(Object.assign({},r,{nom:''})))+'" value="'+esc(r.nom)+'">'
     +(s.tpl?'<button class="btn alt block dtext" style="margin-top:14px" data-sa="tpldel">Eliminar plantilla</button>':'')
-    +'<div class="rfoot"><div class="wsum in" id="rtot">'+runTotals(r.plan,r.rpe)+'</div><div class="note" id="rmiss">'+missText(planCalc(r.plan))+'</div>'
+    +'<div class="rfoot"><div class="wsum in" id="rtot">'+runTotals(filled(r.plan),r.rpe)+'</div><div class="note" id="rmiss">'+missText(planCalc(filled(r.plan)))+'</div>'
     +'<div class="actions"><button class="btn alt" data-sa="close">Cancelar</button><button class="btn" data-sa="runsave">Guardar</button></div></div>';
 };
 /* totales y resumen del bloque mientras se escribe, sin volver a pintar las casillas */
 function liveRun(s){
-  const r=s.draft,t=$('#rtot'),m=$('#rmiss'),b=$('#bk'+s.open),n=$('#rn');
-  if(t)t.innerHTML=runTotals(r.plan,r.rpe);if(m)m.textContent=missText(planCalc(r.plan));
-  if(b&&r.plan[s.open])b.innerHTML=blockSum(r.plan[s.open]);if(n)n.placeholder=runName(Object.assign({},r,{nom:''}));
+  const r=s.draft,o=r.plan[s.open],t=$('#rtot'),m=$('#rmiss'),b=$('#bk'+s.open),n=$('#rn'),c=$('#rrec'),q=$('[data-sa="rbn"][data-v="-1"]');
+  const l=filled(r.plan);if(t)t.innerHTML=runTotals(l,r.rpe);if(m)m.textContent=missText(planCalc(l));
+  if(b&&o)b.innerHTML=blockSum(o);if(c&&o)c.textContent=recNote(o);if(q&&o)q.disabled=o.n<=1;if(n)n.placeholder=runName(Object.assign({},r,{nom:''}));
 }
 const edSheet=()=>ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null;
 function stepInput(t,fin){
@@ -1673,7 +1706,7 @@ SACT.rbadd=(s,d)=>{
   const e=$('#bk'+i);if(e)e.closest('.bk').scrollIntoView({block:'nearest'});
 };
 SACT.runsave=s=>{
-  const r=s.draft,o={tipo:r.tipo,nom:sName(r.nom,60),rpe:clampRpe(r.rpe),plan:sPlan(r.plan).filter(b=>!blockBlank(b))};
+  const r=s.draft,o={tipo:r.tipo,nom:sName(r.nom,60),rpe:clampRpe(r.rpe),plan:filled(sPlan(r.plan))};
   if(s.tpl!==undefined){
     if(!o.plan.length){toast('Rellena al menos un bloque');return}
     if(!o.nom)o.nom=runName(o);
@@ -1683,11 +1716,13 @@ SACT.runsave=s=>{
   }
   o.mom=r.mom;
   if(s.id&&sesById(getWeek(s.wk).days[s.di],s.id)){mutSes(s.wk,s.di,l=>{Object.assign(l.find(x=>x.id===s.id),o)});ui.sid=s.id}
-  else{const id=addRun(s.wk,s.di,Object.assign(blankRun(r.tipo),o));if(!id)return;ui.sid=id}
+  else{const id=addRun(s.wk,s.di,Object.assign(blankRun(r.tipo),o));if(!id)return;goSes(id,'Guardado');return}
   closeSheet();render();toast('Guardado');
 };
 
 /* ---------- sesiones: añadir, opciones y copia ---------- */
+/* enseña desde arriba una sesión recién añadida */
+function goSes(id,msg){ui.sid=id;closeSheet();render();window.scrollTo(0,0);if(msg)toast(msg)}
 const tplSum=t=>{const c=planCalc(t.plan);return RUNS[t.tipo][0]+(c.d>0?' · '+totD(c)+' km':'')+(c.t>0?' · '+totT(c):'')};
 SHEETS.addses=(s,head)=>{
   const T=state.cfg.run.tpl;
@@ -1698,8 +1733,8 @@ SHEETS.addses=(s,head)=>{
 };
 SACT.newrun=(s,d)=>openRun({wk:s.wk,di:s.di,id:null,draft:blankRun(d.v)});
 SACT.usetpl=(s,d)=>{const t=state.cfg.run.tpl.find(x=>x.id===d.v);if(!t)return;
-  const id=addRun(s.wk,s.di,Object.assign(blankRun(t.tipo),{nom:t.nom,rpe:t.rpe,plan:clone(t.plan)}));if(id){ui.sid=id;closeSheet();render();toast('Sesión añadida')}};
-SACT.newgym=(s,d)=>{closeSheet();addGym(s.wk,s.di,d.v);render()};
+  const id=addRun(s.wk,s.di,Object.assign(blankRun(t.tipo),{nom:t.nom,rpe:t.rpe,plan:clone(t.plan)}));if(id)goSes(id,'Sesión añadida')};
+SACT.newgym=(s,d)=>{addGym(s.wk,s.di,d.v);goSes(ui.sid)};
 /* opciones comunes a cualquier sesión; se añaden a las que ya tenía el menú del día */
 function sesOpts(s){
   const d=getWeek(s.wk).days[s.di],S=sesById(d,s.sid);if(!S)return '';
@@ -2080,10 +2115,10 @@ function viewAju(){
 }
 
 /* ============================ hojas inferiores ============================ */
-function openSheet(s){ui.sheet=s;renderSheet()}
+function openSheet(s){const e=$('.sheet');if(e&&ui.sheet&&ui.sheet!==s)ui.sheet.y=e.scrollTop;ui.sheet=s;renderSheet()} /* y: para volver a la misma altura */
 function closeSheet(){ui.sheet=null;renderSheet()}
 function renderSheet(){
-  const r=$('#sheetroot'),s=ui.sheet,old=r.querySelector('.sheet'),top=old&&r.dataset.t===(s&&s.t)?old.scrollTop:0;
+  const r=$('#sheetroot'),s=ui.sheet,old=r.querySelector('.sheet'),top=old&&r.dataset.t===(s&&s.t)?old.scrollTop:s&&s.y||0;
   document.body.classList.toggle('lock',!!s);
   if(!s){r.innerHTML='';return}
   let h='';
@@ -2387,6 +2422,8 @@ function boot(){
   store.booted=true;
   const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h;
   render();restoreDraft();
+  /* la copia previa se hace al llegar los datos del servidor (startCloud) o, sin conexión, con lo que haya aquí */
+  if(store.mode==='local')prepare();else setTimeout(prepare,3000);
 }
 initStore();
 })();

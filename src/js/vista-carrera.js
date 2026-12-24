@@ -115,12 +115,13 @@ function blockEd(s,b,i){
       ?'<div class="ln"><span class="g">Repeticiones</span>'+bt('rbn','Una menos','−',b.n<=1,' data-v="-1"')+numBox(b.n,at+' data-rs="n"','Repeticiones','numeric')+bt('rbn','Una más','+',0,' data-v="1"')+'</div>'
         +'<div class="ctitle">Trabajo</div>'+stepEd(b.p,i,'p')
         +'<div class="ctitle"><span class="g">Recuperación</span><button class="sm" data-sa="rbrec"'+at+'>'+(b.r?'Quitar':'Añadir')+'</button></div>'
-        +(b.r?stepEd(b.r,i,'r')+'<button class="chip" style="margin-top:8px" data-sa="rbrf"'+at+' aria-pressed="'+b.rf+'">Contar también la última</button><div class="note">'+(b.rf?'Se cuentan '+b.n+' recuperaciones.':'Se cuentan '+(b.n-1)+': tras la última repetición no hay recuperación.')+'</div>':'')
+        +(b.r?stepEd(b.r,i,'r')+'<button class="chip" style="margin-top:8px" data-sa="rbrf"'+at+' aria-pressed="'+b.rf+'">Contar también la última</button><div class="note" id="rrec">'+recNote(b)+'</div>':'')
       :stepEd(b.p,i,'p');
     h='<div class="bkb">'+h+'<div class="ln end">'+bt('rbup','Subir bloque','',i===0)+bt('rbdn','Bajar bloque','',i===n-1)+'<span class="g"></span>'+bt('rbdup','Duplicar bloque','Duplicar')+bt('rbdel','Quitar bloque','Quitar')+'</div></div>';
   }
   return '<div class="bk"><button class="bkh" data-sa="rbopen"'+at+' aria-expanded="'+o+'"><div class="l"><b>'+BLK[b.t]+'</b><span id="bk'+i+'">'+blockSum(b)+'</span></div>'+ic('dn')+'</button>'+h+'</div>';
 }
+const recNote=b=>{const k=b.rf?b.n:b.n-1;return (k===1?'Se cuenta 1 recuperación':k?'Se cuentan '+k+' recuperaciones':'No se cuenta ninguna recuperación')+(b.rf?'.':': tras la última repetición no hay.')};
 const blockSum=b=>blockBlank(b)?'Sin rellenar':esc(blockText(b));
 SHEETS.runedit=(s,head)=>{
   const r=s.draft,tpl=s.tpl!==undefined;
@@ -133,14 +134,14 @@ SHEETS.runedit=(s,head)=>{
     +(tpl?'':'<label class="l8" for="rr">RPE previsto de la sesión</label><input class="fld" id="rr" data-rf="rpe" inputmode="decimal" autocomplete="off" placeholder="Opcional, de 1 a 10" value="'+fIn(r.rpe)+'">')
     +'<label class="l8" for="rn">Nombre</label><input class="fld" id="rn" data-rf="nom" maxlength="60" autocomplete="off" placeholder="'+esc(runName(Object.assign({},r,{nom:''})))+'" value="'+esc(r.nom)+'">'
     +(s.tpl?'<button class="btn alt block dtext" style="margin-top:14px" data-sa="tpldel">Eliminar plantilla</button>':'')
-    +'<div class="rfoot"><div class="wsum in" id="rtot">'+runTotals(r.plan,r.rpe)+'</div><div class="note" id="rmiss">'+missText(planCalc(r.plan))+'</div>'
+    +'<div class="rfoot"><div class="wsum in" id="rtot">'+runTotals(filled(r.plan),r.rpe)+'</div><div class="note" id="rmiss">'+missText(planCalc(filled(r.plan)))+'</div>'
     +'<div class="actions"><button class="btn alt" data-sa="close">Cancelar</button><button class="btn" data-sa="runsave">Guardar</button></div></div>';
 };
 /* totales y resumen del bloque mientras se escribe, sin volver a pintar las casillas */
 function liveRun(s){
-  const r=s.draft,t=$('#rtot'),m=$('#rmiss'),b=$('#bk'+s.open),n=$('#rn');
-  if(t)t.innerHTML=runTotals(r.plan,r.rpe);if(m)m.textContent=missText(planCalc(r.plan));
-  if(b&&r.plan[s.open])b.innerHTML=blockSum(r.plan[s.open]);if(n)n.placeholder=runName(Object.assign({},r,{nom:''}));
+  const r=s.draft,o=r.plan[s.open],t=$('#rtot'),m=$('#rmiss'),b=$('#bk'+s.open),n=$('#rn'),c=$('#rrec'),q=$('[data-sa="rbn"][data-v="-1"]');
+  const l=filled(r.plan);if(t)t.innerHTML=runTotals(l,r.rpe);if(m)m.textContent=missText(planCalc(l));
+  if(b&&o)b.innerHTML=blockSum(o);if(c&&o)c.textContent=recNote(o);if(q&&o)q.disabled=o.n<=1;if(n)n.placeholder=runName(Object.assign({},r,{nom:''}));
 }
 const edSheet=()=>ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null;
 function stepInput(t,fin){
@@ -187,7 +188,7 @@ SACT.rbadd=(s,d)=>{
   const e=$('#bk'+i);if(e)e.closest('.bk').scrollIntoView({block:'nearest'});
 };
 SACT.runsave=s=>{
-  const r=s.draft,o={tipo:r.tipo,nom:sName(r.nom,60),rpe:clampRpe(r.rpe),plan:sPlan(r.plan).filter(b=>!blockBlank(b))};
+  const r=s.draft,o={tipo:r.tipo,nom:sName(r.nom,60),rpe:clampRpe(r.rpe),plan:filled(sPlan(r.plan))};
   if(s.tpl!==undefined){
     if(!o.plan.length){toast('Rellena al menos un bloque');return}
     if(!o.nom)o.nom=runName(o);
@@ -197,11 +198,13 @@ SACT.runsave=s=>{
   }
   o.mom=r.mom;
   if(s.id&&sesById(getWeek(s.wk).days[s.di],s.id)){mutSes(s.wk,s.di,l=>{Object.assign(l.find(x=>x.id===s.id),o)});ui.sid=s.id}
-  else{const id=addRun(s.wk,s.di,Object.assign(blankRun(r.tipo),o));if(!id)return;ui.sid=id}
+  else{const id=addRun(s.wk,s.di,Object.assign(blankRun(r.tipo),o));if(!id)return;goSes(id,'Guardado');return}
   closeSheet();render();toast('Guardado');
 };
 
 /* ---------- sesiones: añadir, opciones y copia ---------- */
+/* enseña desde arriba una sesión recién añadida */
+function goSes(id,msg){ui.sid=id;closeSheet();render();window.scrollTo(0,0);if(msg)toast(msg)}
 const tplSum=t=>{const c=planCalc(t.plan);return RUNS[t.tipo][0]+(c.d>0?' · '+totD(c)+' km':'')+(c.t>0?' · '+totT(c):'')};
 SHEETS.addses=(s,head)=>{
   const T=state.cfg.run.tpl;
@@ -212,8 +215,8 @@ SHEETS.addses=(s,head)=>{
 };
 SACT.newrun=(s,d)=>openRun({wk:s.wk,di:s.di,id:null,draft:blankRun(d.v)});
 SACT.usetpl=(s,d)=>{const t=state.cfg.run.tpl.find(x=>x.id===d.v);if(!t)return;
-  const id=addRun(s.wk,s.di,Object.assign(blankRun(t.tipo),{nom:t.nom,rpe:t.rpe,plan:clone(t.plan)}));if(id){ui.sid=id;closeSheet();render();toast('Sesión añadida')}};
-SACT.newgym=(s,d)=>{closeSheet();addGym(s.wk,s.di,d.v);render()};
+  const id=addRun(s.wk,s.di,Object.assign(blankRun(t.tipo),{nom:t.nom,rpe:t.rpe,plan:clone(t.plan)}));if(id)goSes(id,'Sesión añadida')};
+SACT.newgym=(s,d)=>{addGym(s.wk,s.di,d.v);goSes(ui.sid)};
 /* opciones comunes a cualquier sesión; se añaden a las que ya tenía el menú del día */
 function sesOpts(s){
   const d=getWeek(s.wk).days[s.di],S=sesById(d,s.sid);if(!S)return '';

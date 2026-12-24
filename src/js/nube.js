@@ -38,7 +38,7 @@ function flush(kind,force){
   store.timers[kind]=null;
   if(store.newer){setSv('err');return}
   if(store.bad[kind]){setSv('err');toast('La semana guardada no se puede leer y no la sobrescribo. Descarga una copia en Ajustes.');return}
-  if(!store.safe){prepare();if(!store.safe&&!force)return}
+  if(!store.safe){prepare();if(!store.dirty[kind]||!store.safe&&!force)return} /* si no había nada que copiar, prepare() ya lo ha guardado */
   if(store.mode==='local'){if(kind!=='cfg')stampDays(kind);saveLocal();delete store.dirty[kind];return}
   if(store.mode!=='cloud')return;
   if(store.fb){fbWrite(kind);return}
@@ -208,8 +208,17 @@ async function initStore(){
 const rawText=d=>d&&typeof d.j==='string'?d.j:JSON.stringify(d||null);
 const parseDoc=j=>{try{return JSON.parse(j)}catch(e){return null}};
 const cfgOf=o=>o&&Array.isArray(o.exercises)?o:o&&o.cfg;
-/* un texto ya leído, o el eco de algo que acaba de guardar esta misma página */
-const known=(k,j)=>j===store.raw[k]||(store.sent[k]||[]).indexOf(j)>-1;
+/* ¿Se puede saltar este aviso? Firestore también avisa de lo que guarda esta misma página: un aviso atrasado de un
+   guardado anterior al último devolvería la pantalla atrás. Cuando llega el del último, los anteriores ya no cuentan:
+   si otro dispositivo vuelve a dejar el documento como estaba, hay que leerlo. */
+function skip(k,j){
+  const l=store.sent[k]||[],i=l.indexOf(j),z=l[l.length-1];
+  if(i>-1&&z!==j)return true;
+  if(i>-1)store.sent[k]=[j];
+  return j===store.raw[k];
+}
+/* anota el texto leído; si es antiguo y no está en ninguna copia previa, hay que copiarlo antes de volver a escribir */
+function gotDoc(k,j,old){store.raw[k]=j;store.old[k]=old;if(old&&!store.nocopy&&store.kept[k]!==j)store.safe=false}
 /* Los datos ya los ha guardado una versión más nueva que esta página: no se escribe nada, para no perder lo que no conoce */
 function tooNew(){
   if(store.newer)return;store.newer=true;clearTimeout(slowT);
@@ -221,12 +230,12 @@ function tooNew(){
 }
 /* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua */
 function readCfg(j){
-  if(known('cfg',j))return;
+  if(skip('cfg',j))return;
   const o=cfgOf(parseDoc(j));
   if(verOf(o)>CFG_V){tooNew();return}
   const c=sanitizeCfg(o);
   if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
-  store.raw.cfg=j;store.old.cfg=verOf(o)<CFG_V;
+  gotDoc('cfg',j,verOf(o)<CFG_V);
   if(store.dirty.cfg)return;
   const lost=o.run?null:readShadow('cfg');
   if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
@@ -235,10 +244,10 @@ function readCfg(j){
 }
 /* devuelve si hay que volver a pintar */
 function readWeek(k,j){
-  if(known(k,j))return false;
+  if(skip(k,j))return false;
   const o=parseDoc(j);
   if(verOf(o)>WEEK_V){tooNew();return false}
-  store.raw[k]=j;store.old[k]=verOf(o)<WEEK_V;
+  gotDoc(k,j,verOf(o)<WEEK_V);
   if(store.dirty[k])return false;
   const w=sanitizeWeek(o);store.bad[k]=!w;if(!w)return false;
   setBase(k,w);

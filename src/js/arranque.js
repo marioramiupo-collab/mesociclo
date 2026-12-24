@@ -54,4 +54,6 @@ function boot(){
   store.booted=true;
   const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h))ui.tab=h;
   render();restoreDraft();
+  /* la copia previa se hace al llegar los datos del servidor (startCloud) o, sin conexión, con lo que haya aquí */
+  if(store.mode==='local')prepare();else setTimeout(prepare,3000);
 }
