@@ -18,6 +18,8 @@ App web para programar y registrar entrenamientos de gimnasio y carrera. La usa 
 
 Una sola fase cada vez: 1) carrera, 2) gimnasio, 3) planificación y carga, 4) móvil (PWA). Al acabar cada fase: capturas en móvil, resumen de cambios, lo que no se ha podido probar y los pasos para publicar y para volver atrás. Esperar la aprobación antes de seguir.
 
+Las cuatro están terminadas y aprobadas (25-12-2026). La rama `mejora/fase-4-movil` las contiene todas.
+
 ## Arquitectura
 
 | Ruta | Contenido |
@@ -153,9 +155,6 @@ Para cambiar el modelo: subir `CFG_V` o `WEEK_V`, añadir el paso de migración,
 - En una carrera suben lo continuo, las repeticiones y el ritmo objetivo. El calentamiento, la vuelta a la calma, las recuperaciones y los objetivos de FC o RPE no cambian.
 - Redondeo: 100 m (10 m por debajo de 1 km), 1 min (10 s por debajo de 10 min, 1 s por debajo de 1 min) y 0,5 kg.
 - La duración prevista del gimnasio cambia en la misma proporción que sus series. Se puede desactivar.
-
-De la fase 4, tomadas al programarla y pendientes de que las apruebe:
-
 - La app no se actualiza sola mientras está abierta: avisa, y cambia al pulsar «Actualizar» o al abrirla después de cerrarla del todo.
 - Cómo se juntan los cambios de dos dispositivos: ver «Sincronización». Nunca se descarta una serie hecha, una nota ni una sesión con datos, aunque haya que dejar las dos versiones.
 - Al cerrar sesión con cambios sin subir se avisa y se puede cancelar.
