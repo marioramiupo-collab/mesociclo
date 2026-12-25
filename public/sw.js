@@ -4,9 +4,9 @@
      avisa, y solo cambia de versión al pulsar «Actualizar» o al cerrar la app del todo.
    - Los datos no pasan por aquí: ni la cuenta (Firestore), ni el inicio de sesión, ni /__/, que es de Firebase. */
 'use strict';
-const VERSION = '4.0.0-dc90d1d';
+const VERSION = '4.0.0-596e804';
 const ARCHIVOS = {
-  "/": "431e752ff368b583031d9be7d3780382d5c1c497fa4fa9ce95dc9875bb830c7c",
+  "/": "948255fa5bc8e2362fd868480f82d45db0bd18b4ae4b4752bf5124e14196450f",
   "/manifest.webmanifest": "502dbb838929ef8cf5530f262ca8143be2389541be1aef4c1322185cfd2edfc9",
   "/icono-192.png": "681626b856628d3a0da9c575e1add549d9e86ad6d4906a87d788fb7c3e129fb5",
   "/icono-512.png": "85a89906d49b565d2450898b7d1366ce8f6bb27151df20da117cdac3a1771f7f",

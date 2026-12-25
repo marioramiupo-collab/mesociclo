@@ -30,10 +30,11 @@ test('la cuenta cierra la sesión con cambios sin subir: al volver a entrar sigu
   p = await m.abre(null); await expect(p.locator('#fbleft')).toContainText('hay cambios sin subir', {timeout: 20000}); expect(carreras(await semana(yo))).toEqual([]); expect(await pendientes(p)).toBe(1); await suspende(yo.uid, false); await p.close();
   p = await m.abre(); await expect.poll(async () => carreras(await semana(yo)), T).toEqual([OTRO + ' No me pierdas']); await ve(p, OTRO, 'No me pierdas'); await guardado(p);
 });
-test('la cuenta cierra la sesión con la app abierta: al volver a ella pide entrar', async ({aparato, yo}) => {
-  await siembra(yo.uid, conocidos()); const m = await aparato(), p = await m.estrena(); await suspende(yo.uid, true);
+test('la cuenta cierra la sesión sin nada pendiente: lo dice al volver a la app y también al abrirla', async ({aparato, yo}) => {
+  await siembra(yo.uid, conocidos()); const m = await aparato(); let p = await m.estrena(); await suspende(yo.uid, true);
   await p.evaluate(() => { firebase.auth().currentUser._delegate.stsTokenManager.expirationTime = 0; document.dispatchEvent(new Event('visibilitychange')); }); /* más de una hora después */
-  await expect(p.locator('#fbgo')).toBeVisible({timeout: 20000}); await expect(p.locator('#fbleft')).toHaveCount(0); await suspende(yo.uid, false);
+  await expect(p.locator('#fbgo')).toBeVisible({timeout: 20000}); await expect(p.locator('#fbleft')).toHaveCount(0); await p.close();
+  await suspende(yo.uid, false); await (await m.abre()).close(); await suspende(yo.uid, true); p = await m.abre(null); await expect(p.locator('#fbgo')).toBeVisible({timeout: 20000});
 });
 test('si Google no reconoce la clave pero la sesión sigue valiendo, no se cierra', async ({aparato, yo}) => {
   await siembra(yo.uid, conocidos()); const m = await aparato(); await (await m.estrena()).close();

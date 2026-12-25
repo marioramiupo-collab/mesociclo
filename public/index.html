@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-A572T9jtj7SUoT4q1379W2YI0ZN0P4DcSFCK1Ufncz8=' 'sha256-vuJnLMSOOTDLoC8fP55NrfPXf9cVSfIOvRpo61ipmVc=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-A572T9jtj7SUoT4q1379W2YI0ZN0P4DcSFCK1Ufncz8=' 'sha256-BnupOkT29WtPBfov6nOT7q+jQJkIUQSKhcOGKlx8asE=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -514,6 +514,7 @@ body.training #toast{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto}
 .fld{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
 label.l8{display:block;margin:14px 0 6px;font:600 12px var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);margin:6px 2px}
+.note a{color:var(--hl);font-weight:600}
 
 /* hojas inferiores */
 .back{position:fixed;inset:0;background:rgba(5,10,15,.5);z-index:40}
@@ -532,7 +533,7 @@ label.l8{display:block;margin:14px 0 6px;font:600 12px var(--font-d);letter-spac
 .actions .btn{flex:1}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);
   padding:10px 16px;border-radius:10px;font:600 14px var(--font-b);max-width:88%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
-#toast.on{opacity:1}
+#toast.on{opacity:1;box-shadow:0 0 0 2px var(--bg)} /* el borde lo separa de los botones oscuros que queden debajo */
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
 .loading b{display:block;font:700 28px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -1857,7 +1858,7 @@ function bareScreen(html){blankTrain();$('#top').innerHTML='';$('#tabs .tabs-in'
 function fbLogin(msg){
   bareScreen('<div class="loading" style="padding:70px 8px"><b>Mesociclo</b>Tus entrenamientos, privados en tu cuenta de Google.'
     +'<div style="margin-top:24px"><button class="btn block" id="fbgo">Entrar con Google</button></div>'
-    +(unsent()?'<p class="note" id="fbleft" style="margin-top:18px"><b>En este dispositivo hay cambios sin subir.</b> Entra con la misma cuenta y se subirán solos.</p>':'')
+    +(unsent()?'<p class="note" id="fbleft" style="margin-top:18px"><span style="font-weight:600;color:var(--ink)">En este dispositivo hay cambios sin subir.</span> Entra con la misma cuenta y se subirán solos.</p>':'')
     +'<div id="fbmsg" role="alert" style="margin-top:14px;font-size:13px;color:var(--danger)"></div>'
     +'<p class="note" style="margin-top:18px">Entra siempre con la misma cuenta: así tu progreso aparece en cualquier móvil u ordenador.'
     +(byPage()?'':iosApp()?' '+esc(IOS_MSG()):isStandalone()?' Si la ventana de Google no llega a abrirse, abre esta web en Chrome e inicia sesión allí.':'')+'</p></div>');
@@ -2630,7 +2631,7 @@ function renderTop(){
 /* El service worker (sw.js) guarda la app en el dispositivo y la abre desde ahí. Aquí se registra, se avisa de las versiones
    nuevas y se ayuda a instalarla. La página nunca se recarga sola: la versión cambia al pulsar «Actualizar» o la próxima vez
    que se abra la app después de cerrarla del todo. */
-const APP_V='4.0.0-dc90d1d';
+const APP_V='4.0.0-596e804';
 /* reg: registro · had: ya hay una versión guardada (no vale con mirar «controller»: la primera vez, Safari puede darlo por puesto
    antes de avisar de que ha terminado de instalarse) · nv: hay otra esperando · go: se está cambiando desde aquí
    at: última vez que se buscó · ask: permiso de instalación que da Android */

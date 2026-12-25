@@ -88,6 +88,11 @@ test('a medio entrenamiento: el aviso no molesta y al actualizar se sigue en la 
   w.archivos = B; await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()); await expect(p.locator('#nvgo')).toHaveCount(1, {timeout: 15000}); expect(await pantalla(), 'la pantalla de entrenar sigue igual').toBe(antes);
   await p.evaluate(() => document.querySelector('#nvgo').click()); await expect(p.locator('#toast')).toContainText('App actualizada', {timeout: 10000}); await expect(p.locator('#train .tr')).toBeVisible(); expect(await pantalla()).toBe(antes); await expect(p.locator('#trrest [data-clk]')).toHaveText(/^2:[2-5]\d$/); expect(await p.evaluate(() => JSON.parse(localStorage.getItem('mesociclo.entreno')).rest.end), 'el descanso acaba a la misma hora').toBe(fin);
 });
+test('mientras se escribe, el aviso espera: empujaría la pantalla', async ({page: p, w}) => {
+  await abre(p, w); await lista(p); await pestana(p, 'semana'); const c = p.locator('#main input:visible').first(); await c.focus(); w.archivos = B;
+  await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()); await expect.poll(() => p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting), {timeout: 15000}).toBe(true);
+  await p.waitForTimeout(1500); await expect(p.locator('#nv')).toBeEmpty(); await c.blur(); await expect(p.locator('#nvgo')).toBeVisible();
+});
 test('si no se pulsa, cambia sola al cerrar la app del todo y abrirla otra vez', async ({page: p, w, context}) => {
   await abre(p, w); await lista(p); w.archivos = B; await recarga(p); await expect(p.locator('#nvgo')).toBeVisible({timeout: 15000}); await recarga(p); expect(await enUso(p), 'recargar no la cambia').toBe(nombre(A));
   const q = await context.newPage(); await q.goto('about:blank'); await p.close(); await q.waitForTimeout(800); await abre(q, w); expect(await enUso(q)).toBe(nombre(B)); await expect(q.locator('#nv')).toBeEmpty();

@@ -126,7 +126,7 @@ function bareScreen(html){blankTrain();$('#top').innerHTML='';$('#tabs .tabs-in'
 function fbLogin(msg){
   bareScreen('<div class="loading" style="padding:70px 8px"><b>Mesociclo</b>Tus entrenamientos, privados en tu cuenta de Google.'
     +'<div style="margin-top:24px"><button class="btn block" id="fbgo">Entrar con Google</button></div>'
-    +(unsent()?'<p class="note" id="fbleft" style="margin-top:18px"><b>En este dispositivo hay cambios sin subir.</b> Entra con la misma cuenta y se subirán solos.</p>':'')
+    +(unsent()?'<p class="note" id="fbleft" style="margin-top:18px"><span style="font-weight:600;color:var(--ink)">En este dispositivo hay cambios sin subir.</span> Entra con la misma cuenta y se subirán solos.</p>':'')
     +'<div id="fbmsg" role="alert" style="margin-top:14px;font-size:13px;color:var(--danger)"></div>'
     +'<p class="note" style="margin-top:18px">Entra siempre con la misma cuenta: así tu progreso aparece en cualquier móvil u ordenador.'
     +(byPage()?'':iosApp()?' '+esc(IOS_MSG()):isStandalone()?' Si la ventana de Google no llega a abrirse, abre esta web en Chrome e inicia sesión allí.':'')+'</p></div>');

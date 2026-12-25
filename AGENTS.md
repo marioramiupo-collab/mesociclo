@@ -167,7 +167,7 @@ De la fase 4, tomadas al programarla y pendientes de que las apruebe:
 | `npm install` | Instala las herramientas de prueba |
 | `npm run build` | Monta `public/` |
 | `npm run comprobar` | Falla si `public/` no corresponde a `src/` |
-| `npm test` | Cálculos, migración, sesiones, gimnasio, entrenamiento en marcha, carga, bloques, «Hoy», sincronización y mezcla (medio minuto) |
+| `npm test` | Cálculos, migración, sesiones, gimnasio, entrenamiento en marcha, carga, bloques, «Hoy», sincronización y mezcla (unos 10 segundos) |
 | `node tests/partidas.mjs mezcladas 1-500` | Partidas al azar de dos dispositivos con cortes, cierres y horas mal puestas. También `propias`, y una sola semilla para ver lo que pasa paso a paso. `npm test` hace las primeras 40 de cada; con `SEMILLAS=1-500`, más |
 | `npm run test:pantalla` | Uso en 390 × 844, claro y oscuro, en Chrome y en el motor de Safari; comparación con la versión del 2-12-2026 y con las fases 1 a 3; instalación, uso sin conexión, versiones nuevas y vuelta atrás; archivos que se publican |
 | `npm run test:nube` | Guardado en la cuenta con Firebase simulado: copia previa, app instalada sin cobertura, dos dispositivos y dos ventanas a la vez, entrenar, planificar, versiones anteriores abiertas a la vez, vuelta atrás |
