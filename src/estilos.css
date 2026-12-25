@@ -41,6 +41,10 @@ input,select,textarea{font:inherit;color:inherit}
 .ib svg{width:20px;height:20px}
 .pill{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 14px var(--font-d);letter-spacing:.06em;text-transform:uppercase}
 #main{padding-bottom:104px}
+/* aviso de versión nueva */
+.nv{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--hl-soft);font-weight:600}
+.nv span{flex:1;min-width:0}
+.nv .btn{height:44px;flex:none}
 .acc{margin-bottom:12px}
 .acch{display:flex;align-items:center;gap:10px;width:100%;padding:14px 12px;background:none;border:0;text-align:left}
 .acch b{flex:1;font:700 18px var(--font-d);letter-spacing:.04em;text-transform:uppercase}

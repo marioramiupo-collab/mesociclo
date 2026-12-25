@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Mesociclo",
+  "short_name": "Mesociclo",
+  "description": "Programa y registra tus entrenamientos de gimnasio y carrera.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#13202C",
+  "theme_color": "#13202C",
+  "categories": ["fitness", "health", "sports"],
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-recortable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -12,6 +12,7 @@ window.addEventListener('pagehide',()=>{flushAll();keepDraft()});
 let lastDay=iso(new Date());
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){flushAll();keepDraft();return}
+  if(!store.booted)return;
   dropDraft();
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
@@ -122,6 +123,11 @@ const AUTH_MSG={
   'auth/user-disabled':'Esta cuenta está desactivada.',
   'auth/internal-error':'Google no respondió bien. Vuelve a intentarlo en unos segundos.'
 };
+/* En la app instalada de un iPhone la ventana de Google puede no volver a la app. Si se abrió desde la misma dirección que usa el
+   inicio de sesión, se puede ir a la página de Google y volver, sin ventana */
+const iosApp=()=>navigator.standalone===true;
+const byPage=()=>iosApp()&&location.hostname===window.FB_CFG.authDomain;
+const IOS_MSG=()=>'Si Google no te devuelve a la app, borra este icono, abre '+window.FB_CFG.authDomain+' en Safari y añádela otra vez a la pantalla de inicio. Es la misma app, con los mismos datos.';
 function isStandalone(){try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}}
 function bareScreen(html){blankTrain();$('#top').innerHTML='';$('#tabs .tabs-in').innerHTML='';$('#main').innerHTML=html}
 function fbLogin(msg){
@@ -129,7 +135,7 @@ function fbLogin(msg){
     +'<div style="margin-top:24px"><button class="btn block" id="fbgo">Entrar con Google</button></div>'
     +'<div id="fbmsg" role="alert" style="margin-top:14px;font-size:13px;color:var(--danger)"></div>'
     +'<p class="note" style="margin-top:18px">Entra siempre con la misma cuenta: así tu progreso aparece en cualquier móvil u ordenador.'
-    +(isStandalone()?' Si la ventana de Google no llega a abrirse, abre esta web en Safari o Chrome e inicia sesión allí.':'')+'</p></div>');
+    +(byPage()?'':iosApp()?' '+esc(IOS_MSG()):isStandalone()?' Si la ventana de Google no llega a abrirse, abre esta web en Chrome e inicia sesión allí.':'')+'</p></div>');
   if(msg)$('#fbmsg').textContent=msg;
   $('#fbgo').onclick=fbSignIn;
 }
@@ -137,30 +143,58 @@ async function fbSignIn(){
   const b=$('#fbgo'),m=$('#fbmsg');
   if(b){b.disabled=true;b.textContent='Abriendo Google…'}if(m)m.textContent='';
   const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-  try{await firebase.auth().signInWithPopup(p)}
+  if(iosApp()&&!byPage())setTimeout(()=>{if(!store.fb&&b.isConnected){b.disabled=false;b.textContent='Entrar con Google'}},15000);
+  try{await (byPage()?firebase.auth().signInWithRedirect(p):firebase.auth().signInWithPopup(p))}
   catch(e){
     const c=(e&&e.code)||'';
     if(b){b.disabled=false;b.textContent='Entrar con Google'}
     if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'||c==='auth/user-cancelled')return;
-    if(m)m.textContent=AUTH_MSG[c]||('No se pudo iniciar sesión ('+(c||'error desconocido')+'). Vuelve a intentarlo.');
+    if(m)m.textContent=authMsg(c);
   }
+}
+const authMsg=c=>AUTH_MSG[c]||('No se pudo iniciar sesión ('+(c||'error desconocido')+'). Vuelve a intentarlo.');
+/* Con la sesión ya iniciada, el SDK comprueba la cuenta antes de dejar entrar: pide un archivo a Google sin límite de tiempo y la
+   cuenta con uno de 60 s. Con mala cobertura la app no llegaba a abrirse. Como nada de eso hace falta para enseñar lo que hay en el
+   dispositivo, mientras abre se le contesta que no hay conexión, y entra con la sesión guardada. Después todo vuelve a ser normal:
+   al pedir los datos se renueva la clave y, si la cuenta ya no vale, el SDK cierra la sesión. */
+const IN_KEY='mesociclo.dentro';
+function quickAuth(){
+  try{if(!localStorage.getItem(IN_KEY))return null}catch(e){return null}
+  const f=window.fetch;
+  window.gapi={load:(n,o)=>o.ontimeout()};
+  window.fetch=function(q){return /accounts:lookup|\/v1\/token/.test(String(q&&q.url||q))?Promise.reject(new TypeError('Failed to fetch')):f.apply(window,arguments)};
+  return ()=>{window.fetch=f;delete window.gapi};
 }
 async function initFirebase(){
   if(!window.firebase||!firebase.auth||!firebase.firestore){bareScreen('<div class="loading"><b>Mesociclo</b>No se pudo cargar el inicio de sesión. Recarga la página.</div>');return}
+  let quick=quickAuth();
   firebase.initializeApp(window.FB_CFG);
   const auth=firebase.auth(),fs=firebase.firestore();
   if(window.FB_EMU){auth.useEmulator(window.FB_EMU.auth,{disableWarnings:true});fs.useEmulator(window.FB_EMU.host,window.FB_EMU.port)} /* solo en pruebas locales */
   try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){store.noPersist=true}
   store.fs=fs;
   let started=false;
+  slowT=setTimeout(()=>retryScreen('No consigo conectar con Google. Para entrar por primera vez en este dispositivo hace falta conexión a internet.'),20000);
   auth.onAuthStateChanged(u=>{
+    clearTimeout(slowT);
+    const q=quick;quick=null;if(q)q();
     if(store.loggingOut)return;
-    if(!u){if(started){location.reload();return}fbLogin();return}
+    if(!u){
+      if(started){location.reload();return}
+      /* la sesión se había cerrado: para la ventana de Google hace falta lo que se ha saltado */
+      if(q){try{localStorage.removeItem(IN_KEY)}catch(e){}location.reload();return}
+      fbLogin();if(byPage())auth.getRedirectResult().catch(e=>fbLogin(authMsg(e&&e.code)));return}
     if(started)return;started=true;
+    try{localStorage.setItem(IN_KEY,'1');if(isStandalone()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
     store.fb=u;
     bareScreen('<div class="loading"><b>Mesociclo</b>Cargando tu plan…</div>');
     startCloud(fs,u.uid);
   },()=>fbLogin('No se pudo comprobar la sesión. Recarga la página.'));
+  window.addEventListener('pageshow',e=>{if(e.persisted&&$('#fbgo'))fbLogin()}); /* se vuelve atrás desde la página de Google */
+}
+function retryScreen(text){
+  bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>'+esc(text)+'<div style="margin-top:22px"><button class="btn alt block" id="rl">Reintentar</button></div></div>');
+  $('#rl').onclick=()=>location.reload();
 }
 function fbDenied(){
   if(store.denied)return;store.denied=true;
@@ -224,10 +258,10 @@ function gotDoc(k,j,old){store.raw[k]=j;store.old[k]=old;if(old&&!store.nocopy&&
 function tooNew(){
   if(store.newer)return;store.newer=true;clearTimeout(slowT);
   Object.keys(store.timers).forEach(k=>clearTimeout(store.timers[k]));
-  const text='Tus datos ya se han guardado con una versión más nueva de la app. Recarga la página para seguir. Mientras tanto no guardo nada, para no estropearlos.';
-  if(store.booted){openSheet({t:'confirm',back:ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null,title:'Hay una versión más nueva',text:text,actions:[{l:'Recargar',fn:()=>location.reload()}]});return}
-  bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>'+esc(text)+'<div style="margin-top:22px"><button class="btn block" id="rl">Recargar</button></div></div>');
-  $('#rl').onclick=()=>location.reload();
+  const text='Tus datos ya se han guardado con una versión más nueva de la app. Actualízala para seguir. Mientras tanto no guardo nada, para no estropearlos.';
+  if(store.booted){openSheet({t:'confirm',back:ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null,title:'Hay una versión más nueva',text:text,actions:[{l:'Actualizar',fn:updateNow}]});return}
+  bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>'+esc(text)+'<div style="margin-top:22px"><button class="btn block" id="rl">Actualizar</button></div></div>');
+  $('#rl').onclick=updateNow;
 }
 /* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua */
 function readCfg(j){
@@ -265,9 +299,7 @@ function startCloud(db,uid){
   store.mode='cloud';store.db=db;store.uid=uid;
   store.appRef=db.doc('data/users/'+uid+'/app');
   store.weeksRef=store.appRef.collection('weeks');
-  slowT=setTimeout(()=>{if(store.booted)return;
-    bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>No consigo descargar tus datos. Si es la primera vez que entras en este dispositivo, hace falta conexión a internet.<div style="margin-top:22px"><button class="btn alt block" id="rl">Reintentar</button></div></div>');
-    $('#rl').onclick=()=>location.reload()},12000);
+  slowT=setTimeout(()=>{if(!store.booted)retryScreen('No consigo descargar tus datos. Si es la primera vez que entras en este dispositivo, hace falta conexión a internet.')},12000);
   const fb=!!store.fb;
   const onErr=e=>{if(fb&&e&&e.code==='permission-denied'){fbDenied();return}toast('Sin conexión con el almacenamiento')};
   const listen=(ref,fn)=>fb?ref.onSnapshot({includeMetadataChanges:true},fn,onErr):ref.onSnapshot(fn,onErr);

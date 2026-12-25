@@ -63,6 +63,19 @@ export function datosFase2(F2, F1, ref, op) {
   });
   const docs = {cfg: F2.docText('cfg')}; ks.forEach(k => { docs[k] = F2.docText(k); }); return docs;
 }
+/* y después de usar la fase 3: lo previsto del gimnasio, tiempo por zona de las carreras y valores para crear bloques */
+export function datosFase3(F3, F2, F1, ref, op) {
+  const d = datosFase2(F2, F1, ref, op), ks = Object.keys(d).filter(k => k !== 'cfg');
+  F3.state.cfg = F3.sanitizeCfg(JSON.parse(d.cfg)); F3.state.weeks = {}; ks.forEach(k => { F3.state.weeks[k] = F3.sanitizeWeek(JSON.parse(d[k])); }); F3.store.booted = true; F3.store.base = {};
+  F3.state.cfg.blk = F3.sBlk({n: 6, gym: {kg: 2, ser: 1, cada: 2, dur: true, des: [6], ds: 40, dk: 10}, run: {t: {larga: {vol: 8}}, des: [6], dv: 30}});
+  const z = F3.state.cfg.run.zones.hr[0];
+  ks.forEach((k, n) => {
+    const s = F3.getWeek(k), g = F3.sesById(s.days[0], 'g'), r = F3.runsOf(s.days[0])[0]; if (g) { F3.mutSes(k, 0, l => { const x = l.find(q => q.id === 'g'); x.time = 3600; x.rpe = 7; }); }
+    if (r && r.real) F3.mutSes(k, 0, l => { l.find(q => q.id === r.id).real.zt = [{id: z.id, n: z.n, t: 1500 + n}]; });
+    s.blk = (n % 6 + 1) + '/6';
+  });
+  const docs = {cfg: F3.docText('cfg')}; ks.forEach(k => { docs[k] = F3.docText(k); }); return docs;
+}
 /* gimnasio con valores elegidos: la semana pasada, hecha, y la actual, programada. Miércoles, Torso; viernes, Hyrox */
 export function datosGimnasio(ref) {
   const s = (n, o, done) => Array.from({length: n}, () => ({kg: '', reps: '', rpe: '', rir: '', dist: '', time: '', ...o, done}));

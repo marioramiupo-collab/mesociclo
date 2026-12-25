@@ -47,6 +47,7 @@ function viewAju(){
     +trainCfg()+zonesCard()
     +'<div class="sec">Plantilla para semanas nuevas (opcional)</div><div class="card">'+dw+'</div>'
     +'<div class="note">Por defecto todos los días empiezan libres y eliges el tipo en cada semana. Aquí puedes dejar una plantilla si quieres que las semanas nuevas ya vengan con días asignados.</div>'
+    +appCard()
     +(store.fb?'<div class="sec">Cuenta</div><div class="card" style="padding:12px"><div style="font-size:14px;word-break:break-all"><b>'+esc(store.fb.email||'')+'</b> <span class="muted">· Google</span></div>'
       +'<div class="note" id="acctsync" role="status" style="margin:6px 0 8px">'+esc(syncText())+'</div>'
       +'<div class="note" style="margin:0 0 12px">¿Móvil nuevo? Abre esta web, pulsa «Entrar con Google» con esta misma cuenta y tendrás todo tu progreso.</div>'

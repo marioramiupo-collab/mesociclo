@@ -70,6 +70,9 @@ function act(a){
     case 'export':exportCsv();break;
     case 'exportjson':exportJson();break;
     case 'logout':fbLogout();break;
+    case 'instalar':installApp();break;
+    case 'buscarv':searchV();break;
+    case 'actualizar':updateNow();break;
     case 'lmerge':{const li=localInfo();if(li)mergeLocal(li.L);break}
     case 'lexport':{const li=localInfo();if(li)saveFile('mesociclo-navegador-'+iso(new Date())+'.json',copyJson(li.L.cfg,li.L.weeks),'application/json').then(r=>{if(r===true)toast('Copia descargada')});break}
     case 'ldel':openSheet({t:'confirm',title:'Borrar del navegador',text:'Se borran los datos antiguos guardados solo en este navegador. Lo que está en tu cuenta no se toca. No se puede deshacer.',actions:[{l:'Borrar',danger:1,fn:()=>{clearLocal();closeSheet();toast('Borrado del navegador');render()}},{l:'Cancelar',alt:1,fn:closeSheet}]});break;

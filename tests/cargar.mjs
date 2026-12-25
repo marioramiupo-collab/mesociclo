@@ -1,5 +1,5 @@
-// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para las tres de
-// referencia (la que estaba en uso el 2-12-2026 y las de las fases 1 y 2), así se pueden comparar con los mismos datos.
+// Carga la app en Node, sin navegador, para probar sus funciones. Sirve para la versión de src/ y para las cuatro de
+// referencia (la que estaba en uso el 2-12-2026 y las de las fases 1 a 3), así se pueden comparar con los mismos datos.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {RAIZ, PARTES} from '../tools/build.mjs';
@@ -12,7 +12,9 @@ function entorno() {
   const el = () => ({innerHTML: '', textContent: '', className: '', value: '', dataset: {}, style: {}, classList: {add() {}, remove() {}, toggle() {}},
     querySelector: () => null, querySelectorAll: () => [], insertAdjacentHTML() {}, closest: () => null, setAttribute() {}, focus() {}, blur() {}});
   const raiz = el();
-  const localStorage = {getItem: k => datos.has(k) ? datos.get(k) : null, setItem: (k, v) => datos.set(k, String(v)), removeItem: k => datos.delete(k)};
+  /* como el del navegador: sus claves se pueden recorrer con Object.keys. Con lleno = true no deja guardar */
+  const metodos = {getItem: k => datos.has(k) ? datos.get(k) : null, setItem: (k, v) => { if (localStorage.lleno) throw new Error('QuotaExceededError'); datos.set(k, String(v)); }, removeItem: k => { datos.delete(k); }, lleno: false};
+  const localStorage = new Proxy(metodos, {ownKeys: () => [...datos.keys()], getOwnPropertyDescriptor: (o, k) => datos.has(k) ? {value: datos.get(k), enumerable: true, configurable: true} : undefined});
   const document = {addEventListener() {}, querySelector: () => raiz, querySelectorAll: () => [], getElementById: () => null, body: el(), createElement: el, activeElement: null, hidden: false};
   const window = {addEventListener() {}, scrollTo() {}, scrollY: 0, history: {back() {}, replaceState() {}}};
   return {window, document, localStorage, navigator: {}, location: {hash: '', reload() {}}, matchMedia: () => ({matches: false}), indexedDB: undefined, datos};
@@ -52,11 +54,14 @@ const GIMNASIO = ['T', 'VAL', 'valTxt', 'planOf', 'planVals', 'planRow', 'planDi
 const PLANIFICACION = ['sesDone', 'effort', 'zoneList', 'zoneOfStep', 'planZones', 'doneZones', 'sumWeek', 'weekSum', 'blockTargets', 'blockLevel', 'isRest', 'growRun', 'roundRun', 'runKinds', 'sBlk', 'BLK0', 'BLK_MAX', 'sZones',
   'gymSet', 'gymPrev', 'shBlk', 'openBlock', 'blPreview', 'blOver', 'gymBlk', 'runBlk', 'kindLines', 'blockInput', 'viewHoy', 'weekCard', 'lackText', 'weekSec', 'nextDay', 'goToday', 'realAt', 'mutReal', 'zoneRows', 'zoneSum', 'zonesBody', 'exportRuns',
   'render', 'setTab', 'showTrain', 'loadInner', 'prevText', 'TABS', 'restoreDraft', 'keepDraft'];
+/* fase 4: juntar cambios de dos dispositivos, lo pendiente de subir y la app instalada */
+const MOVIL = ['mix', 'mixList', 'mixDay', 'mixWeek', 'mixCfg', 'mixSet', 'hold', 'pump', 'loadHeld', 'pending', 'APP_V', 'sw', 'quickAuth', 'clearDevice'];
 
-export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO, PLANIFICACION), navegador);
+export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO, PLANIFICACION, MOVIL), navegador);
 
 /* versiones anteriores, tal como se publicaron o se entregaron */
-export const REFERENCIAS = {antes: 'tests/referencia/index-2026-12-02.html', fase1: 'tests/referencia/index-2026-12-24-fase-1.html', fase2: 'tests/referencia/index-2026-12-24-fase-2.html'};
+export const REFERENCIAS = {antes: 'tests/referencia/index-2026-12-02.html', fase1: 'tests/referencia/index-2026-12-24-fase-1.html', fase2: 'tests/referencia/index-2026-12-24-fase-2.html',
+  fase3: 'tests/referencia/index-2026-12-25-fase-3.html'};
 function cargarHtml(ruta, nombres) {
   const s = [...lee(ruta).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop();
   const i = s.indexOf("'use strict';"), j = s.lastIndexOf('initStore();');
@@ -66,3 +71,4 @@ function cargarHtml(ruta, nombres) {
 export const cargarReferencia = () => cargarHtml(REFERENCIAS.antes, COMUNES);
 export const cargarFase1 = () => cargarHtml(REFERENCIAS.fase1, COMUNES.concat(NUEVAS));
 export const cargarFase2 = () => cargarHtml(REFERENCIAS.fase2, COMUNES.concat(NUEVAS, GIMNASIO));
+export const cargarFase3 = () => cargarHtml(REFERENCIAS.fase3, COMUNES.concat(NUEVAS, GIMNASIO, PLANIFICACION));

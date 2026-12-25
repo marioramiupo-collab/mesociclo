@@ -124,6 +124,7 @@ function backToast(){toast('He recuperado datos que una versión antigua de la a
 /* Si cambias de app a medias y el móvil cierra la página, al volver sigues donde estabas. */
 const DR_KEY='mesociclo.borrador';
 function keepDraft(){
+  if(!store.booted)return; /* se cierra antes de haberlo leído */
   const u=ui.sheet,s=u&&u.t==='confirm'&&u.back||u; /* también si está preguntando si descartar */
   try{
     if(s&&s.t==='runedit'&&runSig(s.draft)!==s.orig)localStorage.setItem(DR_KEY,JSON.stringify({uid:store.uid,at:Date.now(),wk:s.wk,di:s.di,id:s.id,tpl:s.tpl,draft:s.draft}));
