@@ -1,83 +1,13 @@
 // Guardado en la cuenta, con Firebase simulado en este equipo (proyecto «demo-», que no existe en internet).
 // Las cuentas y los datos son inventados. Cada prueba usa una cuenta distinta.
-import {test as base, expect} from '@playwright/test';
-import {cargarReferencia, cargarFase1, cargarFase2} from '../cargar.mjs';
-import {datosAntiguos, datosFase1, datosFase2, CASO, LUNES} from '../datos.mjs';
+import {test, expect, escribe, lee, semanas, cuenta, toca, dia, guardado, carrera, carreras, copias, HOY_LUNES, mas, antiguos, deFase1, deFase2, deFase3, siembra, foto, copia,
+  entrena, conocidos, planeado, registra, HOY_I, sesion, zonas, ZT} from './ayuda.mjs';
 
-const FS = 'http://127.0.0.1:8080/v1/projects/demo-mesociclo/databases/(default)/documents/', AUTH = 'http://127.0.0.1:9099';
-const DUENO = {Authorization: 'Bearer owner', 'Content-Type': 'application/json'}; // acceso de administrador del emulador: no existe fuera de él
-const copia = o => JSON.parse(JSON.stringify(o));
-
-/* ---------- la base de datos, vista desde fuera de la app ---------- */
-const ruta = (uid, k) => `data/users/${uid}/app` + (k === 'cfg' ? '' : '/weeks/' + k);
-async function escribe(uid, k, o) {
-  const r = await fetch(FS + ruta(uid, k), {method: 'PATCH', headers: DUENO, body: JSON.stringify({fields: {j: {stringValue: typeof o === 'string' ? o : JSON.stringify(o)}, updated: {integerValue: String(Date.now())}}})});
-  if (!r.ok) throw new Error('Emulador: ' + r.status + ' ' + await r.text());
-}
-async function lee(uid, k) {
-  const r = await fetch(FS + ruta(uid, k), {headers: DUENO}); if (r.status === 404) return null;
-  const d = await r.json(); return {j: d.fields.j.stringValue, o: JSON.parse(d.fields.j.stringValue), campos: Object.keys(d.fields).sort(), hora: d.updateTime};
-}
-const semanas = async uid => ((await (await fetch(FS + ruta(uid, 'cfg') + '/weeks?pageSize=300', {headers: DUENO})).json()).documents || []).map(d => d.name.split('/').pop()).sort();
-/* cuenta de Google inventada: el emulador acepta un identificador sin firmar */
-async function cuenta(nombre) {
-  const id = JSON.stringify({sub: nombre, email: nombre + '@example.com', email_verified: true});
-  const r = await fetch(AUTH + '/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({postBody: 'id_token=' + encodeURIComponent(id) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true})});
-  const d = await r.json(); if (!d.localId) throw new Error('Emulador: ' + JSON.stringify(d)); return {uid: d.localId, id};
-}
-
-/* ---------- páginas ---------- */
-const test = base.extend({
-  yo: async ({}, use, info) => { await use(await cuenta('prueba' + info.workerIndex + '-' + info.testId.slice(-8) + '-' + info.retry)); },
-  /* abre un «dispositivo» nuevo con la sesión iniciada */
-  abre: async ({browser, yo}, use) => {
-    const fallos = [], todos = [], SDK = u => /^http:\/\/127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel/.test(u) || u.startsWith('https://www.google.com/images/cleardot.gif')
-      || u.startsWith('https://apis.google.com/js/api.js'); /* en Safari, Firebase prepara la ventana de Google nada más abrir; la versión en uso también */
-    await use(async (camino = '/nube', {ctx, espera = '.days', antesDe, dato} = {}) => {
-      if (!ctx) { ctx = await browser.newContext(); todos.push(ctx); await ctx.route(u => u.hostname !== '127.0.0.1' && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname), r => { if (!SDK(r.request().url())) fallos.push('salida a internet: ' + r.request().url()); return r.abort(); }); }
-      const p = await ctx.newPage(); if (antesDe) await p.addInitScript(antesDe, dato);
-      p.on('pageerror', e => fallos.push('error: ' + e.message));
-      /* al cerrar la página sin red, el SDK intenta despedirse del servidor (Beacon) y Safari lo anota como error;
-         con el emulador, el canal del SDK se reinicia a veces: contesta 400 y el SDK comprueba si hay red pidiendo una imagen a google.com, que aquí se bloquea */
-      p.on('response', async r => { if (r.status() >= 400 && process.env.VER) console.log(r.status(), r.url().slice(0, 200), await r.text().catch(() => '')); });
-      /* sin red no se puede descargar un grosor de letra que aún no se había usado: ese texto sale con la letra del sistema (Chrome lo anota como ERR_INTERNET_DISCONNECTED) */
-      const letra = m => m.location().url.startsWith('https://fonts.gstatic.com/') && /WebKit encountered an internal error/.test(m.text());
-      p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !SDK(m.location().url) && !letra(m) && !/enableMultiTabIndexedDbPersistence|enableIndexedDbPersistence|ERR_INTERNET_DISCONNECTED|Could not reach Cloud Firestore backend|WebChannelConnection|^Beacon API cannot load http:\/\/127\.0\.0\.1:8080\/google\.firestore/.test(m.text())) fallos.push(m.type() + ': ' + m.text() + ' ' + m.location().url); });
-      await p.goto(camino + (espera === '.days' ? '#semana' : '')); await p.waitForSelector('#fbgo,.days,.hoy,#train .tr'); /* a medio entrenamiento, la app se abre en esa pantalla */
-      if (await p.locator('#fbgo').count()) await p.evaluate(id => firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(id)).then(() => 1), yo.id);
-      if (espera) await p.waitForSelector(espera); return p;
-    });
-    for (const c of todos) await c.close().catch(() => {});
-    expect(fallos, 'errores de consola').toEqual([]);
-  },
-});
-const toca = (p, s, n = 0) => p.locator(s).nth(n).tap();
-const dia = (p, i) => toca(p, `.dp[data-i="${i}"]`);
-const guardado = p => expect(p.locator('#sv')).toHaveText('Guardado ✓', {timeout: 8000});
-async function carrera(p, i, nombre, km = '10') { // programa una carrera sencilla en el día i
-  await dia(p, i); await toca(p, '[data-act="addses"]'); await toca(p, '[data-sa="newrun"][data-v="rodaje"]'); await p.locator('[data-rs="val"]').fill(km); await p.locator('[data-rs="a"][data-q="m"]').fill('5'); await p.locator('[data-rs="a"][data-q="s"]').fill('30'); await p.locator('#rn').fill(nombre); await toca(p, '[data-sa="runsave"]');
-}
-const carreras = w => w.days.flatMap((d, i) => (d.ses || []).filter(s => s.k === 'run').map(s => i + ' ' + s.nom));
-const copias = p => p.evaluate(() => new Promise((ok, ko) => { const o = indexedDB.open('mesociclo-copias', 1); o.onupgradeneeded = () => o.result.createObjectStore('copias', {keyPath: 'id'}); o.onerror = () => ko(o.error); o.onsuccess = () => { const q = o.result.transaction('copias').objectStore('copias').getAll(); q.onsuccess = () => { o.result.close(); ok(q.result); }; }; }));
-/* semana actual de verdad: el emulador comprueba la hora de las sesiones, así que aquí no se cambia el reloj */
-const HOY_LUNES = (() => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })();
-const mas = (k, n) => { const p = k.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
-/* datos con el formato antiguo o con los de las fases 1 y 2, movidos para que la última semana sea la actual */
-const leidos = ({cfg, ...w}) => mueve({cfg: JSON.parse(cfg), weeks: Object.fromEntries(Object.entries(w).map(([k, t]) => [k, JSON.parse(t)]))});
-const deFase1 = () => leidos(datosFase1(cargarFase1(), cargarReferencia())), deFase2 = () => leidos(datosFase2(cargarFase2(), cargarFase1(), cargarReferencia()));
-const antiguos = () => mueve(datosAntiguos(cargarReferencia()));
-function mueve(d) {
-  const dif = Math.round((new Date(HOY_LUNES + 'T12:00') - new Date(LUNES + 'T12:00')) / 864e5), weeks = {};
-  Object.keys(d.weeks).forEach(k => { weeks[mas(k, dif)] = d.weeks[k]; }); return {cfg: d.cfg, weeks};
-}
-async function siembra(uid, d = antiguos()) { await escribe(uid, 'cfg', d.cfg); for (const k of Object.keys(d.weeks)) await escribe(uid, k, d.weeks[k]); return d; }
-const foto = async (uid, d) => { const o = {cfg: await lee(uid, 'cfg')}; for (const k of Object.keys(d.weeks)) o[k] = await lee(uid, k); return JSON.stringify(o); };
-
-for (const [formato, datos] of [['antiguos', antiguos], ['de la fase 1', deFase1], ['de la fase 2', deFase2]]) test('abrir la app con datos ' + formato + ' no escribe nada en la cuenta, y hace la copia previa', async ({abre, yo}) => {
+for (const [formato, datos, n] of [['antiguos', antiguos, 1], ['de la fase 1', deFase1, 1], ['de la fase 2', deFase2, 1], ['de la fase 3', deFase3, 0]]) test('abrir la app con datos ' + formato + ' no escribe nada en la cuenta' + (n ? ', y hace la copia previa' : ', y no hace falta copia previa'), async ({abre, yo}) => {
   const d = await siembra(yo.uid, datos()), antes = await foto(yo.uid, d), p = await abre();
-  await expect.poll(async () => (await copias(p)).length, {timeout: 8000}).toBe(1); await p.waitForTimeout(2500); for (const t of ['hoy', 'plan', 'progreso', 'progresiones', 'biblioteca', 'semana']) await toca(p, `[data-tab="${t}"]`); await p.waitForTimeout(800);
+  await expect.poll(async () => (await copias(p)).length, {timeout: 8000}).toBe(n); await p.waitForTimeout(2500); for (const t of ['hoy', 'plan', 'progreso', 'progresiones', 'biblioteca', 'semana']) await toca(p, `[data-tab="${t}"]`); await p.waitForTimeout(800);
   expect(await foto(yo.uid, d)).toBe(antes);
-  const [c] = await copias(p); expect(Object.keys(c.docs).sort()).toEqual(['cfg', ...Object.keys(d.weeks)].sort()); expect(c.docs.cfg).toBe(JSON.stringify(d.cfg)); for (const k of Object.keys(d.weeks)) expect(c.docs[k]).toBe(JSON.stringify(d.weeks[k]));
+  const [c] = await copias(p); expect(!!c).toBe(!!n); if (!n) return; expect(Object.keys(c.docs).sort()).toEqual(['cfg', ...Object.keys(d.weeks)].sort()); expect(c.docs.cfg).toBe(JSON.stringify(d.cfg)); for (const k of Object.keys(d.weeks)) expect(c.docs[k]).toBe(JSON.stringify(d.weeks[k]));
 });
 test('al editar solo cambia esa semana, y los datos siguen ahí al recargar', async ({abre, yo}) => {
   const d = await siembra(yo.uid), p = await abre(); const otras = {weeks: copia(d.weeks)}; delete otras.weeks[HOY_LUNES]; const antes = await foto(yo.uid, otras);
@@ -113,13 +43,6 @@ test('volver a la versión anterior: el gimnasio se ve entero y al regresar sigu
   const n = await abre('/nube', {ctx}); await dia(n, 0); await expect(n.locator('.sesb:not(.add)')).toHaveCount(2); await expect.poll(async () => { const w = (await lee(yo.uid, HOY_LUNES)).o; return [w.days[0].rows[0].s[0].kg, ...carreras(w)]; }, {timeout: 15000}).toEqual([77, '0 Sigue aquí']);
 });
 /* ---------- gimnasio ---------- */
-/* abre «Entrenar ahora» en un día: con el botón si es hoy y, si no, desde el menú */
-async function entrena(p, i) { await dia(p, i); if (await p.locator('[data-act="train"]').count()) await toca(p, '[data-act="train"]'); else { await toca(p, '[data-act="daymenu"]'); await toca(p, '[data-sa="strain"]'); } await expect(p.locator('#train .tr')).toBeVisible(); }
-/* gimnasio de la semana actual con valores conocidos: lunes, Torso */
-function conocidos(d = antiguos()) {
-  const s = (n, kg, reps) => Array.from({length: n}, () => ({kg, reps, rpe: '', rir: '', dist: '', time: '', done: false}));
-  d.weeks[HOY_LUNES].days[0] = {type: 'Torso', rows: [{ex: 'e15', s: s(2, 100, 5)}, {ex: 'e16', s: s(2, 70, 8)}, {ex: 'e17', s: s(1, 10, 6)}]}; return d;
-}
 /* una serie con otro peso, nota, superserie, duración y RPE */
 async function entrenaTodo(p) {
   await dia(p, 0); await toca(p, '[data-act="rowmenu"]', 1); await toca(p, '[data-sa="ssjoin"]'); await entrena(p, 0); await toca(p, '#train [data-act="trstep"][data-f="kg"][data-v="-2.5"]'); await toca(p, '[data-act="trnota"]'); await p.locator('#gdia').fill('Hombro cargado'); await p.locator('.sheet [data-ge="rest"][data-q="m"]').fill('2'); await toca(p, '.sheet .btn[data-sa="close"]');
@@ -155,18 +78,6 @@ for (const [n, datos] of [[1, deFase1], [2, deFase2]]) test('una página de la f
   await toca(f1, '.sheet h2 [data-sa="close"]'); await f1.locator('.sr input[data-f="kg"]').first().fill('55'); await f1.waitForTimeout(1500); expect((await lee(yo.uid, HOY_LUNES)).j).toBe(antes);
 });
 /* ---------- planificación y carga ---------- */
-/* hoy, Torso previsto (60 min, RPE 7) y las series; con una zona de FC y otra de ritmo */
-const HOY_I = (new Date().getDay() + 6) % 7;
-function planeado(d = conocidos()) {
-  const w = d.weeks[HOY_LUNES]; w.v = 4; d.cfg.v = 6; w.days[HOY_I] = {type: 'Torso', rows: copia(w.days[0].rows), ses: [{id: 'g', k: 'gym', mom: 'am', time: 3600, rpe: 7}, {...CASO(), id: 'c1'}]};
-  d.cfg.run = {zones: {hr: [{id: 'h1', n: 'Z2', a: 131, b: 150}], pace: [{id: 'p1', n: 'Z4', a: 230, b: 250}]}, tpl: []}; return d;
-}
-const sesion = (w, id) => w.days[HOY_I].ses?.find(s => s.id === id), zonas = w => sesion(w, 'c1')?.real?.zt?.map(z => z.n + ' ' + z.t) || [];
-/* registra la carrera de hoy desde «Hoy», con el tiempo en dos zonas */
-async function registra(p) {
-  await toca(p, '[data-ses="c1"] [data-act="reg"]'); await p.locator('.sheet [data-real="dist"]').fill('7,55'); await p.locator('.sheet [data-real="time"][data-q="m"]').fill('40'); await p.locator('.sheet [data-real="rpe"]').fill('7'); await toca(p, '[data-act="ztopen"]'); await p.locator('[data-zt="h1"][data-q="m"]').fill('25'); await p.locator('[data-zt="p1"][data-q="m"]').fill('12'); await toca(p, '.sheet .btn[data-sa="close"]'); await expect(p.locator('[data-ses="c1"] .hok')).toBeVisible();
-}
-const ZT = ['Z2 1500', 'Z4 720'];
 test('registrar desde «Hoy»: llega a la cuenta y al otro dispositivo, y cada uno puede corregirlo', async ({abre, yo}) => {
   const d = await siembra(yo.uid, planeado()), p = await abre('/nube', {espera: '.hoy'}), pc = await abre('/nube', {espera: '.hoy'}); await registra(p); await guardado(p); const w = (await lee(yo.uid, HOY_LUNES)).o; expect(w.v).toBe(4); expect(zonas(w)).toEqual(ZT); expect(sesion(w, 'g')).toEqual({id: 'g', k: 'gym', mom: 'am', rpe: 7, time: 3600});
   w.days.forEach((x, i) => { if (i !== HOY_I) expect(JSON.stringify({type: x.type, rows: x.rows})).toBe(JSON.stringify(d.weeks[HOY_LUNES].days[i])); }); await expect(pc.locator('[data-ses="c1"] .cmp')).toContainText('280', {timeout: 8000}); await expect(pc.locator('.wsm')).toContainText('25:00');

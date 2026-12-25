@@ -16,7 +16,7 @@ function mix(a,l,r,w,k){
   if(same(l,r)||same(a,r))return l;
   if(same(a,l))return r;
   if(nil(l)||nil(r))return nil(l)?r:l;
-  if(k==='nota')return mixText(l,r);
+  if(k==='nota')return mixText(a,l,r,w);
   if(WHOLE.indexOf(k)<0){
     if(isObj(l)&&isObj(r))return mixObj(a,l,r,w);
     if(Array.isArray(l)&&Array.isArray(r)){
@@ -31,7 +31,12 @@ function mixObj(a,l,r,w){
   new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=mix(isObj(a)?a[k]:undefined,l[k],r[k],w,k);if(v!==undefined)o[k]=v});
   return o;
 }
-const mixText=(l,r)=>l.indexOf(r)>-1?l:r.indexOf(l)>-1?r:(l<r?[l,r]:[r,l]).join('\n');
+/* por líneas: así, si las dos parten de la misma nota, lo que no han tocado sale una sola vez */
+function mixText(a,l,r,w){
+  if(l.indexOf(r)>-1)return l;if(r.indexOf(l)>-1)return r;
+  const s=t=>String(t||'').split('\n');
+  return mixList(s(a),s(l),s(r),w,x=>x,x=>x).join('\n');
+}
 
 /* Listas en las que cada cosa se reconoce por una clave, f (si se repite, por el orden en que aparece). item: cómo se junta lo que
    está en las dos. El orden es el de la que lo haya cambiado, y lo que solo está en la otra se pone detrás de lo que tenía delante */
@@ -50,6 +55,20 @@ function mixList(a,l,r,w,f,item){
   const [P,S]=(ml===mr?w:ml)?[L,R]:[R,L],o=[...P.keys()].filter(k=>out.has(k));let prev=-1;
   S.forEach((x,k)=>{if(!out.has(k))return;const i=o.indexOf(k);if(i>-1)prev=i;else o.splice(++prev,0,k)});
   return o.map(k=>out.get(k));
+}
+
+/* Puede que algo que se intentó subir desde aquí, t, llegara a la cuenta sin que volviera la respuesta. Lo que r tiene igual que t no es
+   un cambio de otro dispositivo: sale de ahí. Devuelve de qué se parte de verdad: a, y en lo que coinciden, t */
+function since(a,t,r){
+  if(same(t,r))return t;
+  if(isObj(t)&&isObj(r)&&t.done===undefined){ /* las series, enteras */
+    const o=Object.assign({},isObj(a)?a:{});
+    new Set(Object.keys(o).concat(Object.keys(r))).forEach(k=>{const v=since(o[k],t[k],r[k]);if(v===undefined)delete o[k];else o[k]=v});return o}
+  if(!Array.isArray(t)||!Array.isArray(r))return a;
+  const f=x=>typeof x==='string'?x:isObj(x)&&(x.id||x.ex)||'',A=keyed(a,f),T=keyed(t,f),R=keyed(r,f),o=[];
+  const first=[...T.keys()].join(' ')===[...R.keys()].join(' ')?R:A;
+  new Set([...first.keys(),...A.keys(),...R.keys()]).forEach(k=>{const v=T.has(k)===R.has(k)?since(A.get(k),T.get(k),R.get(k)):A.get(k);if(v!==undefined)o.push(v)});
+  return o;
 }
 
 /* ---------- gimnasio ---------- */
@@ -80,7 +99,7 @@ function mixSes(a,l,r,w,more){
   if(same(box(a),box(l)))return put(r);
   if(l.type===r.type)return put({type:l.type,rows:mixList(a&&a.type===l.type?rows(a):[],rows(l),rows(r),w,x=>x.ex,mixRow)});
   const n=s=>(s.rows||[]).reduce((t,x)=>x.s.reduce((u,q)=>u+(q.done?1000:setEmpty(q)?0:1),t),0),d=n(l)-n(r),win=(d?d>0:w)?l:r,lose=win===l?r:l;
-  if(rowsData(lose.rows))more.push(Object.assign({},lose,{id:'m'+hash(JSON.stringify(bare(lose))+JSON.stringify(lose.rows))}));
+  if(rowsData(lose.rows)||gymSet(lose)||(lose.rows||[]).some(x=>x.nota))more.push(Object.assign({},lose,{id:'m'+hash(JSON.stringify(bare(lose))+JSON.stringify(lose.rows))}));
   return win;
 }
 /* el mismo texto da siempre el mismo número: así, dos dispositivos que juntan lo mismo no crean dos sesiones */
@@ -100,15 +119,16 @@ function mixDay(a,l,r){
   return end(d);
 }
 /* at: cuándo se escribió r. Una versión antigua de la app no anota la hora de cada día: vale la de todo el documento */
-function mixWeek(a,l,r,at){
-  const b=a||virtualWeek(),last=w=>Math.max(...w.days.map(d=>d.u||0));
+/* t: lo que se ha intentado subir desde aquí y no se sabe si llegó */
+function mixWeek(a,l,r,at,t){
+  const b=sanitizeWeek((t||[]).reduce((x,y)=>since(x,y,r),a||virtualWeek())),last=w=>Math.max(...w.days.map(d=>d.u||0));
   r={days:r.days.map((d,i)=>!d.u&&at&&dayTxt(d)!==dayTxt(b.days[i])?Object.assign({},d,{u:at}):d),blk:r.blk};
-  const o={days:l.days.map((d,i)=>mixDay(b.days[i],d,r.days[i]))},t=mix(b.blk,l.blk,r.blk,last(l)!==last(r)?last(l)>last(r):String(l.blk)>String(r.blk));
-  if(!nil(t))o.blk=t;
+  const o={days:l.days.map((d,i)=>mixDay(b.days[i],d,r.days[i]))},n=mix(b.blk,l.blk,r.blk,last(l)!==last(r)?last(l)>last(r):String(l.blk)>String(r.blk));
+  if(!nil(n))o.blk=n;
   return sanitizeWeek(o);
 }
-function mixCfg(a,l,r,w){
-  const b=a||defaultCfg(),o=mixObj(b,l,r,w);o.routines={};
+function mixCfg(a,l,r,w,t){
+  const b=sanitizeCfg((t||[]).reduce((x,y)=>since(x,y,r),a||defaultCfg())),o=mixObj(b,l,r,w);o.routines={};
   TRAIN.forEach(t=>{o.routines[t]=mixList(b.routines[t],l.routines[t],r.routines[t],w,x=>x,(x,y)=>y)});
   o.v=CFG_V;return sanitizeCfg(o);
 }

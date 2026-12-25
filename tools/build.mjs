@@ -11,7 +11,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /* Partes de la app, en el orden en que se unen. Comparten un único ámbito: no son módulos. */
-export const PARTES = ['base', 'estado', 'validacion', 'carrera', 'gimnasio', 'entreno', 'mezcla', 'nube', 'copias', 'volumen', 'carga', 'mutaciones', 'bloques', 'interfaz', 'instalar',
+export const PARTES = ['base', 'estado', 'validacion', 'carrera', 'gimnasio', 'entreno', 'mezcla', 'pendientes', 'nube', 'copias', 'volumen', 'carga', 'mutaciones', 'bloques', 'interfaz', 'instalar',
   'semana', 'vista-carrera', 'vista-entrenar', 'hoy', 'plan', 'vista-bloques', 'progreso', 'progresiones', 'biblioteca', 'hojas', 'eventos', 'arranque'];
 /* archivos que se publican tal cual, además de index.html y sw.js */
 const FIJOS = {'manifest.webmanifest': 'src/manifest.webmanifest', 'icono-192.png': 'src/iconos/icono-192.png', 'icono-512.png': 'src/iconos/icono-512.png',
@@ -32,19 +32,20 @@ const pon = (t, marca, valor) => {
    Con op.sw usan también el service worker, como la publicada */
 const VARIANTES = {
   local: () => 'window.FB_CFG=null;',
-  emulador: () => 'window.FB_CFG={"apiKey":"demo","authDomain":"demo-mesociclo.firebaseapp.com","projectId":"demo-mesociclo"};'
-    + "window.FB_EMU={auth:'http://127.0.0.1:9099',host:'127.0.0.1',port:8080};",
+  emulador: ([a, f]) => 'window.FB_CFG={"apiKey":"demo","authDomain":"demo-mesociclo.firebaseapp.com","projectId":"demo-mesociclo"};'
+    + `window.FB_EMU={auth:'http://127.0.0.1:${a}',host:'127.0.0.1',port:${f}};`,
 };
 
-/* Devuelve lo que se publica: nombre del archivo → contenido. op.marca: solo para pruebas, para tener dos versiones distintas */
+/* Devuelve lo que se publica: nombre del archivo → contenido. Solo para pruebas: op.marca, para tener dos versiones distintas, y
+   op.puertos, los del inicio de sesión y la base de datos simulados */
 export function publicacion(variante, op = {}) {
-  let t = lee('src/index.html');
+  let t = lee('src/index.html'); const P = op.puertos || [9099, 8080];
   t = pon(pon(t, '@@LETRAS@@', lee('src/letras.css')), '@@ESTILOS@@', lee('src/estilos.css'));
   for (const v of ['app', 'auth', 'firestore']) t = pon(t, '@@vendor/firebase-' + v + '-compat.js@@', lee('vendor/firebase-' + v + '-compat.js'));
   t = pon(t, '@@src/js/marco.js@@', lee('src/js/marco.js'));
-  t = pon(t, '@@src/js/config-firebase.js@@', variante ? VARIANTES[variante]() + (op.sw ? "window.APP_SW='/sw.js';" : '') : lee('src/js/config-firebase.js'));
+  t = pon(t, '@@src/js/config-firebase.js@@', variante ? VARIANTES[variante](P) + (op.sw ? "window.APP_SW='/sw.js';" : '') : lee('src/js/config-firebase.js'));
   t = pon(t, '@@APP@@', codigoApp());
-  if (variante === 'emulador') t = pon(t, 'connect-src ', 'connect-src http://127.0.0.1:9099 http://127.0.0.1:8080 ');
+  if (variante === 'emulador') t = pon(t, 'connect-src ', `connect-src http://127.0.0.1:${P[0]} http://127.0.0.1:${P[1]} `);
   const fijos = Object.fromEntries(Object.entries(FIJOS).map(([n, p]) => [n, readFileSync(join(RAIZ, p))])), sw = lee('src/sw.js');
   /* la versión cambia si cambia cualquier archivo */
   const version = JSON.parse(lee('package.json')).version + '-' + sha(op.marca || '', t, sw, ...Object.values(fijos)).slice(0, 7);

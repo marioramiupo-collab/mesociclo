@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-A572T9jtj7SUoT4q1379W2YI0ZN0P4DcSFCK1Ufncz8=' 'sha256-J4E7EygjisRuyMqN2jEpg6snVITFYiKHXDm98DhEXeg=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nP8PhJ39bz5PLHFir0ELndwvzeCHsYEu6CJvc8zOpv4=' 'sha256-0tcMb8C3VMBCMmKal0bGIZM0h+2P1xono2/vUv7rc+E=' 'sha256-Ff3koIxpCGoHaIBWNYkTe+U2nRv9QG4wo6BZ64hLc+E=' 'sha256-jt37qxwhE7hoFvCVMNMcwEqqMzGMrlvgZTGg2t+bBPk=' 'sha256-A572T9jtj7SUoT4q1379W2YI0ZN0P4DcSFCK1Ufncz8=' 'sha256-vuJnLMSOOTDLoC8fP55NrfPXf9cVSfIOvRpo61ipmVc=' https://apis.google.com https://www.gstatic.com; style-src 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.googleusercontent.com https://www.gstatic.com; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://mesociclo-app-92804.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
@@ -701,11 +701,16 @@ const ui=state.ui;
 ui.plan={mode:'open',brush:'Pierna',src:null};
 ui.prg={open:{run:true,vol:false,load:false},rm:'dist',vm:'ton',lm:'tot',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
-   sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
+   base: contenido guardado de cada día y su hora, para saber cuáles cambian
+   Con cuenta de Google (pendientes.js): held: lo apartado para subir · text: ese mismo registro, como está en el dispositivo
+   at: hora con la que está guardado cada texto de raw · odd: documentos de los que ha llegado uno con una hora anterior
+   late: textos de la cuenta que esperan a que se deje de escribir
+   busy: documentos que se están subiendo · blind: guardados que van por la cola del SDK · waiting: quien espera a que esté todo subido
    kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
    newer: hay datos de una versión más nueva */
-const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),syncN:0,unsub:[],srv:{cfg:false,weeks:false},
-  raw:{},old:{},bad:{},sent:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false};
+const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),unsub:[],srv:{cfg:false,weeks:false},
+  raw:{},old:{},bad:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false,
+  held:{},text:{},at:{},odd:{},late:{},busy:{},blind:0,waiting:[],redraw:false,tries:0,retry:0,offT:0};
 
 const exOf=id=>state.cfg.exercises.find(e=>e.id===id);
 const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});
@@ -1299,6 +1304,14 @@ function startTrain(wk,di,sd){
   T.mark=null;T.open=true;saveTr();trClock();
 }
 function stopTrain(){T.ses=null;T.rest=null;T.open=false;T.mark=null;saveTr();soundOff();trClock()}
+/* Al llegar cambios de otro dispositivo pueden entrar o salir ejercicios. liveAt apunta cuál es el que se está haciendo y liveTo
+   lo vuelve a buscar, para que el ✓ no caiga en otro */
+const nth=(rows,i)=>rows.slice(0,i).filter(r=>r.ex===rows[i].ex).length;
+const liveAt=()=>{const b=trBox(),i=b&&T.ses.i;return b&&b.rows[i]?{ex:b.rows[i].ex,n:nth(b.rows,i)}:null};
+function liveTo(p){
+  const b=p&&trBox();if(!b)return;
+  const i=b.rows.findIndex((r,j)=>r.ex===p.ex&&nth(b.rows,j)===p.n);if(i>-1&&i!==T.ses.i){T.ses.i=i;saveTr()}
+}
 /* la semana o el día que se estaba entrenando se han borrado o sustituido por otros */
 function dropLive(wk,di){const s=T.ses;if(s&&s.wk===wk&&(di===undefined||s.di===di))stopTrain()}
 
@@ -1381,7 +1394,7 @@ function mix(a,l,r,w,k){
   if(same(l,r)||same(a,r))return l;
   if(same(a,l))return r;
   if(nil(l)||nil(r))return nil(l)?r:l;
-  if(k==='nota')return mixText(l,r);
+  if(k==='nota')return mixText(a,l,r,w);
   if(WHOLE.indexOf(k)<0){
     if(isObj(l)&&isObj(r))return mixObj(a,l,r,w);
     if(Array.isArray(l)&&Array.isArray(r)){
@@ -1396,7 +1409,12 @@ function mixObj(a,l,r,w){
   new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=mix(isObj(a)?a[k]:undefined,l[k],r[k],w,k);if(v!==undefined)o[k]=v});
   return o;
 }
-const mixText=(l,r)=>l.indexOf(r)>-1?l:r.indexOf(l)>-1?r:(l<r?[l,r]:[r,l]).join('\n');
+/* por líneas: así, si las dos parten de la misma nota, lo que no han tocado sale una sola vez */
+function mixText(a,l,r,w){
+  if(l.indexOf(r)>-1)return l;if(r.indexOf(l)>-1)return r;
+  const s=t=>String(t||'').split('\n');
+  return mixList(s(a),s(l),s(r),w,x=>x,x=>x).join('\n');
+}
 
 /* Listas en las que cada cosa se reconoce por una clave, f (si se repite, por el orden en que aparece). item: cómo se junta lo que
    está en las dos. El orden es el de la que lo haya cambiado, y lo que solo está en la otra se pone detrás de lo que tenía delante */
@@ -1415,6 +1433,20 @@ function mixList(a,l,r,w,f,item){
   const [P,S]=(ml===mr?w:ml)?[L,R]:[R,L],o=[...P.keys()].filter(k=>out.has(k));let prev=-1;
   S.forEach((x,k)=>{if(!out.has(k))return;const i=o.indexOf(k);if(i>-1)prev=i;else o.splice(++prev,0,k)});
   return o.map(k=>out.get(k));
+}
+
+/* Puede que algo que se intentó subir desde aquí, t, llegara a la cuenta sin que volviera la respuesta. Lo que r tiene igual que t no es
+   un cambio de otro dispositivo: sale de ahí. Devuelve de qué se parte de verdad: a, y en lo que coinciden, t */
+function since(a,t,r){
+  if(same(t,r))return t;
+  if(isObj(t)&&isObj(r)&&t.done===undefined){ /* las series, enteras */
+    const o=Object.assign({},isObj(a)?a:{});
+    new Set(Object.keys(o).concat(Object.keys(r))).forEach(k=>{const v=since(o[k],t[k],r[k]);if(v===undefined)delete o[k];else o[k]=v});return o}
+  if(!Array.isArray(t)||!Array.isArray(r))return a;
+  const f=x=>typeof x==='string'?x:isObj(x)&&(x.id||x.ex)||'',A=keyed(a,f),T=keyed(t,f),R=keyed(r,f),o=[];
+  const first=[...T.keys()].join(' ')===[...R.keys()].join(' ')?R:A;
+  new Set([...first.keys(),...A.keys(),...R.keys()]).forEach(k=>{const v=T.has(k)===R.has(k)?since(A.get(k),T.get(k),R.get(k)):A.get(k);if(v!==undefined)o.push(v)});
+  return o;
 }
 
 /* ---------- gimnasio ---------- */
@@ -1445,7 +1477,7 @@ function mixSes(a,l,r,w,more){
   if(same(box(a),box(l)))return put(r);
   if(l.type===r.type)return put({type:l.type,rows:mixList(a&&a.type===l.type?rows(a):[],rows(l),rows(r),w,x=>x.ex,mixRow)});
   const n=s=>(s.rows||[]).reduce((t,x)=>x.s.reduce((u,q)=>u+(q.done?1000:setEmpty(q)?0:1),t),0),d=n(l)-n(r),win=(d?d>0:w)?l:r,lose=win===l?r:l;
-  if(rowsData(lose.rows))more.push(Object.assign({},lose,{id:'m'+hash(JSON.stringify(bare(lose))+JSON.stringify(lose.rows))}));
+  if(rowsData(lose.rows)||gymSet(lose)||(lose.rows||[]).some(x=>x.nota))more.push(Object.assign({},lose,{id:'m'+hash(JSON.stringify(bare(lose))+JSON.stringify(lose.rows))}));
   return win;
 }
 /* el mismo texto da siempre el mismo número: así, dos dispositivos que juntan lo mismo no crean dos sesiones */
@@ -1465,18 +1497,238 @@ function mixDay(a,l,r){
   return end(d);
 }
 /* at: cuándo se escribió r. Una versión antigua de la app no anota la hora de cada día: vale la de todo el documento */
-function mixWeek(a,l,r,at){
-  const b=a||virtualWeek(),last=w=>Math.max(...w.days.map(d=>d.u||0));
+/* t: lo que se ha intentado subir desde aquí y no se sabe si llegó */
+function mixWeek(a,l,r,at,t){
+  const b=sanitizeWeek((t||[]).reduce((x,y)=>since(x,y,r),a||virtualWeek())),last=w=>Math.max(...w.days.map(d=>d.u||0));
   r={days:r.days.map((d,i)=>!d.u&&at&&dayTxt(d)!==dayTxt(b.days[i])?Object.assign({},d,{u:at}):d),blk:r.blk};
-  const o={days:l.days.map((d,i)=>mixDay(b.days[i],d,r.days[i]))},t=mix(b.blk,l.blk,r.blk,last(l)!==last(r)?last(l)>last(r):String(l.blk)>String(r.blk));
-  if(!nil(t))o.blk=t;
+  const o={days:l.days.map((d,i)=>mixDay(b.days[i],d,r.days[i]))},n=mix(b.blk,l.blk,r.blk,last(l)!==last(r)?last(l)>last(r):String(l.blk)>String(r.blk));
+  if(!nil(n))o.blk=n;
   return sanitizeWeek(o);
 }
-function mixCfg(a,l,r,w){
-  const b=a||defaultCfg(),o=mixObj(b,l,r,w);o.routines={};
+function mixCfg(a,l,r,w,t){
+  const b=sanitizeCfg((t||[]).reduce((x,y)=>since(x,y,r),a||defaultCfg())),o=mixObj(b,l,r,w);o.routines={};
   TRAIN.forEach(t=>{o.routines[t]=mixList(b.routines[t],l.routines[t],r.routines[t],w,x=>x,(x,y)=>y)});
   o.v=CFG_V;return sanitizeCfg(o);
 }
+/* ============================ cambios pendientes de subir ============================ */
+/* Con cuenta de Google, cada cambio se aparta en el dispositivo (localStorage) en cuanto se hace, junto con el texto de la cuenta del
+   que parte, y se sube cuando hay conexión. Nunca se escribe a ciegas: dentro de una transacción se lee lo que hay en la cuenta y,
+   si otro dispositivo lo ha cambiado mientras tanto, se junta con lo de aquí (mezcla.js) antes de guardarlo.
+   store.held[k]: j = lo de aquí · b = el texto de la cuenta del que parte, null si no había ninguno · t = la hora («updated») con la que
+   está guardado b · a = los que se han intentado subir desde b: si aparece alguno en la cuenta, es que llegó aunque no volviera la
+   respuesta · at = cuándo se editó.
+   Está pendiente mientras j y b no sean iguales. Después sigue apartado hasta que la cuenta devuelve ese texto: la copia sin
+   conexión de Firestore puede ser anterior, y al abrir se vería lo de antes. */
+const PEND=()=>'mesociclo.pend.'+store.uid+'.';
+const isCfg=k=>k==='cfg',maxV=k=>isCfg(k)?CFG_V:WEEK_V;
+const refOf=k=>isCfg(k)?store.appRef:store.weeksRef.doc(k);
+const waits=k=>{const h=store.held[k];return !!h&&h.j!==h.b};
+const pending=()=>store.blind>0||Object.keys(store.held).some(waits)||Object.keys(store.dirty).length>0;
+const openDoc=(k,j)=>{const o=parseDoc(j);return isCfg(k)?cfgOf(o):o};
+const cleanDoc=(k,j)=>isCfg(k)?sanitizeCfg(openDoc(k,j)):sanitizeWeek(openDoc(k,j));
+const textOf=(k,x)=>JSON.stringify(isCfg(k)?x:Object.assign({v:WEEK_V},x));
+/* lo que se ve, escrito como se guardaría */
+const seenText=k=>{const x=isCfg(k)?state.cfg:state.weeks[k];return x?textOf(k,isCfg(k)?sanitizeCfg(x):sanitizeWeek(x)):''};
+/* junta dos versiones de un documento, l y r, que salen del mismo texto a (null si no había). w, at y t: ver mezcla.js */
+const mixDoc=(k,a,l,r,w,at,t)=>{const x=j=>typeof j==='string'?cleanDoc(k,j):null,m=(t||[]).map(x);return isCfg(k)?mixCfg(x(a),l,r,w,m):mixWeek(x(a),l,r,at,m)};
+/* hora con la que está guardado en la cuenta el texto del que se parte. Cada guardado lleva una mayor que la del anterior, así que un
+   texto con una hora menor es que llega tarde */
+const timeOf=k=>{const h=store.held[k];return (h?h.t:store.at[k])||0};
+/* guarda en el dispositivo lo apartado de un documento, o lo borra. false si no cabe o el navegador no deja */
+function keepHeld(k){
+  const h=store.held[k],s=h?JSON.stringify(h):null;
+  try{if(s)localStorage.setItem(PEND()+k,s);else localStorage.removeItem(PEND()+k);store.text[k]=s;return true}catch(e){return false}
+}
+/* aparta lo que se ve ahora. false si no se puede guardar en el dispositivo */
+function hold(k){
+  if(!fresh(k))return false;
+  const h=store.held[k],b=h?h.b:store.raw[k]===undefined?null:store.raw[k],j=docText(k);
+  if(j!==(h?h.j:b)){
+    store.held[k]={j:j,b:b,t:timeOf(k),a:h?h.a:[],at:Date.now()};
+    if(!keepHeld(k)){delete store.held[k];keepHeld(k);return false}
+    shadow(k);
+  }
+  delete store.dirty[k];return true;
+}
+/* Lo apartado lo comparten todas las ventanas que tengan abierta la app: antes de usarlo se mira si otra lo ha cambiado. Como todas
+   escriben a partir de lo último que hay, basta con tomarlo; lo que aquí esté todavía sin apartar se junta con ello.
+   false si lo ha escrito una versión más nueva */
+function fresh(k){
+  let s=null;try{s=localStorage.getItem(PEND()+k)}catch(e){}
+  if(s===(store.text[k]||null))return true;
+  const h=store.held[k],o=parseDoc(s),str=v=>typeof v==='string'?v:null,j=o&&str(o.j);
+  if(j&&verOf(openDoc(k,j))>maxV(k)){tooNew(true);return false}
+  const x=j?cleanDoc(k,j):null;
+  if(!x){ /* otra ventana lo ha subido y ya lo ha visto en la cuenta: está guardado con una hora mayor que la de b */
+    store.text[k]=s;if(h){store.raw[k]=h.j;store.at[k]=h.t+(waits(k)?1:0);store.old[k]=false;delete store.held[k]}
+    return true}
+  let m=x;
+  if(textOf(k,x)!==seenText(k)){
+    leave();
+    if(store.dirty[k])m=mixDoc(k,h?h.j:store.raw[k],cleanDoc(k,docText(k)),x,true);
+  }
+  const R=h?undefined:store.raw[k],at=store.at[k]||0;
+  store.text[k]=s;store.held[k]={j:j,b:str(o.b),t:+o.t||0,a:(Array.isArray(o.a)?o.a:[]).filter(str),at:+o.at||0};
+  if(str(o.b)!==null){store.raw[k]=o.b;store.at[k]=+o.t||0;store.old[k]=verOf(openDoc(k,o.b))<maxV(k)}
+  putDoc(k,m);
+  if(R!==undefined&&at>store.held[k].t)take(k,R,at,true); /* aquí ya se conocía algo más nuevo de la cuenta */
+  return true;
+}
+/* todo lo apartado: al abrir es lo que quedó sin subir y es lo que se ve */
+function loadHeld(){
+  let l=[];const p=PEND();
+  try{l=Object.keys(localStorage).filter(k=>k.indexOf(p)===0).map(k=>k.slice(p.length)).filter(k=>isCfg(k)||WK_RE.test(k))}catch(e){}
+  new Set(l.concat(Object.keys(store.held))).forEach(fresh);
+}
+/* cambia lo que se ve por x. Se vuelve a pintar con draw(), una sola vez aunque lleguen muchos documentos */
+function putDoc(k,x){
+  if(!isCfg(k))setBase(k,x);
+  if(textOf(k,x)===seenText(k))return;
+  const p=liveAt();
+  if(isCfg(k))state.cfg=x;else state.weeks[k]=x;
+  state.ver++;store.redraw=true;liveTo(p);
+}
+function draw(){if(store.redraw){store.redraw=false;softRender()}}
+/* antes de cambiar lo que se ve: se da por terminada la casilla en la que se escribe y se cierra la hoja de un ejercicio o una
+   serie, que se reconocen por su sitio en la lista y podrían ser ya otros */
+function leave(){
+  if(!store.booted)return;
+  if(typing())document.activeElement.blur();
+  if(ui.sheet&&ui.sheet.i!==undefined)closeSheet();
+}
+
+/* ---------- lo que hay en la cuenta ---------- */
+/* En la cuenta está ahora el texto R (null si no hay nada), escrito en el momento at. Lo de aquí pasa a partir de él: si trae cambios
+   de otro dispositivo, se juntan. Devuelve false si de momento no se puede; con now no se espera a que se deje de escribir */
+function take(k,R,at,now){
+  if(store.fb&&store.dirty[k]?!hold(k):!fresh(k))return false;
+  const h=store.held[k],n=store.late[k];if(n&&!(at<n[1]))delete store.late[k];
+  if(R===null){if(h&&h.b!==null){h.b=null;h.t=0;keepHeld(k)}return true}
+  if(R===(h?h.b:store.raw[k])||h&&(R===h.j||h.a.indexOf(R)>-1)){based(k,R,at);return true}
+  /* con una hoja abierta o escribiendo, espera: interrumpiría, y el toque siguiente podría caer en otro ejercicio */
+  if(!now&&store.booted&&(typing()||ui.sheet)){store.late[k]=[R,at];return false}
+  const o=openDoc(k,R),v=verOf(o);if(v>maxV(k)){tooNew();return false}
+  const x=isCfg(k)?sanitizeCfg(o):sanitizeWeek(o);store.bad[k]=!x;
+  if(!x&&isCfg(k)){if(!state.cfg)noCfg();return false}
+  gotDoc(k,R,v<maxV(k));store.at[k]=at||0;if(!x||store.dirty[k])return false;
+  const back=recover(k,o,x,v);
+  if(!h){putDoc(k,x);if(back){markDirty(k);backToast()}return true}
+  const l=cleanDoc(k,h.j),m=mixDoc(k,h.b,l,x,h.at>=(at||0),at,h.a),t=textOf(k,m),tx=textOf(k,x);
+  /* si no queda nada de aquí que la cuenta no tenga ya, no hay nada que subir */
+  h.b=R;h.t=at||0;h.a=[];h.j=t===tx&&!back&&v===maxV(k)?R:t;
+  const kept=keepHeld(k);putDoc(k,m);shadow(k);
+  if(!kept){delete store.held[k];keepHeld(k);markDirty(k)}
+  if(back)backToast();else if(t!==tx&&t!==textOf(k,l))joinToast();
+  return true;
+}
+/* lo de aquí ya lleva todo lo que hay en R: a partir de ahora se cuenta desde ahí */
+function based(k,R,at){
+  const h=store.held[k];store.at[k]=at||0;if(store.raw[k]!==R){store.raw[k]=R;store.old[k]=false}
+  if(h&&(h.b!==R||h.t!==store.at[k])){h.b=R;h.t=store.at[k];h.a=[];keepHeld(k)}
+}
+function joinToast(){
+  if(Date.now()-(store.joined||0)<8000)return;store.joined=Date.now();
+  toast('He juntado los cambios de este dispositivo con los que había en tu cuenta',4000);
+}
+/* Aviso de Firestore: texto de un documento. cache: sale de la copia del dispositivo, que puede ser anterior a lo que ya se sabe.
+   Si llega tarde no se le hace caso: enseguida llegará el bueno. Pero también puede haberlo guardado una versión antigua de la app en un
+   aparato con la hora mal, y entonces no llega otro: a los pocos segundos se pregunta a la cuenta (ask) */
+function got(k,R,at,cache){
+  if(!fresh(k))return;
+  if(at<timeOf(k)){if(!cache&&!store.odd[k])store.odd[k]=setTimeout(()=>ask(k),4000);return}
+  clearTimeout(store.odd[k]);store.odd[k]=0;
+  if(take(k,R,at)&&!cache&&store.held[k]&&!waits(k)){delete store.held[k];keepHeld(k)}
+}
+function ask(k){if(store.busy[k]||navigator.onLine===false)store.odd[k]=setTimeout(()=>ask(k),4000);else{store.odd[k]=0;send(k)}}
+/* lo que llegó mientras se escribía o había una hoja abierta */
+function later(){
+  const l=store.late,n=Object.keys(l);if(!n.length||typing()||ui.sheet)return;
+  store.late={};n.forEach(k=>got(k,l[k][0],l[k][1]));
+  draw();showSync();pump();
+}
+
+/* ---------- subir ---------- */
+const STOP={};
+/* si la clave de acceso caduca justo entre leer y guardar y no se puede renovar, el SDK no contesta nunca */
+const inTime=(p,ms)=>{let t;const end=new Promise((ok,ko)=>{t=setTimeout(()=>ko({code:'deadline-exceeded'}),ms)});return Promise.race([p,end]).finally(()=>clearTimeout(t))};
+/* Sube lo pendiente: cada documento de uno en uno y, como mucho, cuatro a la vez. slow: el navegador dice que no hay conexión, pero
+   puede equivocarse, así que de vez en cuando se prueba igualmente */
+function pump(slow){
+  clearTimeout(store.retry);store.retry=0;
+  if(!store.fb||!store.safe||store.denied||store.newer||store.loggingOut)return;
+  const l=Object.keys(store.held).filter(k=>waits(k)&&!store.busy[k]&&!store.bad[k]&&!store.late[k]);if(!l.length)return;
+  if(navigator.onLine===false&&!slow){store.retry=setTimeout(()=>pump(true),60000);return}
+  l.slice(0,Math.max(0,4-Object.keys(store.busy).length)).forEach(send);
+}
+async function send(k){
+  let out=null,t=0,fail=null;store.busy[k]=1;
+  try{
+    /* lo que una versión anterior dejara en la cola del SDK se sube antes: si no, iría a ciegas detrás de esto */
+    await store.fs.waitForPendingWrites();
+    await store.fb.getIdToken(); /* si ha caducado se renueva antes, por lo mismo */
+    await inTime(store.fs.runTransaction(async tx=>{
+      fresh(k);const v=timeOf(k),s=await tx.get(refOf(k)),d=s.exists?s.data():null;t=d&&+d.updated||0;
+      fresh(k);if(timeOf(k)>Math.max(v,t))throw {code:'aborted'}; /* mientras llegaba se ha sabido de algo más nuevo: se lee otra vez */
+      if(!take(k,d?rawText(d):null,t)||!waits(k)||!store.safe)throw STOP;
+      const h=store.held[k];out=h.j;t=Math.max(Date.now(),t+1);
+      if(h.a.indexOf(out)<0){h.a=h.a.slice(-3).concat(out);keepHeld(k)}
+      tx.set(refOf(k),{j:out,updated:t});
+    }),200000);
+    fresh(k);if(timeOf(k)<t)based(k,out,t);
+  }catch(e){if(e!==STOP)fail=e||{}}
+  delete store.busy[k];if(store.denied||store.loggingOut)return;
+  draw();if(!store.safe)prepare();
+  if(fail)again(k,fail);
+  else{store.lastSync=Date.now();store.tries=0;clearTimeout(store.offT);store.offT=0;if(store.sv!=='saved')setSv('saving');pump()}
+  showSync();
+}
+/* no se ha podido subir: sigue apartado y se vuelve a intentar, cada vez más despacio */
+function again(k,e){
+  if(e.code==='permission-denied'){lastTry(k);return}
+  if(gone(e))return;
+  if(['unavailable','deadline-exceeded','aborted','cancelled','failed-precondition','auth/network-request-failed'].indexOf(e.code)<0)failed();
+  if(store.retry)return; /* ya lo ha pedido otro documento */
+  store.tries=Math.min(5,store.tries+1);store.retry=setTimeout(pump,1500*Math.pow(2,store.tries));
+}
+function failed(){
+  setSv('err');
+  if(!store.errToast){store.errToast=1;toast('No se pudo guardar. Reintentando…');setTimeout(()=>{store.errToast=0},8000)}
+}
+/* si la cuenta deja escribir un documento pero no leerlo suelto, se guarda como hacía la versión anterior */
+function lastTry(k){
+  const h=store.held[k];if(!h)return;
+  const t=Math.max(Date.now(),h.t+1);
+  store.busy[k]=1;refOf(k).set({j:h.j,updated:t}).then(()=>{delete store.busy[k];got(k,h.j,t);showSync();pump()},
+    e=>{delete store.busy[k];if(e&&e.code==='permission-denied')fbDenied();else{again(k,e||{});showSync()}});
+}
+/* estado que se enseña arriba, y aviso a quien espera a que esté todo subido */
+function showSync(){
+  if(!store.fb||store.denied||store.loggingOut)return;
+  if(pending()){
+    if(store.newer)setSv('err');
+    else if(store.sv!=='err')setSv(navigator.onLine===false||store.sv==='offline'?'offline':'saving');
+    if(!store.offT)store.offT=setTimeout(()=>{store.offT=0;if(pending()&&store.sv==='saving'&&!Object.keys(store.late).length)setSv('offline')},3000);
+    return;
+  }
+  clearTimeout(store.offT);store.offT=0;if(store.sv!=='saved')setSv('saved');
+  const l=store.waiting;store.waiting=[];
+  if(l.length)store.fs.waitForPendingWrites().then(()=>l.forEach(f=>f()),()=>{});
+}
+const whenSaved=()=>new Promise(ok=>{store.waiting.push(ok);store.tries=0;pump();showSync()});
+/* vuelve la conexión, se vuelve a la app u otra ventana ha cambiado algo */
+function wake(){
+  if(!store.fb||!store.booted||store.loggingOut)return;
+  checkIn();loadHeld();draw();store.tries=0;
+  if(store.sv==='offline'&&navigator.onLine!==false)setSv('saving');
+  showSync();pump();
+}
+window.addEventListener('online',wake);
+window.addEventListener('offline',showSync);
+/* otra ventana ha apartado algo: ya lo sube ella. Solo si se cierra antes de hacerlo se sube desde aquí */
+window.addEventListener('storage',e=>{
+  if(!store.fb||!store.booted||store.loggingOut||e.key&&e.key.indexOf(PEND())!==0)return;
+  loadHeld();draw();showSync();if(!store.retry)store.retry=setTimeout(pump,5000);
+});
 /* ============================ persistencia ============================ */
 const SVT={saving:'Guardando…',err:'Sin guardar',saved:'Guardado ✓',offline:'Sin conexión'};
 function setSv(s){store.sv=s;const e=document.getElementById('sv');if(e){e.className='sv'+(s==='err'?' err':s==='offline'?' off':'');e.textContent=SVT[s]||''}refreshAcct()}
@@ -1490,9 +1742,12 @@ function flushAll(){Object.keys(store.dirty).forEach(k=>{if(store.timers[k]||!st
 window.addEventListener('pagehide',()=>{flushAll();keepDraft()});
 let lastDay=iso(new Date());
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){flushAll();keepDraft();return}
+  if(document.hidden){
+    /* en Android la casilla sigue activa al guardar el móvil: se da por terminada si hay algo esperando a que se deje de escribir */
+    if(Object.keys(store.late).length&&!ui.sheet){leave();later()}
+    flushAll();keepDraft();return}
   if(!store.booted)return;
-  dropDraft();
+  dropDraft();wake();
   /* si la app se queda abierta y cambia el día, «hoy» se actualiza al volver */
   const t=iso(new Date());
   if(t!==lastDay){const od=parse(lastDay),oldWk=mondayKey(od),oldDi=(od.getDay()+6)%7;lastDay=t;
@@ -1505,7 +1760,7 @@ const dayTxt=d=>{const c=Object.assign({},d);delete c.u;return JSON.stringify(c)
 const setBase=(k,w)=>{store.base[k]=w.days.map(dayTxt)};
 function stampDays(k){
   const w=state.weeks[k],b=store.base[k]||virtualWeek().days.map(dayTxt),now=Date.now();
-  w.days.forEach((d,i)=>{if(dayTxt(d)!==b[i])d.u=now});
+  w.days.forEach((d,i)=>{if(dayTxt(d)!==b[i])d.u=Math.max(now,(d.u||0)+1)}); /* nunca hacia atrás, aunque otro dispositivo tenga la hora mal */
   setBase(k,w);
 }
 /* texto que se guarda: la configuración, o la semana con la versión del modelo */
@@ -1517,8 +1772,11 @@ const allWeeks=ws=>{const o={};Object.keys(ws).forEach(k=>{o[k]=Object.assign({v
 /* force: la app se está cerrando y no puede esperar a la copia previa, que ya se ha pedido */
 function flush(kind,force){
   store.timers[kind]=null;
+  if(store.denied||(kind==='cfg'?!state.cfg:!state.weeks[kind])){delete store.dirty[kind];return}
+  if(store.bad[kind]){setSv('err');toast((kind==='cfg'?'Los ajustes guardados no se pueden leer y no los':'La semana guardada no se puede leer y no la')+' sobrescribo. Descarga una copia en Ajustes.');return}
+  /* con cuenta de Google se aparta en el dispositivo, y desde ahí se sube (pendientes.js) */
+  if(store.fb&&hold(kind)){if(!store.safe)prepare();showSync();pump();return}
   if(store.newer){setSv('err');return}
-  if(store.bad[kind]){setSv('err');toast('La semana guardada no se puede leer y no la sobrescribo. Descarga una copia en Ajustes.');return}
   if(!store.safe){prepare();if(!store.dirty[kind]||!store.safe&&!force)return} /* si no había nada que copiar, prepare() ya lo ha guardado */
   if(store.mode==='local'){if(kind!=='cfg')stampDays(kind);saveLocal();delete store.dirty[kind];return}
   if(store.mode!=='cloud')return;
@@ -1533,37 +1791,24 @@ function flush(kind,force){
   });
 }
 /* Firestore: cada documento se guarda como texto JSON (no admite listas dentro de listas).
-   No se espera a la confirmación del servidor: el SDK lo guarda al instante en el dispositivo
-   (IndexedDB) y lo sube en cuanto hay conexión, aunque la app se cierre entre medias. */
+   Solo se usa si en el dispositivo no cabe lo apartado: como en las versiones anteriores, el SDK lo apunta en su propia copia
+   (IndexedDB) y lo sube en cuanto hay conexión, sin mirar antes lo que hay en la cuenta. */
 function fbWrite(kind){
-  if(store.denied)return;
   delete store.dirty[kind];
-  if(kind==='cfg'?!state.cfg:!state.weeks[kind])return;
-  const ref=kind==='cfg'?store.appRef:store.weeksRef.doc(kind),j=docText(kind);
-  store.raw[kind]=j;store.old[kind]=false;
-  store.sent[kind]=(store.sent[kind]||[]).slice(-4).concat(j);
-  shadow(kind);
-  let p;try{p=ref.set({j:j,updated:Date.now()})}catch(e){p=Promise.reject(e)}
-  p.catch(e=>{
+  const j=docText(kind),t=Math.max(Date.now(),timeOf(kind)+1);let p;
+  based(kind,j,t);shadow(kind);store.blind++;
+  try{p=refOf(kind).set({j:j,updated:t})}catch(e){p=Promise.reject(e)}
+  p.then(()=>{store.lastSync=Date.now()},e=>{
     if(e&&e.code==='permission-denied'){fbDenied();return}
-    store.dirty[kind]=true;setSv('err');
-    if(!store.errToast){store.errToast=1;toast('No se pudo guardar. Reintentando…');setTimeout(()=>{store.errToast=0},8000)}
+    store.dirty[kind]=true;failed();
     clearTimeout(store.timers[kind]);store.timers[kind]=setTimeout(()=>flush(kind),5000);
-  });
-  trackSync();
-}
-function trackSync(){
-  const n=++store.syncN;
-  if(store.sv!=='err')setSv('saving');
-  clearTimeout(store.offT);store.offT=setTimeout(()=>{if(store.syncN===n&&store.sv==='saving')setSv('offline')},3000);
-  store.fs.waitForPendingWrites().then(()=>{
-    if(store.syncN!==n)return;clearTimeout(store.offT);
-    if(!Object.keys(store.dirty).length){store.lastSync=Date.now();setSv('saved')}
-  },()=>{});
+  }).then(()=>{store.blind--;showSync()});
+  showSync();
 }
 function syncText(){
   const t=store.lastSync?new Date(store.lastSync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
   return (store.sv==='offline'?'Sin conexión: los cambios están guardados en este dispositivo y se subirán solos cuando vuelva la conexión.'
+    :store.newer?'Hay una versión más nueva de la app. Actualízala para guardar los cambios.'
     :store.sv==='err'?'No se pudo guardar el último cambio. Se reintenta automáticamente.'
     :store.sv==='saving'?'Guardando en tu cuenta…'
     :t?'Todo sincronizado con tu cuenta · '+t:'Conectando con tu cuenta…')
@@ -1612,6 +1857,7 @@ function bareScreen(html){blankTrain();$('#top').innerHTML='';$('#tabs .tabs-in'
 function fbLogin(msg){
   bareScreen('<div class="loading" style="padding:70px 8px"><b>Mesociclo</b>Tus entrenamientos, privados en tu cuenta de Google.'
     +'<div style="margin-top:24px"><button class="btn block" id="fbgo">Entrar con Google</button></div>'
+    +(unsent()?'<p class="note" id="fbleft" style="margin-top:18px"><b>En este dispositivo hay cambios sin subir.</b> Entra con la misma cuenta y se subirán solos.</p>':'')
     +'<div id="fbmsg" role="alert" style="margin-top:14px;font-size:13px;color:var(--danger)"></div>'
     +'<p class="note" style="margin-top:18px">Entra siempre con la misma cuenta: así tu progreso aparece en cualquier móvil u ordenador.'
     +(byPage()?'':iosApp()?' '+esc(IOS_MSG()):isStandalone()?' Si la ventana de Google no llega a abrirse, abre esta web en Chrome e inicia sesión allí.':'')+'</p></div>');
@@ -1634,8 +1880,8 @@ async function fbSignIn(){
 const authMsg=c=>AUTH_MSG[c]||('No se pudo iniciar sesión ('+(c||'error desconocido')+'). Vuelve a intentarlo.');
 /* Con la sesión ya iniciada, el SDK comprueba la cuenta antes de dejar entrar: pide un archivo a Google sin límite de tiempo y la
    cuenta con uno de 60 s. Con mala cobertura la app no llegaba a abrirse. Como nada de eso hace falta para enseñar lo que hay en el
-   dispositivo, mientras abre se le contesta que no hay conexión, y entra con la sesión guardada. Después todo vuelve a ser normal:
-   al pedir los datos se renueva la clave y, si la cuenta ya no vale, el SDK cierra la sesión. */
+   dispositivo, mientras abre se le contesta que no hay conexión, y entra con la sesión guardada. La cuenta se comprueba después, con
+   la app ya abierta (checkIn). */
 const IN_KEY='mesociclo.dentro';
 function quickAuth(){
   try{if(!localStorage.getItem(IN_KEY))return null}catch(e){return null}
@@ -1644,6 +1890,18 @@ function quickAuth(){
   window.fetch=function(q){return /accounts:lookup|\/v1\/token/.test(String(q&&q.url||q))?Promise.reject(new TypeError('Failed to fetch')):f.apply(window,arguments)};
   return ()=>{window.fetch=f;delete window.gapi};
 }
+/* La clave de acceso dura una hora y el SDK la renueva solo, pero si Google responde que la sesión ya no vale, este SDK no la cierra: la
+   app se quedaría para siempre «Sin conexión». Se cierra aquí, para que se vuelva a entrar. Lo que falte por subir sigue apartado en el
+   dispositivo y se sube después. all: se pregunta aunque la clave no haya caducado; si dice que no, se confirma pidiendo otra, porque
+   puede ser solo que el reloj del dispositivo estuviera mal */
+const GONE=['user-disabled','user-token-expired','user-not-found','invalid-user-token','invalid-refresh-token'].map(c=>'auth/'+c);
+function gone(e){
+  if(store.loggingOut||GONE.indexOf(e&&e.code)<0)return false;
+  flushAll();try{localStorage.removeItem(IN_KEY)}catch(x){}
+  firebase.auth().signOut().catch(()=>{});return true;
+}
+const checkIn=all=>{const u=store.fb;(all?u.reload().catch(()=>u.getIdToken(true)):u.getIdToken()).catch(gone)};
+function unsent(){try{return Object.keys(localStorage).some(k=>{if(k.indexOf('mesociclo.pend.')!==0)return false;const h=JSON.parse(localStorage.getItem(k));return h.j!==h.b})}catch(e){return false}}
 async function initFirebase(){
   if(!window.firebase||!firebase.auth||!firebase.firestore){bareScreen('<div class="loading"><b>Mesociclo</b>No se pudo cargar el inicio de sesión. Recarga la página.</div>');return}
   let quick=quickAuth();
@@ -1667,7 +1925,7 @@ async function initFirebase(){
     try{localStorage.setItem(IN_KEY,'1');if(isStandalone()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
     store.fb=u;
     bareScreen('<div class="loading"><b>Mesociclo</b>Cargando tu plan…</div>');
-    startCloud(fs,u.uid);
+    startCloud(fs,u.uid);if(q)checkIn(true);
   },()=>fbLogin('No se pudo comprobar la sesión. Recarga la página.'));
   window.addEventListener('pageshow',e=>{if(e.persisted&&$('#fbgo'))fbLogin()}); /* se vuelve atrás desde la página de Google */
 }
@@ -1684,13 +1942,12 @@ function fbDenied(){
     +'<div style="margin-top:22px"><button class="btn block" id="fbswitch">Entrar con otra cuenta</button></div></div>');
   $('#fbswitch').onclick=()=>fbLogout(true);
 }
-function fbPending(ms){return Promise.race([store.fs.waitForPendingWrites().then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),ms))])}
 async function fbLogout(force){
   if(store.loggingOut)return;
   flushAll();
   if(!force&&!store.denied){
     toast('Comprobando que todo está subido…');
-    if(!(await fbPending(5000))){
+    if(!(await Promise.race([whenSaved().then(()=>true),new Promise(r=>setTimeout(()=>r(false),5000))]))){
       openSheet({t:'confirm',title:'Cambios sin subir',text:'Hay cambios que todavía no se han subido a tu cuenta (parece que no hay conexión). Si cierras sesión ahora, se perderán. Conéctate a internet y espera a ver «Guardado ✓».',actions:[
         {l:'Cancelar',fn:closeSheet},
         {l:'Cerrar sesión y perder esos cambios',danger:1,fn:()=>{closeSheet();fbLogout(true)}}]});
@@ -1722,91 +1979,54 @@ async function initStore(){
 const rawText=d=>d&&typeof d.j==='string'?d.j:JSON.stringify(d||null);
 const parseDoc=j=>{try{return JSON.parse(j)}catch(e){return null}};
 const cfgOf=o=>o&&Array.isArray(o.exercises)?o:o&&o.cfg;
-/* ¿Se puede saltar este aviso? Firestore también avisa de lo que guarda esta misma página: un aviso atrasado de un
-   guardado anterior al último devolvería la pantalla atrás. Cuando llega el del último, los anteriores ya no cuentan:
-   si otro dispositivo vuelve a dejar el documento como estaba, hay que leerlo. */
-function skip(k,j){
-  const l=store.sent[k]||[],i=l.indexOf(j),z=l[l.length-1];
-  if(i>-1&&z!==j)return true;
-  if(i>-1)store.sent[k]=[j];
-  return j===store.raw[k];
-}
 /* anota el texto leído; si es antiguo y no está en ninguna copia previa, hay que copiarlo antes de volver a escribir */
 function gotDoc(k,j,old){store.raw[k]=j;store.old[k]=old;if(old&&!store.nocopy&&store.kept[k]!==j)store.safe=false}
-/* Los datos ya los ha guardado una versión más nueva que esta página: no se escribe nada, para no perder lo que no conoce */
-function tooNew(){
+/* Los datos ya los ha guardado una versión más nueva que esta página: no se escribe nada, para no perder lo que no conoce.
+   here: lo que ha guardado así es lo que está apartado en el dispositivo, así que tampoco se puede apartar nada */
+function tooNew(here){
   if(store.newer)return;store.newer=true;clearTimeout(slowT);
   Object.keys(store.timers).forEach(k=>clearTimeout(store.timers[k]));
-  const text='Tus datos ya se han guardado con una versión más nueva de la app. Actualízala para seguir. Mientras tanto no guardo nada, para no estropearlos.';
+  const text='Tus datos ya se han guardado con una versión más nueva de la app. Actualízala para seguir. Mientras tanto '+(store.fb&&!here?'no subo nada, para no estropearlos: lo que cambies se queda en este dispositivo.':'no guardo nada, para no estropearlos.');
   if(store.booted){openSheet({t:'confirm',back:ui.sheet&&ui.sheet.t==='runedit'?ui.sheet:null,title:'Hay una versión más nueva',text:text,actions:[{l:'Actualizar',fn:updateNow}]});return}
   bareScreen('<div class="loading" style="padding:60px 8px"><b>Mesociclo</b>'+esc(text)+'<div style="margin-top:22px"><button class="btn block" id="rl">Actualizar</button></div></div>');
   $('#rl').onclick=updateNow;
 }
-/* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua */
-function readCfg(j){
-  if(skip('cfg',j))return;
-  const o=cfgOf(parseDoc(j));
-  if(verOf(o)>CFG_V){tooNew();return}
-  const c=sanitizeCfg(o);
-  if(!c){if(!state.cfg){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}return}
-  gotDoc('cfg',j,verOf(o)<CFG_V);
-  if(store.dirty.cfg)return;
-  const lost=o.run?null:readShadow('cfg'),lostG=o.gym?null:readShadow('gym'),lostB=o.blk?null:readShadow('blk');
-  if(o.run)saveShadow('cfg',shRun(c.run));else if(lost)c.run=sRunCfg(lost);
-  if(o.gym)saveShadow('gym',shGym(c.gym));else if(lostG)c.gym=sGymCfg(lostG,new Set(c.exercises.map(e=>e.id)));
-  if(o.blk)saveShadow('blk',shBlk(c.blk));else if(lostB)c.blk=sBlk(lostB);
-  if(JSON.stringify(c)!==JSON.stringify(state.cfg)){state.cfg=c;state.ver++;softRender()}
-  if(lost||lostG||lostB){markDirty('cfg');backToast()}
-}
-/* devuelve si hay que volver a pintar */
-function readWeek(k,j){
-  if(skip(k,j))return false;
-  const o=parseDoc(j),v=verOf(o);
-  if(v>WEEK_V){tooNew();return false}
-  gotDoc(k,j,v<WEEK_V);
-  if(store.dirty[k])return false;
-  const w=sanitizeWeek(o);store.bad[k]=!w;if(!w)return false;
-  setBase(k,w);
-  const back=v<WEEK_V?reattach(k,w,v):0;
-  if(v>1){saveShadow(k,shWeek(w));saveShadow(k+'.x',shRows(w))}
-  const ch=JSON.stringify(w)!==JSON.stringify(state.weeks[k]);
-  if(ch){state.weeks[k]=w;state.ver++}
-  if(back){markDirty(k);backToast()}
-  return ch;
-}
+function noCfg(){clearTimeout(slowT);bareScreen('<div class="loading"><b>Mesociclo</b>No se pueden leer los datos de tu cuenta. Avísame y lo revisamos: no se ha borrado nada.</div>')}
 function startCloud(db,uid){
   store.mode='cloud';store.db=db;store.uid=uid;
   store.appRef=db.doc('data/users/'+uid+'/app');
   store.weeksRef=store.appRef.collection('weeks');
   slowT=setTimeout(()=>{if(!store.booted)retryScreen('No consigo descargar tus datos. Si es la primera vez que entras en este dispositivo, hace falta conexión a internet.')},12000);
-  const fb=!!store.fb;
+  const fb=!!store.fb;if(fb)loadHeld();
   const onErr=e=>{if(fb&&e&&e.code==='permission-denied'){fbDenied();return}toast('Sin conexión con el almacenamiento')};
   const listen=(ref,fn)=>fb?ref.onSnapshot({includeMetadataChanges:true},fn,onErr):ref.onSnapshot(fn,onErr);
   /* se empieza cuando ya han llegado la configuración y las semanas: editar una semana que aún no se ha leído la sobrescribiría */
-  const ready=()=>{if(!store.booted&&!store.newer&&state.cfg&&store.seen){clearTimeout(slowT);boot()}};
+  const ready=()=>{if(!store.booted&&!store.newer&&state.cfg&&store.seen){clearTimeout(slowT);store.redraw=false;boot();showSync()}};
+  /* leer nunca escribe; la única excepción es devolver a su sitio lo que haya borrado una versión antigua (recover) */
+  const read=(k,d,m)=>got(k,rawText(d),fb&&d?d.updated:0,fb&&(m.fromCache||m.hasPendingWrites));
   const synced=()=>{if(store.srv.cfg&&store.srv.weeks){prepare();maybeOfferMerge()}};
   store.unsub.push(listen(store.appRef,snap=>{
     const server=fb&&!snap.metadata.fromCache;
     if(server&&!snap.metadata.hasPendingWrites){store.lastSync=store.lastSync||Date.now();refreshAcct()}
-    if(snap.exists)readCfg(rawText(snap.data()));
+    if(snap.exists)read('cfg',snap.data(),snap.metadata);
     else if(!snap.metadata.fromCache&&!state.cfg){
       /* cuenta nueva: si este navegador tenía datos de antes, se suben a la cuenta */
       const L=fb?readLocalData():null;store.mergeAsked=true;
       if(L){state.cfg=L.cfg;state.weeks=Object.assign({},L.weeks,state.weeks);markDirty('cfg');Object.keys(L.weeks).forEach(k=>markDirty(k));
         toast('Subiendo a tu cuenta los datos de este navegador…');flushAll();
-        store.fs.waitForPendingWrites().then(()=>{clearLocal();toast('Datos subidos a tu cuenta y borrados del navegador')},()=>{})}
+        whenSaved().then(()=>{clearLocal();toast('Datos subidos a tu cuenta y borrados del navegador')})}
       else{state.cfg=defaultCfg();markDirty('cfg')}
     }
-    ready();
+    draw();ready();
     if(server){store.srv.cfg=true;synced()}
+    showSync();pump();
   }));
   store.unsub.push(listen(store.weeksRef,snap=>{
-    let ch=false;
-    snap.docs.forEach(d=>{if(WK_RE.test(d.id)&&readWeek(d.id,rawText(d.data())))ch=true});
+    snap.docs.forEach(d=>{if(WK_RE.test(d.id))read(d.id,d.data(),d.metadata)});
     store.seen=true;
-    if(ch)softRender();
-    ready();
+    draw();ready();
     if(fb&&!snap.metadata.fromCache){store.srv.weeks=true;synced()}
+    showSync();pump();
   }));
 }
 /* datos de antes de iniciar sesión, guardados solo en este navegador */
@@ -1840,12 +2060,12 @@ function mergeLocal(L){
     state.weeks[k]=lw;markDirty(k);add++});
   render();flushAll();
   toast('Subiendo '+add+' semana'+(add===1?'':'s')+'…');
-  store.fs.waitForPendingWrites().then(()=>{
+  whenSaved().then(()=>{
     if(kept){try{localStorage.setItem(LS_KEY+'.skip',store.uid)}catch(e){}
       toast(add+' subidas. '+kept+' ya existían en tu cuenta: la copia del navegador se conserva (Ajustes).')}
     else{clearLocal();toast('Listo: '+add+' semana'+(add===1?'':'s')+' subida'+(add===1?'':'s')+' y copia del navegador borrada.')}
     if(ui.tab==='biblioteca')softRender();
-  },()=>{});
+  });
 }
 
 /* ============================ copia previa a la versión nueva ============================ */
@@ -1890,7 +2110,7 @@ function prepare(){
   const old=unkept();if(!old.length){goSafe();return}
   store.prep=true;
   const rec={id:store.uid+'.'+Date.now(),uid:store.uid,f:Date.now(),docs:Object.assign({},store.raw)};
-  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(Object.keys(store.dirty).length)askCopy(rec)};
+  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(pending())askCopy(rec)};
   const t=setTimeout(fail,6000);
   /* aunque tarde más de la cuenta, si al final se guarda ya no hace falta descargarla */
   keepCopy(rec,old).then(()=>{clearTimeout(t);Object.assign(store.kept,rec.docs);store.prep=false;prepare()},()=>{clearTimeout(t);fail()});
@@ -1899,6 +2119,7 @@ function goSafe(){
   store.safe=true;store.prep=false;clearTimeout(store.askT);
   if(ui.sheet&&ui.sheet.copy)closeSheet();
   Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)});
+  pump();
 }
 const goOn=()=>{store.nocopy=true;goSafe()};
 /* este navegador no deja guardar la copia: se pide descargarla, y se vuelve a pedir si se cierra sin responder */
@@ -1906,7 +2127,7 @@ function askCopy(rec){
   clearTimeout(store.askT);if(store.safe||store.denied)return;
   store.askT=setTimeout(()=>askCopy(rec),ui.sheet?1500:15000);if(ui.sheet)return;
   setSv('err');
-  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. Si cierras la app sin responder, los guardo igualmente para que no se pierdan.',actions:[
+  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. '+(store.fb?'Si cierras la app sin responder, se quedan en este dispositivo y te lo vuelvo a preguntar.':'Si cierras la app sin responder, los guardo igualmente para que no se pierdan.'),actions:[
     {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r)goOn();else toast('No se pudo descargar')})},
     {l:'Seguir sin copia',alt:1,fn:goOn}]});
 }
@@ -1968,7 +2189,22 @@ function regain(w,v,l,x){
   return n;
 }
 const reattach=(k,w,v)=>regain(w,v,readShadow(k),readShadow(k+'.x'));
-function backToast(){toast('He recuperado datos que una versión antigua de la app había borrado. Recárgala en tus otros dispositivos.')}
+/* Completa lo que se acaba de leer (x; o es el original y v, su versión) con lo que una versión antigua haya borrado al guardarlo, y
+   apunta lo que trae. Devuelve si faltaba algo */
+function recover(k,o,x,v){
+  if(k!=='cfg'){
+    const a=x.days.map(dayTxt),n=v<WEEK_V?reattach(k,x,v):0;
+    if(n)x.days.forEach((d,i)=>{if(dayTxt(d)!==a[i])d.u=Date.now()});
+    if(v>1){saveShadow(k,shWeek(x));saveShadow(k+'.x',shRows(x))}
+    return n>0;
+  }
+  const r=o.run?null:readShadow('cfg'),g=o.gym?null:readShadow('gym'),b=o.blk?null:readShadow('blk');
+  if(o.run)saveShadow('cfg',shRun(x.run));else if(r)x.run=sRunCfg(r);
+  if(o.gym)saveShadow('gym',shGym(x.gym));else if(g)x.gym=sGymCfg(g,new Set(x.exercises.map(e=>e.id)));
+  if(o.blk)saveShadow('blk',shBlk(x.blk));else if(b)x.blk=sBlk(b);
+  return !!(r||g||b);
+}
+function backToast(){toast('He recuperado datos que una versión antigua de la app había borrado. Actualízala en tus otros dispositivos.')}
 
 /* ============================ borrador del editor de carrera ============================ */
 /* Si cambias de app a medias y el móvil cierra la página, al volver sigues donde estabas. */
@@ -1999,7 +2235,7 @@ function restoreDraft(){
 /* al cerrar sesión no queda nada de la cuenta en el dispositivo */
 function clearDevice(){
   clearTimeout(trT);T.ses=T.rest=null;T.open=false;saveTr();
-  try{Object.keys(localStorage).forEach(k=>{if(k.indexOf('mesociclo.ses.'+store.uid+'.')===0)localStorage.removeItem(k)})}catch(e){}
+  try{Object.keys(localStorage).forEach(k=>{if(k===IN_KEY||['mesociclo.ses.','mesociclo.pend.'].some(p=>k.indexOf(p+store.uid+'.')===0))localStorage.removeItem(k)})}catch(e){}
   dropDraft();
   return bkList().then(bkDrop).catch(()=>{});
 }
@@ -2351,7 +2587,7 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');c
 let pendingRender=false;
 const typing=()=>{const a=document.activeElement;return !!a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)};
 function softRender(){if(typing()){pendingRender=true;return}render()}
-document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{if(!typing())render()},50)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(typing())return;if(pendingRender){pendingRender=false;render()}later()},50));
 /* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa (en Safari, select() le devolvería el foco) y si
    no se ha empezado a escribir (la tecla siguiente borraría la primera) */
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.sr input,input.nb'))return;const v=t.value;setTimeout(()=>{try{if(document.activeElement===t&&t.value===v)t.select()}catch(x){}},0)});
@@ -2394,8 +2630,9 @@ function renderTop(){
 /* El service worker (sw.js) guarda la app en el dispositivo y la abre desde ahí. Aquí se registra, se avisa de las versiones
    nuevas y se ayuda a instalarla. La página nunca se recarga sola: la versión cambia al pulsar «Actualizar» o la próxima vez
    que se abra la app después de cerrarla del todo. */
-const APP_V='4.0.0-94b7785';
-/* reg: registro · had: ya había una versión guardada · nv: hay otra esperando · go: se está cambiando desde aquí
+const APP_V='4.0.0-dc90d1d';
+/* reg: registro · had: ya hay una versión guardada (no vale con mirar «controller»: la primera vez, Safari puede darlo por puesto
+   antes de avisar de que ha terminado de instalarse) · nv: hay otra esperando · go: se está cambiando desde aquí
    at: última vez que se buscó · ask: permiso de instalación que da Android */
 const sw={reg:null,had:false,nv:false,go:false,at:0,ask:null};
 let tapAt=0;
@@ -2413,10 +2650,10 @@ function startSw(){
   c.addEventListener('message',e=>{if(e.data&&e.data.t==='retirado')newV()});
   c.register(window.APP_SW).then(r=>{
     sw.reg=r;
-    const watch=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&c.controller)newV();fillApp()})};
-    if(r.waiting&&c.controller)newV();
+    const watch=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&sw.had)newV();fillApp()})};
+    if(r.waiting&&sw.had)newV();
     watch();r.addEventListener('updatefound',watch);fillApp();lookV();
-  }).catch(()=>{if(c.controller)newV()}); /* la página venía de lo guardado y ya no hay sw.js: se ha dado de baja mientras abría */
+  }).catch(()=>{if(sw.had)newV()}); /* la página venía de lo guardado y ya no hay sw.js: se ha dado de baja mientras abría */
   /* instalada, la app puede pasar días abierta sin volver a cargarse: se busca también al volver a ella */
   const again=()=>{if(!document.hidden&&Date.now()-sw.at>9e5)lookV()};
   document.addEventListener('visibilitychange',again);window.addEventListener('online',again);
@@ -2437,7 +2674,7 @@ async function lookV(){
     if(r.active)r.active.postMessage({t:'comprobar'});return null}
   const w=r.installing;
   if(w)await new Promise(ok=>{const f=()=>{if(w.state!=='installing')ok()};w.addEventListener('statechange',f);f()});
-  return !!r.waiting;
+  return !!r.waiting&&sw.had;
 }
 /* Guarda lo que haya a medias, cambia de versión y vuelve a abrir la app donde estaba */
 async function updateNow(){
@@ -3051,7 +3288,10 @@ function showTrain(){
   const s=T.ses;if(!s)return;
   /* al cerrar se vuelve a Hoy, si se ha entrado desde ahí, o a su día en la semana */
   T.open=true;saveTr();if(ui.tab!=='hoy'||addDays(s.wk,s.di)!==iso(new Date()))ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
-  if(location.hash!=='#entrenar'){trPush=true;goHash('entrenar')}
+  if(location.hash!=='#entrenar'){
+    /* «atrás» lleva a esa pantalla aunque la app se haya abierto por otra */
+    if(location.hash!=='#'+ui.tab)try{window.history.replaceState(null,'','#'+ui.tab)}catch(e){}
+    trPush=true;goHash('entrenar')}
   render();
 }
 /* cierra la pantalla. El entrenamiento sigue en marcha, salvo que se acabe de abrir y no se haya tocado nada */
@@ -3789,7 +4029,7 @@ function viewAju(){
 
 /* ============================ hojas inferiores ============================ */
 function openSheet(s){const e=$('.sheet');if(e&&ui.sheet&&ui.sheet!==s)ui.sheet.y=e.scrollTop;ui.sheet=s;renderSheet()} /* y: para volver a la misma altura */
-function closeSheet(){ui.sheet=null;renderSheet()}
+function closeSheet(){ui.sheet=null;renderSheet();setTimeout(later,0)}
 function renderSheet(){
   const r=$('#sheetroot'),s=ui.sheet,old=r.querySelector('.sheet'),top=old&&r.dataset.t===(s&&s.t)?old.scrollTop:s&&s.y||0;
   document.body.classList.toggle('lock',!!s||T.open);
@@ -4083,7 +4323,7 @@ async function exportJson(){
 function importJsonText(txt){
   let d=null;try{d=JSON.parse(txt)}catch(e){}
   if(!d||typeof d!=='object'||d.app!=='mesociclo'||!d.weeks||typeof d.weeks!=='object'){toast('El archivo no es una copia de Mesociclo');return}
-  if(verOf(d)>COPY_V||verOf(d.cfg)>CFG_V||Object.keys(d.weeks).some(k=>verOf(d.weeks[k])>WEEK_V)){toast('Esta copia es de una versión más nueva de la app. Recarga la página y vuelve a probar.');return}
+  if(verOf(d)>COPY_V||verOf(d.cfg)>CFG_V||Object.keys(d.weeks).some(k=>verOf(d.weeks[k])>WEEK_V)){toast('Esta copia es de una versión más nueva de la app. Actualízala y vuelve a probar.');return}
   const c=sanitizeCfg(d.cfg);if(!c){toast('El archivo no es una copia de Mesociclo');return}
   const ws=sanitizeWeeks(d.weeks),ks=Object.keys(ws),n=ks.length;
   /* lo que hay ahora en esas semanas y la copia no trae: carreras, y lo que su formato no podía guardar (otro gimnasio el

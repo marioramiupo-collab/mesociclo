@@ -121,7 +121,10 @@ function showTrain(){
   const s=T.ses;if(!s)return;
   /* al cerrar se vuelve a Hoy, si se ha entrado desde ahí, o a su día en la semana */
   T.open=true;saveTr();if(ui.tab!=='hoy'||addDays(s.wk,s.di)!==iso(new Date()))ui.tab='semana';ui.wk=s.wk;ui.di=s.di;ui.sid=s.sid;
-  if(location.hash!=='#entrenar'){trPush=true;goHash('entrenar')}
+  if(location.hash!=='#entrenar'){
+    /* «atrás» lleva a esa pantalla aunque la app se haya abierto por otra */
+    if(location.hash!=='#'+ui.tab)try{window.history.replaceState(null,'','#'+ui.tab)}catch(e){}
+    trPush=true;goHash('entrenar')}
   render();
 }
 /* cierra la pantalla. El entrenamiento sigue en marcha, salvo que se acabe de abrir y no se haya tocado nada */

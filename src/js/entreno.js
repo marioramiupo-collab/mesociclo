@@ -51,6 +51,14 @@ function startTrain(wk,di,sd){
   T.mark=null;T.open=true;saveTr();trClock();
 }
 function stopTrain(){T.ses=null;T.rest=null;T.open=false;T.mark=null;saveTr();soundOff();trClock()}
+/* Al llegar cambios de otro dispositivo pueden entrar o salir ejercicios. liveAt apunta cuál es el que se está haciendo y liveTo
+   lo vuelve a buscar, para que el ✓ no caiga en otro */
+const nth=(rows,i)=>rows.slice(0,i).filter(r=>r.ex===rows[i].ex).length;
+const liveAt=()=>{const b=trBox(),i=b&&T.ses.i;return b&&b.rows[i]?{ex:b.rows[i].ex,n:nth(b.rows,i)}:null};
+function liveTo(p){
+  const b=p&&trBox();if(!b)return;
+  const i=b.rows.findIndex((r,j)=>r.ex===p.ex&&nth(b.rows,j)===p.n);if(i>-1&&i!==T.ses.i){T.ses.i=i;saveTr()}
+}
 /* la semana o el día que se estaba entrenando se han borrado o sustituido por otros */
 function dropLive(wk,di){const s=T.ses;if(s&&s.wk===wk&&(di===undefined||s.di===di))stopTrain()}
 

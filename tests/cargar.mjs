@@ -6,18 +6,20 @@ import {RAIZ, PARTES} from '../tools/build.mjs';
 
 const lee = p => readFileSync(join(RAIZ, p), 'utf8');
 
-/* elemento y navegador mínimos: lo justo para que el código se cargue y se puedan abrir hojas sin pintarlas */
-function entorno() {
-  const datos = new Map();
+/* elemento y navegador mínimos: lo justo para que el código se cargue y se puedan abrir hojas sin pintarlas. datos: lo que hay en
+   localStorage, para abrir otra página en el mismo dispositivo; los avisos del navegador se mandan con emite() */
+export function entorno(datos = new Map()) {
+  const oyentes = {}, oye = (t, f) => { (oyentes[t] ||= []).push(f); };
   const el = () => ({innerHTML: '', textContent: '', className: '', value: '', dataset: {}, style: {}, classList: {add() {}, remove() {}, toggle() {}},
     querySelector: () => null, querySelectorAll: () => [], insertAdjacentHTML() {}, closest: () => null, setAttribute() {}, focus() {}, blur() {}});
   const raiz = el();
   /* como el del navegador: sus claves se pueden recorrer con Object.keys. Con lleno = true no deja guardar */
   const metodos = {getItem: k => datos.has(k) ? datos.get(k) : null, setItem: (k, v) => { if (localStorage.lleno) throw new Error('QuotaExceededError'); datos.set(k, String(v)); }, removeItem: k => { datos.delete(k); }, lleno: false};
   const localStorage = new Proxy(metodos, {ownKeys: () => [...datos.keys()], getOwnPropertyDescriptor: (o, k) => datos.has(k) ? {value: datos.get(k), enumerable: true, configurable: true} : undefined});
-  const document = {addEventListener() {}, querySelector: () => raiz, querySelectorAll: () => [], getElementById: () => null, body: el(), createElement: el, activeElement: null, hidden: false};
-  const window = {addEventListener() {}, scrollTo() {}, scrollY: 0, history: {back() {}, replaceState() {}}};
-  return {window, document, localStorage, navigator: {}, location: {hash: '', reload() {}}, matchMedia: () => ({matches: false}), indexedDB: undefined, datos};
+  const document = {addEventListener: oye, querySelector: () => raiz, querySelectorAll: () => [], getElementById: () => null, body: el(), createElement: el, activeElement: null, hidden: false};
+  const window = {addEventListener: oye, scrollTo() {}, scrollY: 0, history: {back() {}, replaceState() {}}};
+  return {window, document, localStorage, navigator: {}, location: {hash: '', reload() {}}, matchMedia: () => ({matches: false}), indexedDB: undefined, datos,
+    emite: (t, e = {}) => (oyentes[t] || []).forEach(f => f(e)), setTimeout: () => 0, clearTimeout() {}}; /* sin reloj propio, los temporizadores no se disparan */
 }
 
 /* reloj que las pruebas pueden parar y mover: app.reloj.ahora = milisegundos (sin valor, la hora de verdad) */
@@ -31,8 +33,7 @@ function ejecutar(codigo, nombres, e = entorno()) {
   const {reloj, Fecha} = conReloj();
   const claves = ['window', 'document', 'localStorage', 'navigator', 'location', 'matchMedia', 'indexedDB', 'setTimeout', 'clearTimeout', 'Date'];
   const f = new Function(...claves, "'use strict';\n" + codigo + '\nreturn {' + nombres.map(n => n + ':typeof ' + n + "==='undefined'?undefined:" + n).join(',') + '};');
-  /* los temporizadores no se disparan: aquí no se prueba el guardado */
-  const app = f(e.window, e.document, e.localStorage, e.navigator, e.location, e.matchMedia, e.indexedDB, () => 0, () => {}, Fecha);
+  const app = f(e.window, e.document, e.localStorage, e.navigator, e.location, e.matchMedia, e.indexedDB, e.setTimeout, e.clearTimeout, Fecha);
   return Object.assign(app, {datos: e.datos, entorno: e, reloj});
 }
 
@@ -41,8 +42,8 @@ const COMUNES = ['state', 'ui', 'store', 'defaultCfg', 'sanitizeCfg', 'sanitizeW
   'usageOf', 'strengthSection', 'hyroxSection', 'viewSemana', 'viewPlan', 'viewProgreso', 'viewProgresiones', 'viewBiblioteca', 'viewCat', 'viewRut', 'viewAju', 'periods', 'migrate', 'fixWeek',
   'isoWeek', 'addDays', 'mondayKey', 'progWeeks', 'dayAgg', 'zoneBars', 'sumStrip', 'importJsonText', 'weeksWithData', 'boot'];
 const NUEVAS = ['CFG_V', 'WEEK_V', 'COPY_V', 'RUNS', 'RUNK', 'planCalc', 'blockCalc', 'stepCalc', 'loadOf', 'runStats', 'runName', 'blockText', 'stepText', 'objText', 'missText', 'fDur', 'fSpan', 'fDist',
-  'fIn', 'pNum', 'recNote', 'fbWrite', 'skip', 'unkept', 'keepCopy', 'markDirty', 'flush',  'epley', 'blankRun', 'blankBlock', 'blankStep', 'blockBlank', 'zoneFor', 'sPlan', 'sStep', 'sReal', 'sSes', 'sRunCfg', 'sesOf', 'sesById', 'runsOf', 'gymsOf', 'gymBox', 'setSes', 'curSes',
-  'addGym', 'addRun', 'setMom', 'canMove', 'moveSes', 'removeSes', 'copySes', 'dupDay', 'mutSes', 'reattach', 'saveShadow', 'readShadow', 'shWeek', 'shRun', 'readWeek', 'readCfg', 'docText', 'stampDays', 'setBase',
+  'fIn', 'pNum', 'recNote', 'fbWrite', 'readCfg', 'readWeek', 'skip', 'unkept', 'keepCopy', 'markDirty', 'flush', 'epley', 'blankRun', 'blankBlock', 'blankStep', 'blockBlank', 'zoneFor', 'sPlan', 'sStep', 'sReal', 'sSes', 'sRunCfg', 'sesOf', 'sesById', 'runsOf', 'gymsOf', 'gymBox', 'setSes', 'curSes',
+  'addGym', 'addRun', 'setMom', 'canMove', 'moveSes', 'removeSes', 'copySes', 'dupDay', 'mutSes', 'reattach', 'saveShadow', 'readShadow', 'shWeek', 'shRun', 'docText', 'stampDays', 'setBase',
   'copyJson', 'copyText', 'importJsonText', 'allWeeks', 'dayHasData', 'runCard', 'realCard', 'realCmp', 'dayStrip', 'dayLabel', 'dayNums', 'viewCar', 'zonesCard', 'SHEETS', 'SACT', 'openRun', 'runSig', 'askFree', 'totD', 'totT', 'clone'];
 /* fase 2: gimnasio */
 const GIMNASIO = ['T', 'VAL', 'valTxt', 'planOf', 'planVals', 'planRow', 'planDiff', 'setTxt', 'setsTxt', 'gymTotals', 'editSet', 'tick', 'tickSet', 'moreSet', 'blocksOf', 'blockAt', 'fixSS', 'joinNext', 'leaveSS', 'moveRow', 'ssName',
@@ -55,7 +56,8 @@ const PLANIFICACION = ['sesDone', 'effort', 'zoneList', 'zoneOfStep', 'planZones
   'gymSet', 'gymPrev', 'shBlk', 'openBlock', 'blPreview', 'blOver', 'gymBlk', 'runBlk', 'kindLines', 'blockInput', 'viewHoy', 'weekCard', 'lackText', 'weekSec', 'nextDay', 'goToday', 'realAt', 'mutReal', 'zoneRows', 'zoneSum', 'zonesBody', 'exportRuns',
   'render', 'setTab', 'showTrain', 'loadInner', 'prevText', 'TABS', 'restoreDraft', 'keepDraft'];
 /* fase 4: juntar cambios de dos dispositivos, lo pendiente de subir y la app instalada */
-const MOVIL = ['mix', 'mixList', 'mixDay', 'mixWeek', 'mixCfg', 'mixSet', 'hold', 'pump', 'loadHeld', 'pending', 'APP_V', 'sw', 'quickAuth', 'clearDevice'];
+const MOVIL = ['mix', 'mixText', 'since', 'mixList', 'mixSets', 'mixRow', 'mixDay', 'mixWeek', 'mixCfg', 'mixSet', 'hold', 'pump', 'loadHeld', 'pending', 'got', 'take', 'later', 'wake', 'whenSaved', 'startCloud', 'syncText', 'goSafe', 'toast', 'seenText', 'tooNew', 'APP_V', 'sw', 'quickAuth',
+  'clearDevice', 'closeSheet', 'openSheet', 'newId'];
 
 export const cargarNueva = navegador => ejecutar(PARTES.map(p => lee('src/js/' + p + '.js')).join(''), COMUNES.concat(NUEVAS, GIMNASIO, PLANIFICACION, MOVIL), navegador);
 

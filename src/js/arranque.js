@@ -36,7 +36,7 @@ async function exportJson(){
 function importJsonText(txt){
   let d=null;try{d=JSON.parse(txt)}catch(e){}
   if(!d||typeof d!=='object'||d.app!=='mesociclo'||!d.weeks||typeof d.weeks!=='object'){toast('El archivo no es una copia de Mesociclo');return}
-  if(verOf(d)>COPY_V||verOf(d.cfg)>CFG_V||Object.keys(d.weeks).some(k=>verOf(d.weeks[k])>WEEK_V)){toast('Esta copia es de una versión más nueva de la app. Recarga la página y vuelve a probar.');return}
+  if(verOf(d)>COPY_V||verOf(d.cfg)>CFG_V||Object.keys(d.weeks).some(k=>verOf(d.weeks[k])>WEEK_V)){toast('Esta copia es de una versión más nueva de la app. Actualízala y vuelve a probar.');return}
   const c=sanitizeCfg(d.cfg);if(!c){toast('El archivo no es una copia de Mesociclo');return}
   const ws=sanitizeWeeks(d.weeks),ks=Object.keys(ws),n=ks.length;
   /* lo que hay ahora en esas semanas y la copia no trae: carreras, y lo que su formato no podía guardar (otro gimnasio el

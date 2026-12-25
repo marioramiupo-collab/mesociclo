@@ -8,20 +8,10 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {RAIZ, montar, publicacion, huella} from '../tools/build.mjs';
+import {RAIZ, montar, publicacion} from '../tools/build.mjs';
 import {REFERENCIAS} from './cargar.mjs';
+import {referencia} from './web.mjs';
 
-const EMU = JSON.parse(readFileSync(join(RAIZ, 'tests/emulador/firebase.json'), 'utf8')).emulators;
-/* una versión de referencia, cambiando solo su configuración de Firebase (y la huella de ese script) */
-function referencia(cual, variante) {
-  let t = readFileSync(join(RAIZ, REFERENCIAS[cual]), 'utf8');
-  const antes = [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => /^\s*window\.FB_CFG=/.test(s));
-  if (!antes) throw new Error('No encuentro la configuración en la versión de referencia');
-  const nueva = montar(variante), despues = [...nueva.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => /^\s*window\.FB_CFG=/.test(s));
-  t = t.replace('<script>' + antes + '</script>', () => '<script>' + despues + '</script>').replace(huella(antes), () => huella(despues));
-  if (variante === 'emulador') t = t.replace('connect-src ', `connect-src http://127.0.0.1:${EMU.auth.port} http://127.0.0.1:${EMU.firestore.port} `);
-  return t;
-}
 const PAGINAS = {
   '/': () => montar('local'), '/nube': () => montar('emulador'),
   ...Object.fromEntries(Object.keys(REFERENCIAS).flatMap(n => [['/' + n, () => referencia(n, 'local')], ['/nube-' + n, () => referencia(n, 'emulador')]])),

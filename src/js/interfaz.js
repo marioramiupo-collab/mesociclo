@@ -4,7 +4,7 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');c
 let pendingRender=false;
 const typing=()=>{const a=document.activeElement;return !!a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)};
 function softRender(){if(typing()){pendingRender=true;return}render()}
-document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(()=>{if(!typing())render()},50)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(typing())return;if(pendingRender){pendingRender=false;render()}later()},50));
 /* al entrar en una casilla se selecciona lo que tiene. Solo si sigue activa (en Safari, select() le devolvería el foco) y si
    no se ha empezado a escribir (la tecla siguiente borraría la primera) */
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.sr input,input.nb'))return;const v=t.value;setTimeout(()=>{try{if(document.activeElement===t&&t.value===v)t.select()}catch(x){}},0)});

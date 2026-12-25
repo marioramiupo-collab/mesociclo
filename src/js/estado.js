@@ -60,11 +60,16 @@ const ui=state.ui;
 ui.plan={mode:'open',brush:'Pierna',src:null};
 ui.prg={open:{run:true,vol:false,load:false},rm:'dist',vm:'ton',lm:'tot',range:12,hidden:{}};
 /* raw: texto de cada documento tal como está guardado · old: cuáles siguen en el formato antiguo · bad: cuáles no se pueden leer
-   sent: textos enviados desde aquí · base: contenido guardado de cada día, para saber cuáles cambian
+   base: contenido guardado de cada día y su hora, para saber cuáles cambian
+   Con cuenta de Google (pendientes.js): held: lo apartado para subir · text: ese mismo registro, como está en el dispositivo
+   at: hora con la que está guardado cada texto de raw · odd: documentos de los que ha llegado uno con una hora anterior
+   late: textos de la cuenta que esperan a que se deje de escribir
+   busy: documentos que se están subiendo · blind: guardados que van por la cola del SDK · waiting: quien espera a que esté todo subido
    kept: textos originales que ya están en una copia previa · safe: están todos (o no hace falta) y se puede escribir
    newer: hay datos de una versión más nueva */
-const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),syncN:0,unsub:[],srv:{cfg:false,weeks:false},
-  raw:{},old:{},bad:{},sent:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false};
+const store={mode:'none',db:null,uid:null,appRef:null,weeksRef:null,timers:{},dirty:{},queue:Promise.resolve(),unsub:[],srv:{cfg:false,weeks:false},
+  raw:{},old:{},bad:{},base:{},kept:{},seen:false,booted:false,safe:false,nocopy:false,newer:false,
+  held:{},text:{},at:{},odd:{},late:{},busy:{},blind:0,waiting:[],redraw:false,tries:0,retry:0,offT:0};
 
 const exOf=id=>state.cfg.exercises.find(e=>e.id===id);
 const blankSet=()=>({kg:'',reps:'',rpe:'',rir:'',dist:'',time:'',done:false});

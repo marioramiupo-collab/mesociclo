@@ -3,7 +3,8 @@
    nuevas y se ayuda a instalarla. La página nunca se recarga sola: la versión cambia al pulsar «Actualizar» o la próxima vez
    que se abra la app después de cerrarla del todo. */
 const APP_V='@@VERSION@@';
-/* reg: registro · had: ya había una versión guardada · nv: hay otra esperando · go: se está cambiando desde aquí
+/* reg: registro · had: ya hay una versión guardada (no vale con mirar «controller»: la primera vez, Safari puede darlo por puesto
+   antes de avisar de que ha terminado de instalarse) · nv: hay otra esperando · go: se está cambiando desde aquí
    at: última vez que se buscó · ask: permiso de instalación que da Android */
 const sw={reg:null,had:false,nv:false,go:false,at:0,ask:null};
 let tapAt=0;
@@ -21,10 +22,10 @@ function startSw(){
   c.addEventListener('message',e=>{if(e.data&&e.data.t==='retirado')newV()});
   c.register(window.APP_SW).then(r=>{
     sw.reg=r;
-    const watch=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&c.controller)newV();fillApp()})};
-    if(r.waiting&&c.controller)newV();
+    const watch=()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&sw.had)newV();fillApp()})};
+    if(r.waiting&&sw.had)newV();
     watch();r.addEventListener('updatefound',watch);fillApp();lookV();
-  }).catch(()=>{if(c.controller)newV()}); /* la página venía de lo guardado y ya no hay sw.js: se ha dado de baja mientras abría */
+  }).catch(()=>{if(sw.had)newV()}); /* la página venía de lo guardado y ya no hay sw.js: se ha dado de baja mientras abría */
   /* instalada, la app puede pasar días abierta sin volver a cargarse: se busca también al volver a ella */
   const again=()=>{if(!document.hidden&&Date.now()-sw.at>9e5)lookV()};
   document.addEventListener('visibilitychange',again);window.addEventListener('online',again);
@@ -45,7 +46,7 @@ async function lookV(){
     if(r.active)r.active.postMessage({t:'comprobar'});return null}
   const w=r.installing;
   if(w)await new Promise(ok=>{const f=()=>{if(w.state!=='installing')ok()};w.addEventListener('statechange',f);f()});
-  return !!r.waiting;
+  return !!r.waiting&&sw.had;
 }
 /* Guarda lo que haya a medias, cambia de versión y vuelve a abrir la app donde estaba */
 async function updateNow(){

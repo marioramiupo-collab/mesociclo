@@ -1,6 +1,6 @@
 /* ============================ hojas inferiores ============================ */
 function openSheet(s){const e=$('.sheet');if(e&&ui.sheet&&ui.sheet!==s)ui.sheet.y=e.scrollTop;ui.sheet=s;renderSheet()} /* y: para volver a la misma altura */
-function closeSheet(){ui.sheet=null;renderSheet()}
+function closeSheet(){ui.sheet=null;renderSheet();setTimeout(later,0)}
 function renderSheet(){
   const r=$('#sheetroot'),s=ui.sheet,old=r.querySelector('.sheet'),top=old&&r.dataset.t===(s&&s.t)?old.scrollTop:s&&s.y||0;
   document.body.classList.toggle('lock',!!s||T.open);

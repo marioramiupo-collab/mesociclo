@@ -40,7 +40,7 @@ function prepare(){
   const old=unkept();if(!old.length){goSafe();return}
   store.prep=true;
   const rec={id:store.uid+'.'+Date.now(),uid:store.uid,f:Date.now(),docs:Object.assign({},store.raw)};
-  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(Object.keys(store.dirty).length)askCopy(rec)};
+  let asked=false;const fail=()=>{if(asked)return;asked=true;store.prep=false;if(pending())askCopy(rec)};
   const t=setTimeout(fail,6000);
   /* aunque tarde más de la cuenta, si al final se guarda ya no hace falta descargarla */
   keepCopy(rec,old).then(()=>{clearTimeout(t);Object.assign(store.kept,rec.docs);store.prep=false;prepare()},()=>{clearTimeout(t);fail()});
@@ -49,6 +49,7 @@ function goSafe(){
   store.safe=true;store.prep=false;clearTimeout(store.askT);
   if(ui.sheet&&ui.sheet.copy)closeSheet();
   Object.keys(store.dirty).forEach(k=>{if(!store.timers[k])flush(k)});
+  pump();
 }
 const goOn=()=>{store.nocopy=true;goSafe()};
 /* este navegador no deja guardar la copia: se pide descargarla, y se vuelve a pedir si se cierra sin responder */
@@ -56,7 +57,7 @@ function askCopy(rec){
   clearTimeout(store.askT);if(store.safe||store.denied)return;
   store.askT=setTimeout(()=>askCopy(rec),ui.sheet?1500:15000);if(ui.sheet)return;
   setSv('err');
-  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. Si cierras la app sin responder, los guardo igualmente para que no se pierdan.',actions:[
+  openSheet({t:'confirm',copy:true,title:'Copia antes de guardar',text:'Esta versión guarda los datos de otra forma y antes hace una copia de los que tienes, pero este navegador no lo permite. Descárgala para que pueda guardar los cambios. '+(store.fb?'Si cierras la app sin responder, se quedan en este dispositivo y te lo vuelvo a preguntar.':'Si cierras la app sin responder, los guardo igualmente para que no se pierdan.'),actions:[
     {l:'Descargar la copia y seguir',fn:()=>saveFile('mesociclo-copia-previa-'+iso(new Date())+'.json',copyText(rec),'application/json').then(r=>{if(r)goOn();else toast('No se pudo descargar')})},
     {l:'Seguir sin copia',alt:1,fn:goOn}]});
 }
@@ -118,7 +119,22 @@ function regain(w,v,l,x){
   return n;
 }
 const reattach=(k,w,v)=>regain(w,v,readShadow(k),readShadow(k+'.x'));
-function backToast(){toast('He recuperado datos que una versión antigua de la app había borrado. Recárgala en tus otros dispositivos.')}
+/* Completa lo que se acaba de leer (x; o es el original y v, su versión) con lo que una versión antigua haya borrado al guardarlo, y
+   apunta lo que trae. Devuelve si faltaba algo */
+function recover(k,o,x,v){
+  if(k!=='cfg'){
+    const a=x.days.map(dayTxt),n=v<WEEK_V?reattach(k,x,v):0;
+    if(n)x.days.forEach((d,i)=>{if(dayTxt(d)!==a[i])d.u=Date.now()});
+    if(v>1){saveShadow(k,shWeek(x));saveShadow(k+'.x',shRows(x))}
+    return n>0;
+  }
+  const r=o.run?null:readShadow('cfg'),g=o.gym?null:readShadow('gym'),b=o.blk?null:readShadow('blk');
+  if(o.run)saveShadow('cfg',shRun(x.run));else if(r)x.run=sRunCfg(r);
+  if(o.gym)saveShadow('gym',shGym(x.gym));else if(g)x.gym=sGymCfg(g,new Set(x.exercises.map(e=>e.id)));
+  if(o.blk)saveShadow('blk',shBlk(x.blk));else if(b)x.blk=sBlk(b);
+  return !!(r||g||b);
+}
+function backToast(){toast('He recuperado datos que una versión antigua de la app había borrado. Actualízala en tus otros dispositivos.')}
 
 /* ============================ borrador del editor de carrera ============================ */
 /* Si cambias de app a medias y el móvil cierra la página, al volver sigues donde estabas. */
@@ -149,7 +165,7 @@ function restoreDraft(){
 /* al cerrar sesión no queda nada de la cuenta en el dispositivo */
 function clearDevice(){
   clearTimeout(trT);T.ses=T.rest=null;T.open=false;saveTr();
-  try{Object.keys(localStorage).forEach(k=>{if(k.indexOf('mesociclo.ses.'+store.uid+'.')===0)localStorage.removeItem(k)})}catch(e){}
+  try{Object.keys(localStorage).forEach(k=>{if(k===IN_KEY||['mesociclo.ses.','mesociclo.pend.'].some(p=>k.indexOf(p+store.uid+'.')===0))localStorage.removeItem(k)})}catch(e){}
   dropDraft();
   return bkList().then(bkDrop).catch(()=>{});
 }
